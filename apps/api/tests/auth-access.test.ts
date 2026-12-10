@@ -1,8 +1,9 @@
 import express from 'express';
+import { SignJWT } from 'jose';
 import request from 'supertest';
-import { test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
-import { createAuthentication } from '../src/auth/access.ts';
+import * as access from '../src/auth/access.ts';
 import { createJwtService } from '../src/auth/tokens.ts';
 import { handleApiError } from '../src/http/errors.ts';
 import { testClock, testJwt } from './test-auth.ts';
@@ -17,7 +18,7 @@ test('a protected operation requires a bearer token and accepts a valid one', as
   const tokens = createJwtService(testJwt, testClock);
   app.use(
     '/protected',
-    createAuthentication(tokens.verify, async () => customer),
+    access.createAuthentication(tokens.verify, async () => customer),
   );
   app.get('/protected', (_request, response) => response.sendStatus(204));
   app.use(handleApiError);
@@ -28,4 +29,99 @@ test('a protected operation requires a bearer token and accepts a valid one', as
     .get('/protected')
     .set('Authorization', 'Bearer ' + token)
     .expect(204);
+});
+
+function protectedApi(
+  tokens = createJwtService(testJwt, testClock),
+  find = async (_id: string): Promise<access.AuthenticatedIdentity | null> =>
+    customer,
+) {
+  const app = express();
+  app.get(
+    '/protected',
+    access.createAuthentication(tokens.verify, find),
+    (req, res) => res.json(req.auth),
+  );
+  app.use(handleApiError);
+  return request(app);
+}
+
+test.each([
+  'Bearer',
+  'Basic fixture',
+  'Bearer malformed',
+  'Bearer two entries',
+  'Bearer token, second',
+])(
+  'rejects malformed or unsupported bearer header %s',
+  async (authorization) => {
+    const response = await protectedApi()
+      .get('/protected')
+      .set('Authorization', authorization)
+      .expect(401)
+      .expect('WWW-Authenticate', 'Bearer');
+    expect(response.body.error.code).toBe('AUTHENTICATION_REQUIRED');
+  },
+);
+
+test('rejects expired and invalidly signed tokens without looking up an account', async () => {
+  let now = testClock();
+  const tokens = createJwtService(testJwt, () => now);
+  const expired = await tokens.issue(customer);
+  now = new Date(now.getTime() + testJwt.lifetimeSeconds * 1000);
+  const wrongKey = await createJwtService(
+    { ...testJwt, key: new Uint8Array(32).fill(8) },
+    () => now,
+  ).issue(customer);
+  const [header, payload, signature] = (await tokens.issue(customer)).split(
+    '.',
+  );
+  const changedClaims = {
+    ...JSON.parse(Buffer.from(payload ?? '', 'base64url').toString('utf8')),
+    role: 'ADMIN',
+  };
+  const changedToken = [
+    header,
+    Buffer.from(JSON.stringify(changedClaims)).toString('base64url'),
+    signature,
+  ].join('.');
+  const invalidClaim = await new SignJWT({
+    sub: customer.id,
+    iat: now.getTime() / 1000,
+    exp: now.getTime() / 1000 + 60,
+    aud: testJwt.audience,
+    iss: testJwt.issuer,
+  })
+    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+    .sign(testJwt.key);
+  const find = vi.fn(async () => customer);
+  const api = protectedApi(tokens, find);
+  for (const token of [expired, wrongKey, changedToken, invalidClaim]) {
+    await api
+      .get('/protected')
+      .set('Authorization', 'Bearer ' + token)
+      .expect(401);
+  }
+  expect(find).not.toHaveBeenCalled();
+});
+
+test('uses the current account and rejects JWTs after identity or role changes', async () => {
+  const tokens = createJwtService(testJwt, testClock);
+  const header = 'bearer   ' + (await tokens.issue(customer));
+  let identity: access.AuthenticatedIdentity | null = customer;
+  const find = vi.fn(async () => identity);
+  const api = protectedApi(tokens, find);
+  const response = await api
+    .get('/protected')
+    .query({ role: 'ADMIN', id: 'spoofed' })
+    .set('Authorization', header)
+    .expect(200);
+  expect(response.body).toEqual(customer);
+  expect(find).toHaveBeenLastCalledWith(customer.id);
+  identity = { ...customer, role: 'ADMIN' };
+  await api.get('/protected').set('Authorization', header).expect(401);
+  identity = { ...customer, id: 'a649d124-7f0a-47b6-8ed1-192a23ec9eeb' };
+  await api.get('/protected').set('Authorization', header).expect(401);
+  identity = null;
+  await api.get('/protected').set('Authorization', header).expect(401);
 });
