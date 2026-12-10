@@ -161,3 +161,30 @@ test('an admin-only operation rejects customers and accepts administrators', asy
     .set('Authorization', 'Bearer ' + (await tokens.issue(admin)))
     .expect(204);
 });
+
+test('role authorization rejects a missing identity and an unrecognized role', async () => {
+  const app = express();
+  app.get('/missing', access.requireRoles('ADMIN'), (_request, response) =>
+    response.sendStatus(204),
+  );
+  app.get(
+    '/invalid',
+    (req, _res, next) => {
+      req.auth = {
+        ...customer,
+        role: 'UNKNOWN',
+      } as unknown as access.AuthenticatedIdentity;
+      next();
+    },
+    access.requireRoles('ADMIN'),
+    (_request, response) => response.sendStatus(204),
+  );
+  app.use(handleApiError);
+
+  await request(app)
+    .get('/missing')
+    .expect(401)
+    .expect('WWW-Authenticate', 'Bearer');
+  const response = await request(app).get('/invalid').expect(403);
+  expect(response.body.error.code).toBe('INSUFFICIENT_PERMISSIONS');
+});
