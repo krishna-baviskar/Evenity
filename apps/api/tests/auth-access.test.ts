@@ -141,15 +141,11 @@ test('an admin-only operation rejects customers and accepts administrators', asy
     tokens.verify,
     async (id) => users.get(id) ?? null,
   );
-  const authorize = Object.getOwnPropertyDescriptor(access, 'requireRoles')
-    ?.value as
-    ((role: 'ADMIN') => import('express').RequestHandler) | undefined;
-  const guard = authorize?.('ADMIN');
   app.use(express.json());
   app.post(
     '/admin-only',
     authenticate,
-    ...(guard ? [guard] : []),
+    access.requireRoles('ADMIN'),
     (_request, response) => response.sendStatus(204),
   );
   app.use(handleApiError);

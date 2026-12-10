@@ -4,6 +4,7 @@ import {
   AuthenticationRequired,
   EmailConflict,
   InvalidCredentials,
+  InsufficientPermissions,
 } from '../auth/errors.ts';
 
 export class InvalidRequest extends Error {}
@@ -60,6 +61,16 @@ export const handleApiError: ErrorRequestHandler = (
       401,
       'AUTHENTICATION_REQUIRED',
       'A valid bearer token is required.',
+    );
+    return;
+  }
+
+  if (error instanceof InsufficientPermissions) {
+    sendApiError(
+      response,
+      403,
+      'INSUFFICIENT_PERMISSIONS',
+      'You do not have permission to perform this operation.',
     );
     return;
   }

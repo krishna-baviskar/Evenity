@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 
-import { AuthenticationRequired } from './errors.ts';
+import { AuthenticationRequired, InsufficientPermissions } from './errors.ts';
 
 export const identitySchema = z.object({
   id: z.uuid(),
@@ -39,6 +39,16 @@ export function createAuthentication(
       throw new AuthenticationRequired();
     }
     request.auth = identity;
+    next();
+  };
+}
+
+export function requireRoles(
+  ...roles: AuthenticatedIdentity['role'][]
+): RequestHandler {
+  return (request, _response, next) => {
+    if (!request.auth) throw new AuthenticationRequired();
+    if (!roles.includes(request.auth.role)) throw new InsufficientPermissions();
     next();
   };
 }
