@@ -1,8 +1,10 @@
+import express from 'express';
 import request from 'supertest';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, expect, test, vi } from 'vitest';
 
 import { createApp } from '../src/app.ts';
 import { createDatabase } from '../src/database.ts';
+import { handleApiError } from '../src/http/errors.ts';
 import { testClock, testJwt } from './test-auth.ts';
 
 const database = createDatabase('postgresql://127.0.0.1:1/evenity_test');
@@ -32,4 +34,51 @@ test('CORS permits the configured browser origin and withholds access for other 
     .set('Origin', corsOrigin)
     .expect(200);
   expect(sameOrigin.headers['access-control-allow-origin']).toBeUndefined();
+});
+
+test('authentication responses prevent caching and MIME sniffing', async () => {
+  const api = request(createApp({ database, jwt: testJwt, clock: testClock }));
+  await api
+    .post('/api/auth/login')
+    .send({})
+    .expect(400)
+    .expect('Cache-Control', 'no-store')
+    .expect('X-Content-Type-Options', 'nosniff');
+  await api
+    .get('/api/health')
+    .expect(200)
+    .expect('X-Content-Type-Options', 'nosniff');
+});
+
+test('unexpected errors return a generic envelope and log only a server-generated reference', async () => {
+  const privateDetail = 'private diagnostic fixture with SELECT password_hash';
+  const app = express();
+  app.get('/failure', () => {
+    throw new Error(privateDetail);
+  });
+  app.use(handleApiError);
+
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  try {
+    const response = await request(app)
+      .get('/failure')
+      .set('X-Request-ID', 'untrusted-client-id')
+      .expect(500);
+    expect(response.body).toEqual({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'An unexpected error occurred.',
+      },
+    });
+    const requestId = response.headers['x-request-id'];
+    expect(requestId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(log).toHaveBeenCalledExactlyOnceWith('Unhandled API error', {
+      requestId,
+    });
+    expect(response.text.includes(privateDetail)).toBe(false);
+  } finally {
+    log.mockRestore();
+  }
 });
