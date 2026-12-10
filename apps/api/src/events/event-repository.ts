@@ -1,7 +1,17 @@
 import type { EventDetails } from '@evenity/contracts';
+import { z } from 'zod';
 
-import type { Prisma, PrismaClient } from '../generated/prisma/client.ts';
+import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
+import { EventCodeConflict } from './errors.ts';
 import type { EventCreation } from './event-input.ts';
+
+const eventCodeConstraint = z.object({
+  driverAdapterError: z.object({
+    cause: z.object({
+      constraint: z.object({ index: z.literal('events_code_key') }),
+    }),
+  }),
+});
 
 const eventFields = {
   id: true,
@@ -32,9 +42,22 @@ export async function createEvent(
   database: PrismaClient,
   input: EventCreation,
 ): Promise<EventDetails> {
-  const event = await database.event.create({
-    data: { ...input, totalCapacity: input.seatsAvailable },
-    select: eventFields,
-  });
+  const event = await database.event
+    .create({
+      data: { ...input, totalCapacity: input.seatsAvailable },
+      select: eventFields,
+    })
+    .catch(translateEventCodeConflict);
   return toEventDetails(event);
+}
+
+function translateEventCodeConflict(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002' &&
+    eventCodeConstraint.safeParse(error.meta).success
+  ) {
+    throw new EventCodeConflict();
+  }
+  throw error;
 }

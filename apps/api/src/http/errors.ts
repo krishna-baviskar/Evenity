@@ -9,6 +9,7 @@ import {
   InsufficientPermissions,
   RateLimitExceeded,
 } from '../auth/errors.ts';
+import { EventCodeConflict } from '../events/errors.ts';
 
 export class InvalidRequest extends Error {}
 
@@ -50,6 +51,16 @@ export const handleApiError: ErrorRequestHandler = (
       409,
       'EMAIL_CONFLICT',
       'An account with this email already exists.',
+    );
+    return;
+  }
+
+  if (error instanceof EventCodeConflict) {
+    sendApiError(
+      response,
+      409,
+      'EVENT_CODE_CONFLICT',
+      'An event with this code already exists.',
     );
     return;
   }
