@@ -17,3 +17,24 @@ export interface LoginResponse {
   token: string;
   user: PublicUser;
 }
+
+export interface EventCreationInput {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  dateTime: string;
+  ticketPriceMinor: number;
+  seatsAvailable: number;
+}
+
+export interface EventDetails extends EventCreationInput {
+  id: string;
+  totalCapacity: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventResponse {
+  event: EventDetails;
+}

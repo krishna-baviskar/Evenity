@@ -3,6 +3,7 @@ import express from 'express';
 
 import { createAuthRouter } from './auth/router.ts';
 import { createJwtService, type Clock, type JwtConfig } from './auth/tokens.ts';
+import { createEventRouter } from './events/router.ts';
 import type { PrismaClient } from './generated/prisma/client.ts';
 import { createCors } from './http/cors.ts';
 import { handleApiError } from './http/errors.ts';
@@ -34,6 +35,7 @@ export function createApp(options?: AppOptions) {
       '/api/auth',
       createAuthRouter(options.database, tokens, options.clock),
     );
+    app.use('/api/events', createEventRouter(options.database, tokens));
   }
   app.use(handleApiError);
 

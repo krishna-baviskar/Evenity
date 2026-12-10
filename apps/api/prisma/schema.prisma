@@ -27,3 +27,20 @@ model User {
 
   @@map("users")
 }
+
+model Event {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventCode        String    @unique @map("code")
+  name             String
+  venue            String
+  category         String
+  dateTime         DateTime  @map("starts_at") @db.Timestamptz(3)
+  ticketPriceMinor Int       @map("ticket_price_minor")
+  seatsAvailable   Int       @map("available_seats")
+  totalCapacity    Int       @map("total_capacity")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("events")
+}
