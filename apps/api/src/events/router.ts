@@ -1,17 +1,18 @@
-import type { EventResponse } from '@evenity/contracts';
+import type { EventListResponse, EventResponse } from '@evenity/contracts';
 import { json, Router } from 'express';
 
 import { createAuthentication, requireRoles } from '../auth/access.ts';
-import type { createJwtService } from '../auth/tokens.ts';
+import type { Clock, createJwtService } from '../auth/tokens.ts';
 import { findUserIdentity } from '../auth/user-repository.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { InvalidRequest } from '../http/errors.ts';
 import { createEventSchema } from './event-input.ts';
-import { createEvent } from './event-repository.ts';
+import { createEvent, findUpcomingEvents } from './event-repository.ts';
 
 export function createEventRouter(
   database: PrismaClient,
   tokens: ReturnType<typeof createJwtService>,
+  clock: Clock = () => new Date(),
 ) {
   const router = Router();
   router.use(
@@ -32,5 +33,11 @@ export function createEventRouter(
       response.status(201).json(body);
     },
   );
+  router.get('/', async (_request, response) => {
+    const body: EventListResponse = {
+      events: await findUpcomingEvents(database, clock()),
+    };
+    response.json(body);
+  });
   return router;
 }

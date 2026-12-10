@@ -51,6 +51,18 @@ export async function createEvent(
   return toEventDetails(event);
 }
 
+export async function findUpcomingEvents(
+  database: PrismaClient,
+  now: Date,
+): Promise<EventDetails[]> {
+  const events = await database.event.findMany({
+    where: { deletedAt: null, dateTime: { gt: now } },
+    orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
+    select: eventFields,
+  });
+  return events.map(toEventDetails);
+}
+
 function translateEventCodeConflict(error: unknown): never {
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&

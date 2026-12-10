@@ -38,3 +38,7 @@ export interface EventDetails extends EventCreationInput {
 export interface EventResponse {
   event: EventDetails;
 }
+
+export interface EventListResponse {
+  events: EventDetails[];
+}

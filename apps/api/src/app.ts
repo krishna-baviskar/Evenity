@@ -35,7 +35,10 @@ export function createApp(options?: AppOptions) {
       '/api/auth',
       createAuthRouter(options.database, tokens, options.clock),
     );
-    app.use('/api/events', createEventRouter(options.database, tokens));
+    app.use(
+      '/api/events',
+      createEventRouter(options.database, tokens, options.clock),
+    );
   }
   app.use(handleApiError);
 
