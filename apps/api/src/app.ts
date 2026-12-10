@@ -23,7 +23,10 @@ export function createApp(options?: AppOptions) {
 
   if (options) {
     const tokens = createJwtService(options.jwt, options.clock);
-    app.use('/api/auth', createAuthRouter(options.database, tokens));
+    app.use(
+      '/api/auth',
+      createAuthRouter(options.database, tokens, options.clock),
+    );
   }
   app.use(handleApiError);
 

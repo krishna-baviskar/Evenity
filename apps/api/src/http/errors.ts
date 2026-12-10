@@ -5,6 +5,7 @@ import {
   EmailConflict,
   InvalidCredentials,
   InsufficientPermissions,
+  RateLimitExceeded,
 } from '../auth/errors.ts';
 
 export class InvalidRequest extends Error {}
@@ -71,6 +72,16 @@ export const handleApiError: ErrorRequestHandler = (
       403,
       'INSUFFICIENT_PERMISSIONS',
       'You do not have permission to perform this operation.',
+    );
+    return;
+  }
+
+  if (error instanceof RateLimitExceeded) {
+    sendApiError(
+      response,
+      429,
+      'RATE_LIMIT_EXCEEDED',
+      'Too many authentication attempts. Try again later.',
     );
     return;
   }
