@@ -1,6 +1,6 @@
 # Architecture
 
-Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 1 supplies a health endpoint and a React mount point. The product routes and modules below are planned.
+Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 2.1 adds customer registration to the API health endpoint and React mount point established in Phase 1. The architecture diagrams include later phases.
 
 ```mermaid
 flowchart LR
@@ -32,9 +32,9 @@ flowchart LR
 
 ## Authentication and authorization
 
-Registration validates a name, email and password, normalizes the email and hashes the password with Argon2id before persisting a customer. The database unique constraint settles duplicate registrations under concurrency. The response contains account fields only.
+The registration route validates a name, email and password using Zod. The registration service hashes the password with Argon2id before the Prisma repository inserts the normalized email and assigns `CUSTOMER`. The PostgreSQL unique index enforces email uniqueness across concurrent writes. The repository selects the four public response fields. [Registration contract](../README.md#customer-registration)
 
-Login verifies the hash and issues a short-lived signed JWT. Protected routes accept it in the `Authorization: Bearer` header and validate its signature, issuer, audience and expiration. Read the principal and role from the database using the token subject. Admin middleware covers event create, update, delete and seat additions. Customers and admins both have authenticated customer access. Cancellation requires the caller to own the booking, including when the caller is an admin. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
+Login will verify the hash and issue a short-lived signed JWT. Protected routes will accept it in the `Authorization: Bearer` header and validate its signature, issuer, audience and expiration. Read the principal and role from the database using the token subject. Admin middleware will cover event create, update, delete and seat additions. Customers and admins will both have authenticated customer access. Cancellation will require the caller to own the booking, including when the caller is an admin. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
 
 ## Event management and discovery
 

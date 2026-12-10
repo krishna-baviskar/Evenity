@@ -1,6 +1,6 @@
 # PostgreSQL design
 
-This is the planned logical schema. Introduce Prisma and migrations incrementally as tests drive implementation. Phase 1 provisions PostgreSQL services and a read-only connection test.
+Phase 2.1 adds the `users` table and `user_role` enum through Prisma. The event and booking tables below describe the planned logical schema. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql)
 
 ## Core entities
 
