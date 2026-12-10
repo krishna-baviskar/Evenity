@@ -87,11 +87,13 @@ export async function updateEvent(
   id: string,
   changes: EventUpdate,
 ): Promise<EventDetails> {
-  const [event] = await database.event.updateManyAndReturn({
-    where: { id, deletedAt: null },
-    data: changes,
-    select: eventFields,
-  });
+  const [event] = await database.event
+    .updateManyAndReturn({
+      where: { id, deletedAt: null },
+      data: changes,
+      select: eventFields,
+    })
+    .catch(translateEventCodeConflict);
   if (!event) throw new EventNotFound();
   return toEventDetails(event);
 }
