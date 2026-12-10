@@ -14,6 +14,7 @@ import {
 } from './event-input.ts';
 import {
   createEvent,
+  deleteEvent,
   findUpcomingEvents,
   updateEvent,
 } from './event-repository.ts';
@@ -80,6 +81,11 @@ export function createEventRouter(
       event: await updateEvent(database, id, input.data),
     };
     response.json(body);
+  });
+  router.delete('/:id', adminOnly, async (request, response) => {
+    const id = parseEventId(request.params.id);
+    await deleteEvent(database, id, clock());
+    response.status(204).end();
   });
   return router;
 }

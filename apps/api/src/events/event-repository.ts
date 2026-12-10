@@ -98,6 +98,18 @@ export async function updateEvent(
   return toEventDetails(event);
 }
 
+export async function deleteEvent(
+  database: PrismaClient,
+  id: string,
+  deletedAt: Date,
+): Promise<void> {
+  const { count } = await database.event.updateMany({
+    where: { id, deletedAt: null },
+    data: { deletedAt },
+  });
+  if (count === 0) throw new EventNotFound();
+}
+
 function literalSubstring(text: string) {
   return {
     contains: text.replace(/[\\%_]/g, '\\$&'),
