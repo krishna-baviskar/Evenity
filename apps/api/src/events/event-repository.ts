@@ -56,13 +56,23 @@ export async function findUpcomingEvents(
   now: Date,
   filters: EventSearch = {},
 ): Promise<EventDetails[]> {
+  const dateTime: Prisma.DateTimeFilter<'Event'> = { gt: now };
+  if (filters.startDate) dateTime.gte = filters.startDate;
+  if (filters.endDate) dateTime.lt = filters.endDate;
+
+  const ticketPriceMinor: Prisma.IntFilter<'Event'> = {};
+  if (filters.minPrice !== undefined) ticketPriceMinor.gte = filters.minPrice;
+  if (filters.maxPrice !== undefined) ticketPriceMinor.lte = filters.maxPrice;
+
   const where: Prisma.EventWhereInput = {
     deletedAt: null,
-    dateTime: { gt: now },
+    dateTime,
+    ticketPriceMinor,
   };
   if (filters.name !== undefined) where.name = literalSubstring(filters.name);
   if (filters.venue !== undefined)
     where.venue = literalSubstring(filters.venue);
+  if (filters.category !== undefined) where.category = filters.category;
 
   const events = await database.event.findMany({
     where,

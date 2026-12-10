@@ -5,6 +5,7 @@ const text = z
   .trim()
   .min(1)
   .refine((value) => !value.includes('\0'));
+const category = text.toLowerCase();
 const nonnegativeInteger = z.int().min(0).max(2_147_483_647);
 const timestamp = z.iso
   .datetime({ offset: true })
@@ -22,7 +23,7 @@ export const createEventSchema = z.strictObject({
     .toUpperCase(),
   name: text,
   venue: text,
-  category: text.toLowerCase(),
+  category,
   dateTime: timestamp,
   ticketPriceMinor: nonnegativeInteger,
   seatsAvailable: nonnegativeInteger,
@@ -30,9 +31,28 @@ export const createEventSchema = z.strictObject({
 
 export type EventCreation = z.output<typeof createEventSchema>;
 
-export const eventSearchSchema = z.strictObject({
-  name: text.optional(),
-  venue: text.optional(),
-});
+const priceQuery = z
+  .string()
+  .regex(/^\d+$/)
+  .transform(Number)
+  .pipe(nonnegativeInteger);
+
+export const eventSearchSchema = z
+  .strictObject({
+    name: text.optional(),
+    venue: text.optional(),
+    category: category.optional(),
+    startDate: timestamp.optional(),
+    endDate: timestamp.optional(),
+    minPrice: priceQuery.optional(),
+    maxPrice: priceQuery.optional(),
+  })
+  .refine(
+    ({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate,
+  )
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+  );
 
 export type EventSearch = z.output<typeof eventSearchSchema>;
