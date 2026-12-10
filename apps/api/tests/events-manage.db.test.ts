@@ -26,6 +26,12 @@ function update(id: string) {
     .auth(context.adminToken, { type: 'bearer' });
 }
 
+function remove(id: string) {
+  return context.api
+    .delete('/api/events/' + id)
+    .auth(context.adminToken, { type: 'bearer' });
+}
+
 test('an administrator modifies event details and preserves identity, history and inventory', async () => {
   const original = await context.createEvent(eventInput('UPDATE-DETAILS'));
   const changes = {
@@ -149,6 +155,113 @@ test('an administrator receives 404 for a nonexistent or logically deleted event
     context.database.event.findUniqueOrThrow({ where }),
   ).resolves.toEqual(original);
 });
+
+test('an administrator logically deletes an event and ordinary discovery keeps only its active peer', async () => {
+  const name = 'Deletion Fixture';
+  const target = await context.createEvent(
+    eventInput('DELETE-TARGET', { name }),
+  );
+  const peer = await context.createEvent(eventInput('DELETE-PEER', { name }));
+  const where = { id: target.id };
+  const original = await context.database.event.findUniqueOrThrow({ where });
+
+  const deleted = await remove(target.id).expect(204);
+  expect(deleted.text).toBe('');
+  const retained = await context.database.event.findUniqueOrThrow({ where });
+  expect(retained).toEqual({
+    ...original,
+    deletedAt: testClock(),
+    updatedAt: expect.any(Date),
+  });
+
+  const listed = await context.api
+    .get('/api/events')
+    .auth(context.customerToken, { type: 'bearer' })
+    .expect(200);
+  expect(listed.body.events).toContainEqual(peer);
+  expect(listed.body.events).not.toContainEqual(
+    expect.objectContaining({ id: target.id }),
+  );
+  const searched = await context.api
+    .get('/api/events/search')
+    .query({ name })
+    .auth(context.customerToken, { type: 'bearer' })
+    .expect(200);
+  expect(searched.body).toEqual({ events: [peer] });
+
+  const rejected = await update(target.id)
+    .send({ name: 'New name' })
+    .expect(404);
+  expect(rejected.body.error.code).toBe('EVENT_NOT_FOUND');
+  await expect(
+    context.database.event.findUniqueOrThrow({ where }),
+  ).resolves.toEqual(retained);
+});
+
+test('keeps the code of a logically deleted event reserved for both creation and updates', async () => {
+  const original = await context.createEvent(eventInput('RETAINED-CODE'));
+  const other = await context.createEvent(eventInput('ACTIVE-CODE'));
+  await remove(original.id).expect(204);
+
+  const createConflict = await context.api
+    .post('/api/events')
+    .auth(context.adminToken, { type: 'bearer' })
+    .send(eventInput(' retained-code '))
+    .expect(409);
+  const updateConflict = await update(other.id)
+    .send({ eventCode: 'retained-code' })
+    .expect(409);
+  expect(createConflict.body.error.code).toBe('EVENT_CODE_CONFLICT');
+  expect(updateConflict.body).toEqual(createConflict.body);
+  await expect(
+    context.database.event.findUnique({
+      where: { eventCode: original.eventCode },
+    }),
+  ).resolves.toMatchObject({ id: original.id, deletedAt: testClock() });
+  await expect(
+    context.database.event.findUnique({ where: { id: other.id } }),
+  ).resolves.toMatchObject({ eventCode: other.eventCode, deletedAt: null });
+});
+
+test('returns 404 for an unknown or already deleted event without changing its deletion timestamp', async () => {
+  const event = await context.createEvent(eventInput('DELETE-RETRY'));
+  const where = { id: event.id };
+  await remove(event.id).expect(204);
+  const saved = await context.database.event.findUniqueOrThrow({ where });
+
+  for (const id of [event.id, randomUUID()]) {
+    const repeated = await remove(id).expect(404);
+    expect(repeated.body.error.code).toBe('EVENT_NOT_FOUND');
+  }
+  await expect(
+    context.database.event.findUniqueOrThrow({ where }),
+  ).resolves.toEqual(saved);
+});
+
+test('rejects deletion with a malformed event ID', async () => {
+  const response = await remove('not-a-uuid').expect(400);
+  expect(response.body.error.code).toBe('INVALID_INPUT');
+});
+
+test.each([
+  ['no token', 401, 'AUTHENTICATION_REQUIRED'],
+  ['customer token', 403, 'INSUFFICIENT_PERMISSIONS'],
+] as const)(
+  'denies deletion with %s and leaves the event intact',
+  async (credential, status, code) => {
+    const event = await context.createEvent(eventInput(randomUUID()));
+    const where = { id: event.id };
+    const before = await context.database.event.findUniqueOrThrow({ where });
+    const call = context.api.delete('/api/events/' + event.id);
+    if (credential === 'customer token')
+      call.auth(context.customerToken, { type: 'bearer' });
+    const response = await call.expect(status);
+    expect(response.body.error.code).toBe(code);
+    await expect(
+      context.database.event.findUniqueOrThrow({ where }),
+    ).resolves.toEqual(before);
+  },
+);
 
 test.each([
   ['no token', 401, 'AUTHENTICATION_REQUIRED'],
