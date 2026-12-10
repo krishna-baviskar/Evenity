@@ -13,12 +13,9 @@ test('verifies a valid access token and rejects it exactly at expiration', async
   let now = testClock();
   const tokens = createJwtService(testJwt, () => now);
   const token = await tokens.issue(identity);
-  const verify = Object.getOwnPropertyDescriptor(tokens, 'verify')?.value as
-    ((value: string) => Promise<typeof identity | null>) | undefined;
-
-  expect(await verify?.(token)).toEqual(identity);
+  expect(await tokens.verify(token)).toEqual(identity);
   now = new Date(now.getTime() + testJwt.lifetimeSeconds * 1000);
-  expect(await verify?.(token)).toBeNull();
+  expect(await tokens.verify(token)).toBeNull();
 });
 
 test('issues HS256 tokens with the configured issuer, audience and lifetime', async () => {

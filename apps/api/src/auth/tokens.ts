@@ -1,6 +1,8 @@
 import type { PublicUser } from '@evenity/contracts';
-import { SignJWT } from 'jose';
+import { errors, jwtVerify, SignJWT } from 'jose';
 import { z } from 'zod';
+
+import { identitySchema, type AuthenticatedIdentity } from './access.ts';
 
 const algorithm = 'HS256';
 const jwtConfigSchema = z.object({
@@ -57,6 +59,27 @@ export function createJwtService(
         .setIssuer(issuer)
         .setAudience(audience)
         .sign(signingKey);
+    },
+    async verify(token: string): Promise<AuthenticatedIdentity | null> {
+      try {
+        const { payload } = await jwtVerify(token, signingKey, {
+          algorithms: [algorithm],
+          typ: 'JWT',
+          issuer,
+          audience,
+          requiredClaims: ['sub', 'role', 'iat', 'exp'],
+          maxTokenAge: lifetimeSeconds,
+          currentDate: clock(),
+        });
+        const identity = identitySchema.safeParse({
+          id: payload.sub,
+          role: payload.role,
+        });
+        return identity.success ? identity.data : null;
+      } catch (error) {
+        if (error instanceof errors.JOSEError) return null;
+        throw error;
+      }
     },
   };
 }
