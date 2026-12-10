@@ -71,6 +71,78 @@ test('accepts historical, free and zero-capacity events and stores a normalized 
   });
 });
 
+test('rejects a duplicate normalized code and preserves the original event', async () => {
+  const original = await context.createEvent(eventInput('DUPLICATE-01'));
+  const duplicate = await context.api
+    .post('/api/events')
+    .auth(context.adminToken, { type: 'bearer' })
+    .send(eventInput(' duplicate-01 ', { name: 'Conflicting event' }))
+    .expect(409);
+
+  expect(duplicate.body).toEqual({
+    error: {
+      code: 'EVENT_CODE_CONFLICT',
+      message: 'An event with this code already exists.',
+    },
+  });
+  const stored = await context.database.event.findMany({
+    where: { eventCode: original.eventCode },
+  });
+  expect(stored).toHaveLength(1);
+  expect(stored[0]).toMatchObject({ id: original.id, name: original.name });
+});
+
+test(
+  'concurrent requests for one code contend on separate PostgreSQL connections',
+  { timeout: 15_000 },
+  async () => {
+    const connection = await context.connect();
+    const eventCode = 'CONCURRENT-01';
+    let attempts:
+      Promise<Awaited<ReturnType<typeof context.api.post>>[]> | undefined;
+    try {
+      await connection.query('BEGIN');
+      await connection.query('LOCK TABLE events IN SHARE MODE');
+      attempts = Promise.all(
+        ['First request', 'Second request'].map((name) =>
+          context.api
+            .post('/api/events')
+            .auth(context.adminToken, { type: 'bearer' })
+            .send(eventInput(eventCode, { name })),
+        ),
+      );
+      await expect
+        .poll(
+          async () => {
+            const { rows } = await connection.query<{ waiting: number }>(
+              "SELECT count(DISTINCT pid)::int AS waiting FROM pg_locks WHERE relation = 'events'::regclass " +
+                "AND mode = 'RowExclusiveLock' AND NOT granted",
+            );
+            return rows[0]?.waiting;
+          },
+          { timeout: 5_000 },
+        )
+        .toBe(2);
+    } finally {
+      await connection.end();
+      await attempts;
+    }
+
+    const responses = await attempts;
+    expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+    const created = responses.find(({ status }) => status === 201);
+    const rejected = responses.find(({ status }) => status === 409);
+    expect(rejected?.body.error.code).toBe('EVENT_CODE_CONFLICT');
+
+    const stored = await context.database.event.findMany({
+      where: { eventCode },
+    });
+    expect(stored).toHaveLength(1);
+    expect(stored[0]?.id).toBe(created?.body.event.id);
+    expect(stored[0]?.name).toBe(created?.body.event.name);
+  },
+);
+
 test.each([
   ['no token', 401, 'AUTHENTICATION_REQUIRED'],
   ['customer token', 403, 'INSUFFICIENT_PERMISSIONS'],
