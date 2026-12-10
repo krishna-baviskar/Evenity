@@ -134,3 +134,107 @@ test.each([
     .expect(400);
   expect(response.body.error.code).toBe('INVALID_INPUT');
 });
+
+test.each([
+  ['concert category', { category: ' Concert ' }, ['GLOW-RIVER', 'GLOW-CITY']],
+  ['conference category', { category: 'CONFERENCE' }, ['TECH-RIVER']],
+  ['sports category', { category: 'Sports' }, ['PLAY-CITY']],
+  ['theatre category', { category: 'theatre' }, ['STAGE-RIVER']],
+  ['custom category', { category: 'Community Meetup' }, ['LITERAL']],
+  ['a category prefix', { category: 'con' }, []],
+  ['a nonmatching category', { category: 'Exhibition' }, []],
+  [
+    'start date only',
+    { startDate: eventTime(300) },
+    ['STAGE-RIVER', 'LITERAL', 'DECOY'],
+  ],
+  ['end date only', { endDate: eventTime(180) }, ['GLOW-RIVER', 'GLOW-CITY']],
+  [
+    'both dates with inclusive start and exclusive end',
+    { startDate: eventTime(120), endDate: eventTime(240) },
+    ['GLOW-CITY', 'TECH-RIVER'],
+  ],
+  [
+    'matching timezone offsets for both bounds',
+    {
+      startDate: eventTime(180 + 330).replace(/Z$/, '+05:30'),
+      endDate: eventTime(240 - 240).replace(/Z$/, '-04:00'),
+    },
+    ['TECH-RIVER'],
+  ],
+  [
+    'an empty half-open date interval',
+    { startDate: eventTime(180), endDate: eventTime(180) },
+    [],
+  ],
+  [
+    'a date range partly in the past',
+    { startDate: eventTime(-120), endDate: eventTime(120) },
+    ['GLOW-RIVER'],
+  ],
+  [
+    'minimum price only',
+    { minPrice: '6000' },
+    ['STAGE-RIVER', 'LITERAL', 'DECOY'],
+  ],
+  ['maximum price only', { maxPrice: '1500' }, ['GLOW-RIVER', 'GLOW-CITY']],
+  [
+    'both prices with inclusive bounds',
+    { minPrice: '1500', maxPrice: '4500' },
+    ['GLOW-CITY', 'TECH-RIVER', 'PLAY-CITY'],
+  ],
+  ['zero maximum price', { maxPrice: '0' }, ['GLOW-RIVER']],
+  ['an exact price', { minPrice: '4500', maxPrice: '4500' }, ['PLAY-CITY']],
+  [
+    'category and date together',
+    { category: 'concert', startDate: eventTime(120) },
+    ['GLOW-CITY'],
+  ],
+  [
+    'category and price together',
+    { category: 'concert', minPrice: '0', maxPrice: '0' },
+    ['GLOW-RIVER'],
+  ],
+  [
+    'all filters together',
+    {
+      name: 'Night Glow',
+      venue: 'Arena',
+      category: 'Concert',
+      startDate: eventTime(60),
+      endDate: eventTime(180),
+      minPrice: '1500',
+      maxPrice: '1500',
+    },
+    ['GLOW-CITY'],
+  ],
+  [
+    'incompatible category and price',
+    { category: 'theatre', maxPrice: '1000' },
+    [],
+  ],
+] as const)(
+  'filters upcoming events by %s',
+  async (_description, query, expected) => {
+    await expectCodes(query, expected);
+  },
+);
+
+test.each([
+  ['blank category', { category: ' ' }],
+  ['date without a time', { startDate: '2030-01-01' }],
+  ['invalid calendar date', { endDate: '2030-02-30T06:00:00Z' }],
+  ['reversed dates', { startDate: eventTime(120), endDate: eventTime(60) }],
+  ['negative price', { minPrice: '-1' }],
+  ['fractional price', { maxPrice: '10.25' }],
+  ['exponential price', { minPrice: '1e2' }],
+  ['nonnumeric price', { maxPrice: 'free' }],
+  ['oversized price', { maxPrice: '2147483648' }],
+  ['reversed prices', { minPrice: '10', maxPrice: '0' }],
+] as const)(
+  'rejects an invalid filter with %s',
+  async (_description, query) => {
+    const response = await search().query(query).expect(400);
+    expect(response.body.error.code).toBe('INVALID_INPUT');
+  },
+);
