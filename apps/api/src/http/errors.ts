@@ -1,6 +1,10 @@
 import type { ErrorRequestHandler, Response } from 'express';
 
-import { EmailConflict, InvalidCredentials } from '../auth/errors.ts';
+import {
+  AuthenticationRequired,
+  EmailConflict,
+  InvalidCredentials,
+} from '../auth/errors.ts';
 
 export class InvalidRequest extends Error {}
 
@@ -45,6 +49,17 @@ export const handleApiError: ErrorRequestHandler = (
       401,
       'INVALID_CREDENTIALS',
       'Invalid email or password.',
+    );
+    return;
+  }
+
+  if (error instanceof AuthenticationRequired) {
+    response.set('WWW-Authenticate', 'Bearer');
+    sendApiError(
+      response,
+      401,
+      'AUTHENTICATION_REQUIRED',
+      'A valid bearer token is required.',
     );
     return;
   }

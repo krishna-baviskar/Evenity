@@ -2,6 +2,7 @@ import type { PublicUser } from '@evenity/contracts';
 import { z } from 'zod';
 
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
+import type { AuthenticatedIdentity } from './access.ts';
 import { EmailConflict } from './errors.ts';
 
 const emailConflict = z.object({
@@ -27,6 +28,16 @@ const publicUserFields = {
 
 export interface CredentialUser extends PublicUser {
   passwordHash: string;
+}
+
+export function findUserIdentity(
+  database: PrismaClient,
+  id: string,
+): Promise<AuthenticatedIdentity | null> {
+  return database.user.findUnique({
+    where: { id },
+    select: { id: true, role: true },
+  });
 }
 
 export function findUserCredentials(
