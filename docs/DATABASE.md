@@ -1,6 +1,6 @@
 # PostgreSQL design
 
-Phase 2.1 adds the `users` table and `user_role` enum through Prisma. The event and booking tables below describe the planned logical schema. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql)
+Phase 2 authentication uses the `users` table and `user_role` enum from the initial Prisma migration. The event and booking tables below describe the planned logical schema. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql)
 
 ## Core entities
 
@@ -50,6 +50,12 @@ erDiagram
 ```
 
 Use SQL migration checks where the Prisma schema cannot express a constraint. Start with indexes on active events by start time, bookings by user and booking time, and bookings by event and status. Add search indexes based on verified query plans.
+
+## Authentication persistence
+
+Registration and provisioning normalize emails before inserting. PostgreSQL resolves concurrent inserts using `users_email_key`, and Prisma's typed constraint error identifies that index for response handling. The `user_role` enum limits persisted roles to `CUSTOMER` and `ADMIN`. Public queries select identity and profile fields separately from the login query that reads the hash.
+
+Integration tests verify the loopback URL, database and role before applying the committed migration to a generated schema. The fixture passes that schema URL to application and operator processes and drops only the generated schema it created. [Test fixture](../apps/api/tests/test-postgres.ts)
 
 ## Money and time
 

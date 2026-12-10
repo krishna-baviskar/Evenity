@@ -6,7 +6,7 @@ Evenity is an event ticket booking system for Incubyte’s TDD Kata. It pairs an
 
 ## Development status
 
-Phase 1 established the workspace, API health endpoint, React entry point and isolated PostgreSQL setup. Phase 2.1 adds customer registration and the first Prisma migration. The web entry point mounts an empty React root. [Phase 1 checks and limitations](reports/phase-1.md)
+Phase 2 delivers PostgreSQL-backed registration and login, bearer authentication, role authorization and operator provisioning. The web entry point mounts an empty React root. [Phase 2 verification](reports/phase-2.md) · [Phase 1 foundation](reports/phase-1.md)
 
 | Location             | Role                                                                  |
 | -------------------- | --------------------------------------------------------------------- |
@@ -29,6 +29,19 @@ npm ci --no-audit
 npm run db:generate
 ```
 
+Generate the local signing key once. This command writes it into the ignored `.env` without displaying it.
+
+```powershell
+@'
+import { randomBytes } from 'node:crypto';
+import { appendFileSync, readFileSync } from 'node:fs';
+const file = '.env';
+if (!/^JWT_SECRET=/m.test(readFileSync(file, 'utf8'))) {
+  appendFileSync(file, '\nJWT_SECRET=' + randomBytes(32).toString('base64url') + '\n');
+}
+'@ | node --input-type=module
+```
+
 After starting PostgreSQL and applying the migration below, run these commands in separate terminals from the repository root.
 
 ```console
@@ -37,6 +50,16 @@ npm run dev:web
 ```
 
 The API responds on `http://127.0.0.1:3000/api/health`. Vite serves the web shell on `http://127.0.0.1:5173` and proxies `/api` to the API. Set `API_PORT` in `.env` to change the API port.
+
+| Environment variable   | Purpose                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection used by the API, migrations and operator command             |
+| `TEST_DATABASE_URL`    | Loopback PostgreSQL test database and role. Omit to use Testcontainers.            |
+| `JWT_SECRET`           | Required server-only key containing at least 32 random bytes in unpadded base64url |
+| `JWT_ISSUER`           | Token issuer. Defaults to `evenity`.                                               |
+| `JWT_AUDIENCE`         | Token audience. Defaults to `evenity-api`.                                         |
+| `JWT_LIFETIME_SECONDS` | Integer from 60 to 3600. Defaults to 900 seconds.                                  |
+| `CORS_ALLOWED_ORIGIN`  | Optional exact HTTP or HTTPS browser origin for separate-origin hosting            |
 
 ### Database setup
 
@@ -92,7 +115,64 @@ A successful request returns `201 Created` with these public user fields.
 }
 ```
 
-Errors use an `error` object with a `code` and a `message`. Invalid input returns `400 INVALID_INPUT`, malformed JSON returns `400 INVALID_JSON`, and requests beyond 8 KiB return `413 BODY_TOO_LARGE`.
+An existing normalized address returns `409 EMAIL_CONFLICT`. PostgreSQL enforces uniqueness when requests arrive concurrently.
+
+## Login and bearer authentication
+
+Send `POST /api/auth/login` with `Content-Type: application/json` and the registered credentials.
+
+```json
+{
+  "email": "customer@example.test",
+  "password": "sample-passphrase-for-registration"
+}
+```
+
+Login normalizes the email and accepts a password of 1 to 128 UTF-16 code units. A valid login returns `200 OK`.
+
+```json
+{
+  "token": "<signed-access-token>",
+  "user": {
+    "id": "46ac7354-282c-441a-9a68-a96252b17bb8",
+    "name": "Test Customer",
+    "email": "customer@example.test",
+    "role": "CUSTOMER"
+  }
+}
+```
+
+Send `Authorization: Bearer <signed-access-token>` on authenticated operations as they are added. The middleware verifies the HS256 token, reloads the account, and requires the stored role to match the signed role. Deleting an account invalidates its tokens. A user with a changed role signs in again to receive that role. Rotating the signing key invalidates previously issued tokens.
+
+| Status and code                       | Meaning                                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| `400 INVALID_INPUT` or `INVALID_JSON` | Invalid fields or malformed JSON                                                        |
+| `401 INVALID_CREDENTIALS`             | Unknown account or incorrect password. Both receive `Invalid email or password.`        |
+| `401 AUTHENTICATION_REQUIRED`         | Missing or invalid bearer credentials, or an account whose identity or role has changed |
+| `403 INSUFFICIENT_PERMISSIONS`        | Authenticated identity lacks the required role                                          |
+| `409 EMAIL_CONFLICT`                  | An account already uses the normalized address                                          |
+| `413 BODY_TOO_LARGE`                  | JSON body exceeds 8 KiB                                                                 |
+| `429 RATE_LIMIT_EXCEEDED`             | Request budget exceeded. `Retry-After` gives the wait in seconds.                       |
+| `500 INTERNAL_ERROR`                  | Generic failure. `X-Request-ID` correlates the response with a sanitized server log.    |
+
+Errors use `{ "error": { "code": "…", "message": "…" } }`. Authentication responses use `Cache-Control: no-store`. Each process allows five registration requests and ten login requests per minute per socket address. Proxies can cause clients to share a budget. The limits reset on restart and apply independently to each replica. A separate browser origin requires an exact `CORS_ALLOWED_ORIGIN` and HTTPS in deployed environments. [OpenAPI contract](docs/openapi.yaml)
+
+## Provision an administrator
+
+From a trusted operator terminal with access to the migrated database, use a masked prompt or a deployment secret store to set the password for the command. The name and email are command arguments.
+
+```powershell
+$evenityPassword = Read-Host 'Administrator password' -AsSecureString
+$env:EVENITY_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $evenityPassword).Password
+try {
+  node --env-file=.env --run admin:provision -- 'Operations Lead' 'operator@example.test'
+} finally {
+  Remove-Item Env:EVENITY_ADMIN_PASSWORD
+  $evenityPassword.Dispose()
+}
+```
+
+The command applies registration validation, normalizes the email and inserts a new `ADMIN` with an Argon2id hash. An existing address produces exit code `1` and preserves the original account and role. Provisioned administrators use the same login endpoint as customers.
 
 ## Verification commands
 
@@ -101,15 +181,15 @@ Errors use an `error` object with a `code` and a `message`. Invalid input return
 | `npm run format:check`  | Formatting                                          |
 | `npm run lint`          | TypeScript and JavaScript lint                      |
 | `npm run typecheck`     | Strict TypeScript workspaces and test configuration |
-| `npm test`              | API health check via Supertest                      |
-| `npm run test:coverage` | Health app coverage and JUnit results               |
-| `npm run test:db`       | PostgreSQL role isolation and migrated registration |
+| `npm test`              | Unit, health and isolated HTTP tests                |
+| `npm run test:coverage` | Unit and PostgreSQL tests with API coverage         |
+| `npm run test:db`       | Isolated PostgreSQL API and operator tests          |
 | `npm run build`         | API JavaScript output and Vite production bundle    |
 
 Coverage is generated under `reports/coverage/`. JUnit files land in `reports/test-results/`. [Development workflow](docs/GIT-WORKFLOW.md)
 
 ## My AI Usage
 
-OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafted the architecture and TDD plan, built the Phase 1 scaffold and checked the tooling. For Phase 2.1, Codex added the failing registration test, implemented the registration module and Prisma migration, and verified the same HTTP assertion against isolated PostgreSQL. [Original session workflow](prompts/README.md)
+OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafted the architecture and TDD plan, and built the Phase 1 scaffold. In Phase 2 it wrote and ran the RED tests, implemented and verified each GREEN change, added regression coverage, and documented the authentication contracts and evidence. The commits record its specific contributions. [Original session workflow](prompts/README.md) · [Phase 2 verification](reports/phase-2.md)
 
 **Developer reflection to complete before submission.** Record any prior ChatGPT planning or other AI use that contributed, with the corresponding original sessions. Describe where each tool helped, what you reviewed or changed, and how its use affected your workflow. Use examples from your own work and be ready to discuss them in the interview.

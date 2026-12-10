@@ -1,7 +1,11 @@
 # ADR-003 · Authentication and role management
 
-**Status** Accepted for the design.
+**Status** Implemented for Phase 2.
 
-Hash passwords using Argon2id. Login issues a JWT with subject, issuer, audience and expiration. Pin the signing algorithm and provision a server-only random key. An initial 15-minute lifetime is an Evenity default. Load the user and their current role on protected requests. Keep the SPA token in memory for the initial flow.
+Use Argon2id with independent salts, 19 MiB of memory, two iterations and parallelism of one. Login verifies a dummy hash for unknown accounts and returns the same error for both credential failures. Login signs HS256 access tokens with a server-only random key. Required claims include user ID, role, issuer, audience, issue time and expiry. The default lifetime is 15 minutes.
 
-Public registration accepts customer fields and assigns `CUSTOMER` server-side. Provision `ADMIN` through an authenticated operational command with database access. Read its password from a protected prompt or secret store, use the same hasher, and make the role change explicit and auditable. Admin permissions apply to the event operations named in the PDF. Booking ownership applies to admins as well.
+The bearer guard verifies the token before querying the current account. Deleted users and mismatched roles receive `401`. Authorization checks the verified identity separately. A token with an old role can be used again if the original role is restored before expiry. Key rotation invalidates all tokens signed with the previous key. The initial SPA will keep tokens in memory.
+
+Public registration assigns `CUSTOMER` server-side. The operator command creates new `ADMIN` rows using the same password policy, hasher and email constraint. Host and database permissions control access to provisioning. Existing accounts retain their roles. The event module will apply admin permissions to the operations named in the PDF. Booking ownership applies to administrators as well.
+
+Phase 2 uses process-local request limits by socket address and an exact optional CORS origin. A deployment with multiple replicas can enforce shared limits at a trusted ingress. Refresh tokens, federated login, password recovery and per-token revocation remain future enhancements.

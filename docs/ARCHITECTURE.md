@@ -1,6 +1,6 @@
 # Architecture
 
-Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 2.1 adds customer registration to the API health endpoint and React mount point established in Phase 1. The architecture diagrams include later phases.
+Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 2 implements authentication and authorization. The architecture diagrams also show the planned event and booking modules.
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,9 @@ flowchart LR
 
 The registration route validates a name, email and password using Zod. The registration service hashes the password with Argon2id before the Prisma repository inserts the normalized email and assigns `CUSTOMER`. The PostgreSQL unique index enforces email uniqueness across concurrent writes. The repository selects the four public response fields. [Registration contract](../README.md#customer-registration)
 
-Login will verify the hash and issue a short-lived signed JWT. Protected routes will accept it in the `Authorization: Bearer` header and validate its signature, issuer, audience and expiration. Read the principal and role from the database using the token subject. Admin middleware will cover event create, update, delete and seat additions. Customers and admins will both have authenticated customer access. Cancellation will require the caller to own the booking, including when the caller is an admin. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
+Login verifies the Argon2id hash and issues a short-lived HS256 access token. Unknown accounts use a dummy hash and return the same error as incorrect passwords. The bearer guard verifies the signature and claims, looks up the current identity by subject, and rejects deleted accounts and role mismatches. The separate role guard checks the verified identity against the route's allowed roles.
+
+The operator command creates administrators through the same validation, hashing and repository boundaries. The event module will attach authentication and role middleware to the required routes. Booking cancellation will also require ownership, including for administrators. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
 
 ## Event management and discovery
 
@@ -87,6 +89,6 @@ Use `201` for registration, event creation and booking. Use `200` for successful
 | `/bookings`           | Authenticated history, tickets and eligible cancellation |
 | `/admin/events`       | Admin event CRUD and inventory forms                     |
 
-React Router will guard navigation. TanStack Query will fetch events and refresh affected data after writes. Use a same-origin API through the Vite proxy in development and the hosting configuration in production. Keep access tokens in memory for the initial flow. Configure TLS and inject production secrets on the server. Use an explicit CORS allowlist if separate origins become necessary.
+React Router will guard navigation. TanStack Query will fetch events and refresh affected data after writes. Use a same-origin API through the Vite proxy in development and the hosting configuration in production. Keep access tokens in memory for the initial flow. Configure TLS and inject production secrets on the server. The API supports one explicitly configured browser origin for separate hosting, caps auth JSON at 8 KiB, and rate-limits each auth operation by socket address.
 
 HTML controls own focus, navigation and user input. Optional video and Three.js layers consume React presentation data with static, reduced-motion and no-WebGL fallbacks. [3D design](3D-DESIGN.md)

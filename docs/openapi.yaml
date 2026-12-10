@@ -1,0 +1,221 @@
+openapi: 3.1.0
+info:
+  title: Evenity Authentication API
+  version: 0.2.0
+  description: Registration and login use JSON. Responses use Cache-Control no-store.
+paths:
+  /api/auth/register:
+    post:
+      operationId: registerCustomer
+      summary: Register a customer
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationInput'
+            example:
+              name: Test Customer
+              email: Customer@example.test
+              password: sample-passphrase-for-registration
+      responses:
+        '201':
+          description: Customer created with the CUSTOMER role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationResponse'
+              example:
+                user:
+                  id: 46ac7354-282c-441a-9a68-a96252b17bb8
+                  name: Test Customer
+                  email: customer@example.test
+                  role: CUSTOMER
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          description: EMAIL_CONFLICT for an existing normalized address
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: Exchange credentials for an access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+            example:
+              email: customer@example.test
+              password: sample-passphrase-for-registration
+      responses:
+        '200':
+          description: Signed JWT and public account profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                token: <signed-access-token>
+                user:
+                  id: 46ac7354-282c-441a-9a68-a96252b17bb8
+                  name: Test Customer
+                  email: customer@example.test
+                  role: CUSTOMER
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          description: INVALID_CREDENTIALS for a wrong password or unknown account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              example:
+                error:
+                  code: INVALID_CREDENTIALS
+                  message: Invalid email or password.
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Authentication scheme for protected event and booking operations.
+  schemas:
+    RegistrationInput:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Limits apply after trimming.
+        email:
+          $ref: '#/components/schemas/EmailInput'
+        password:
+          type: string
+          format: password
+          minLength: 15
+          maxLength: 128
+          description: The API measures UTF-16 code units and preserves the submitted password.
+    LoginInput:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          $ref: '#/components/schemas/EmailInput'
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+          description: The API measures UTF-16 code units and preserves the submitted password.
+    EmailInput:
+      type: string
+      format: email
+      maxLength: 254
+      description: The API trims and lowercases the address before validation.
+    PublicUser:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [CUSTOMER, ADMIN]
+    RegistrationResponse:
+      type: object
+      additionalProperties: false
+      required: [user]
+      properties:
+        user:
+          $ref: '#/components/schemas/PublicUser'
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          description: HS256 JWT with subject, role, issuer, audience, issue time and expiry.
+        user:
+          $ref: '#/components/schemas/PublicUser'
+    AuthError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+  responses:
+    InvalidRequest:
+      description: INVALID_INPUT or INVALID_JSON
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthError'
+    BodyTooLarge:
+      description: BODY_TOO_LARGE for JSON exceeding 8 KiB
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthError'
+    RateLimited:
+      description: RATE_LIMIT_EXCEEDED for the current operation and socket address
+      headers:
+        Retry-After:
+          description: Seconds before the next window
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthError'
+    InternalError:
+      description: Generic INTERNAL_ERROR response
+      headers:
+        X-Request-ID:
+          description: Server-generated reference for the internal log
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthError'
