@@ -1,7 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
-import { createAuthTestApp } from './test-auth.ts';
+import { createApp } from '../src/app.ts';
+import { createAuthTestApp, testClock, testJwt } from './test-auth.ts';
 import { createMigratedTestDatabase } from './test-postgres.ts';
 
 let postgres: Awaited<ReturnType<typeof createMigratedTestDatabase>>;
@@ -118,4 +119,47 @@ test.each([
     .send(body)
     .expect(status);
   expect(response.body.error.code).toBe(code);
+});
+
+test('limits repeated login attempts by connection address and resets after one minute', async () => {
+  let now = testClock();
+  const api = request(
+    createApp({ database: postgres.database, jwt: testJwt, clock: () => now }),
+  );
+  const credentials = {
+    email: 'rate-limit@example.test',
+    password: 'rate-limit-fixture',
+  };
+
+  for (let index = 0; index < 10; index++) {
+    await api
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', '198.51.100.' + index)
+      .send(credentials)
+      .expect(401);
+  }
+  const limited = await api
+    .post('/api/auth/login')
+    .set('X-Forwarded-For', '203.0.113.7')
+    .send(credentials)
+    .expect(429)
+    .expect('Retry-After', '60');
+  expect(limited.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+
+  // Registration has its own budget.
+  await api
+    .post('/api/auth/register')
+    .send({ name: 'Fixture', ...credentials })
+    .expect(201);
+  now = new Date(now.getTime() + 59_999);
+  await api
+    .post('/api/auth/login')
+    .send(credentials)
+    .expect(429)
+    .expect('Retry-After', '1');
+  now = new Date(now.getTime() + 1);
+  await api
+    .post('/api/auth/login')
+    .send({ ...credentials, password: 'wrong again' })
+    .expect(401);
 });
