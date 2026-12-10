@@ -50,6 +50,35 @@ test('authentication responses prevent caching and MIME sniffing', async () => {
     .expect('X-Content-Type-Options', 'nosniff');
 });
 
+test.each(['PUT', 'DELETE'])(
+  'the configured origin can preflight event %s without a bearer token',
+  async (method) => {
+    const corsOrigin = 'https://tickets.example.test';
+    const api = request(createApp({ database, jwt: testJwt, corsOrigin }));
+    const path = '/api/events/2c59911f-b286-4b49-921c-7e63d41a1c0d';
+    await api
+      .options(path)
+      .set('Origin', corsOrigin)
+      .set('Access-Control-Request-Method', method)
+      .set('Access-Control-Request-Headers', 'authorization, content-type')
+      .expect(204)
+      .expect('Access-Control-Allow-Origin', corsOrigin)
+      .expect(
+        'Access-Control-Allow-Methods',
+        /\bGET\b.*\bPOST\b.*\bPUT\b.*\bDELETE\b/,
+      )
+      .expect('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+      .expect('Vary', 'Origin');
+
+    const denied = await api
+      .options(path)
+      .set('Origin', 'https://another.example.test')
+      .set('Access-Control-Request-Method', method)
+      .expect(401);
+    expect(denied.headers['access-control-allow-origin']).toBeUndefined();
+  },
+);
+
 test('unexpected errors return a generic envelope and log only a server-generated reference', async () => {
   const privateDetail = 'private diagnostic fixture with SELECT password_hash';
   const app = express();
