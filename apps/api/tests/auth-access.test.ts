@@ -33,8 +33,9 @@ test('a protected operation requires a bearer token and accepts a valid one', as
 
 function protectedApi(
   tokens = createJwtService(testJwt, testClock),
-  find = async (_id: string): Promise<access.AuthenticatedIdentity | null> =>
-    customer,
+  find: (
+    id: string,
+  ) => Promise<access.AuthenticatedIdentity | null> = async () => customer,
 ) {
   const app = express();
   app.get(
