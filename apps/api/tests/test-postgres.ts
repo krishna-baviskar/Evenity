@@ -108,7 +108,7 @@ export async function createMigratedTestDatabase() {
     );
 
     database = createDatabase(migrationUrl.toString());
-    return { database, close };
+    return { database, connectionString: migrationUrl.toString(), close };
   } catch (error) {
     await close();
     throw error;
