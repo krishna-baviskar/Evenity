@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
 import { EventCodeConflict } from './errors.ts';
-import type { EventCreation } from './event-input.ts';
+import type { EventCreation, EventSearch } from './event-input.ts';
 
 const eventCodeConstraint = z.object({
   driverAdapterError: z.object({
@@ -54,13 +54,29 @@ export async function createEvent(
 export async function findUpcomingEvents(
   database: PrismaClient,
   now: Date,
+  filters: EventSearch = {},
 ): Promise<EventDetails[]> {
+  const where: Prisma.EventWhereInput = {
+    deletedAt: null,
+    dateTime: { gt: now },
+  };
+  if (filters.name !== undefined) where.name = literalSubstring(filters.name);
+  if (filters.venue !== undefined)
+    where.venue = literalSubstring(filters.venue);
+
   const events = await database.event.findMany({
-    where: { deletedAt: null, dateTime: { gt: now } },
+    where,
     orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
     select: eventFields,
   });
   return events.map(toEventDetails);
+}
+
+function literalSubstring(text: string) {
+  return {
+    contains: text.replace(/[\\%_]/g, '\\$&'),
+    mode: 'insensitive' as const,
+  };
 }
 
 function translateEventCodeConflict(error: unknown): never {

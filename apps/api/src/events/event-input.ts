@@ -29,3 +29,10 @@ export const createEventSchema = z.strictObject({
 });
 
 export type EventCreation = z.output<typeof createEventSchema>;
+
+export const eventSearchSchema = z.strictObject({
+  name: text.optional(),
+  venue: text.optional(),
+});
+
+export type EventSearch = z.output<typeof eventSearchSchema>;
