@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 
 import {
   createEventTestContext,
@@ -15,6 +15,49 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await context?.close();
+});
+
+test('a database error on a different unique index returns generic diagnostics and rolls back the insert', async () => {
+  const original = await context.createEvent(
+    eventInput('DB-ERROR-ORIGINAL', { name: 'Integrity Fixture' }),
+  );
+  const connection = await context.connect();
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  try {
+    await connection.query(
+      "CREATE UNIQUE INDEX fixture_event_name_key ON events (name) WHERE name = 'Integrity Fixture'",
+    );
+    const response = await context.api
+      .post('/api/events')
+      .auth(context.adminToken, { type: 'bearer' })
+      .send(eventInput('DB-ERROR-REJECTED', { name: original.name }))
+      .expect(500);
+    const requestId = response.headers['x-request-id'];
+    expect(requestId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+    expect(response.body).toEqual({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'An unexpected error occurred.',
+      },
+    });
+    expect(log).toHaveBeenCalledExactlyOnceWith('Unhandled API error', {
+      requestId,
+    });
+    await expect(
+      context.database.event.findUnique({
+        where: { eventCode: 'DB-ERROR-REJECTED' },
+      }),
+    ).resolves.toBeNull();
+  } finally {
+    log.mockRestore();
+    try {
+      await connection.query('DROP INDEX IF EXISTS fixture_event_name_key');
+    } finally {
+      await connection.end();
+    }
+  }
 });
 
 test('an administrator creates a persistent event with initialized capacity', async () => {

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
-import { testClock } from './test-auth.ts';
+import { createJwtService } from '../src/auth/tokens.ts';
+import { testClock, testJwt } from './test-auth.ts';
 import {
   createEventTestContext,
   eventInput,
@@ -65,4 +66,95 @@ test('lists only upcoming active events for a customer, ordered by start and ID'
     .expect(200);
   expect(first.body).toEqual({ events: expected });
   expect(repeated.body).toEqual(first.body);
+});
+
+const authenticationError = {
+  error: {
+    code: 'AUTHENTICATION_REQUIRED',
+    message: 'A valid bearer token is required.',
+  },
+};
+
+test.each(['/api/events', '/api/events/search'])(
+  'requires a bearer token on %s',
+  async (path) => {
+    const response = await context.api
+      .get(path)
+      .expect(401)
+      .expect('WWW-Authenticate', 'Bearer');
+    expect(response.body).toEqual(authenticationError);
+  },
+);
+
+test.each([
+  ['malformed', (): string => 'not-a-jwt'],
+  [
+    'expired',
+    () =>
+      createJwtService(
+        testJwt,
+        () => new Date(testClock().getTime() - testJwt.lifetimeSeconds * 1_000),
+      ).issue(context.admin),
+  ],
+  [
+    'incorrectly signed',
+    () =>
+      createJwtService(
+        { ...testJwt, key: new Uint8Array(32).fill(8) },
+        testClock,
+      ).issue(context.admin),
+  ],
+] as const)(
+  'rejects a %s JWT on event discovery',
+  async (_description, issueToken) => {
+    const response = await context.api
+      .get('/api/events')
+      .auth(await issueToken(), { type: 'bearer' })
+      .expect(401)
+      .expect('WWW-Authenticate', 'Bearer');
+    expect(response.body).toEqual(authenticationError);
+  },
+);
+
+test('search rejects a correctly signed token after the account is removed', async () => {
+  const credentials = {
+    email: 'removed.events@example.test',
+    password: 'deleted-account-fixture-password',
+  };
+  const registration = await context.api
+    .post('/api/auth/register')
+    .send({ name: 'Removed Account', ...credentials })
+    .expect(201);
+  const login = await context.api
+    .post('/api/auth/login')
+    .send(credentials)
+    .expect(200);
+  await context.database.user.delete({
+    where: { id: registration.body.user.id },
+  });
+
+  const response = await context.api
+    .get('/api/events/search')
+    .auth(login.body.token, { type: 'bearer' })
+    .expect(401)
+    .expect('WWW-Authenticate', 'Bearer');
+  expect(response.body).toEqual(authenticationError);
+});
+
+test('rejects a stale administrator token after the role changes in PostgreSQL', async () => {
+  const where = { id: context.admin.id };
+  await context.database.user.update({ where, data: { role: 'CUSTOMER' } });
+  try {
+    const response = await context.api
+      .post('/api/events')
+      .auth(context.adminToken, { type: 'bearer' })
+      .send(eventInput('STALE-ROLE'))
+      .expect(401);
+    expect(response.body).toEqual(authenticationError);
+    await expect(
+      context.database.event.findUnique({ where: { eventCode: 'STALE-ROLE' } }),
+    ).resolves.toBeNull();
+  } finally {
+    await context.database.user.update({ where, data: { role: 'ADMIN' } });
+  }
 });

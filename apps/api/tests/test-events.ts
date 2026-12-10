@@ -59,7 +59,6 @@ export async function createEventTestContext() {
       .expect(200);
     const adminToken: string = adminLogin.body.token;
     const customerToken: string = customerLogin.body.token;
-    const customerId: string = customerLogin.body.user.id;
 
     return {
       ...postgres,
@@ -67,7 +66,6 @@ export async function createEventTestContext() {
       admin,
       adminToken,
       customerToken,
-      customerId,
       async createEvent(input: EventCreationInput): Promise<EventDetails> {
         const response = await api
           .post('/api/events')

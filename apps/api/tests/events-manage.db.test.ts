@@ -88,8 +88,8 @@ test('rejects a conflicting event code update without partially modifying either
   const target = await context.createEvent(eventInput('CHANGEABLE-CODE'));
   const query = {
     where: { id: { in: [reserved.id, target.id] } },
-    orderBy: { id: 'asc' },
-  } as const;
+    orderBy: { id: 'asc' as const },
+  };
   const before = await context.database.event.findMany(query);
 
   const response = await update(target.id)
@@ -237,6 +237,52 @@ test('returns 404 for an unknown or already deleted event without changing its d
     context.database.event.findUniqueOrThrow({ where }),
   ).resolves.toEqual(saved);
 });
+
+test(
+  'an update blocked by a concurrent deletion cannot modify the deleted row',
+  { timeout: 15_000 },
+  async () => {
+    const event = await context.createEvent(eventInput('UPDATE-RACE'));
+    const connection = await context.connect();
+    let pending: Promise<Awaited<ReturnType<typeof update>>> | undefined;
+    try {
+      await connection.query('BEGIN');
+      await connection.query(
+        'UPDATE events SET deleted_at = $1 WHERE id = $2',
+        [testClock(), event.id],
+      );
+      pending = update(event.id)
+        .send({ name: 'Racing update' })
+        .then((response) => response);
+      await expect
+        .poll(
+          async () => {
+            const { rows } = await connection.query<{ blocked: boolean }>(
+              'SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted ' +
+                'AND pg_backend_pid() = ANY(pg_blocking_pids(pid))) AS blocked',
+            );
+            return rows[0]?.blocked;
+          },
+          { timeout: 5_000 },
+        )
+        .toBe(true);
+      await connection.query('COMMIT');
+    } finally {
+      await connection.end();
+      await pending;
+    }
+
+    const response = await pending;
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('EVENT_NOT_FOUND');
+    await expect(
+      context.database.event.findUnique({ where: { id: event.id } }),
+    ).resolves.toMatchObject({
+      name: event.name,
+      deletedAt: testClock(),
+    });
+  },
+);
 
 test('rejects deletion with a malformed event ID', async () => {
   const response = await remove('not-a-uuid').expect(400);
