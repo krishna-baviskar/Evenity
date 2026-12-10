@@ -11,6 +11,10 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const database = createDatabase(process.env.DATABASE_URL ?? '');
 const jwt = readJwtConfig(process.env);
 
-createApp({ database, jwt }).listen(port, '127.0.0.1', () => {
+createApp({
+  database,
+  jwt,
+  corsOrigin: process.env.CORS_ALLOWED_ORIGIN,
+}).listen(port, '127.0.0.1', () => {
   console.info(`Evenity API listening on http://127.0.0.1:${port}`);
 });

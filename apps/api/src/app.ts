@@ -4,17 +4,20 @@ import express from 'express';
 import { createAuthRouter } from './auth/router.ts';
 import { createJwtService, type Clock, type JwtConfig } from './auth/tokens.ts';
 import type { PrismaClient } from './generated/prisma/client.ts';
+import { createCors } from './http/cors.ts';
 import { handleApiError } from './http/errors.ts';
 
 interface AppOptions {
   database: PrismaClient;
   jwt: JwtConfig;
   clock?: Clock;
+  corsOrigin?: string | undefined;
 }
 
 export function createApp(options?: AppOptions) {
   const app = express();
   app.disable('x-powered-by');
+  if (options?.corsOrigin) app.use(createCors(options.corsOrigin));
 
   app.get('/api/health', (_request, response) => {
     const body: HealthResponse = { status: 'ok' };
