@@ -18,6 +18,10 @@ export function createAuthRouter(
 ) {
   const router = Router();
   const parseJson = json({ limit: '8kb' });
+  router.use((_request, response, next) => {
+    response.set('Cache-Control', 'no-store');
+    next();
+  });
   router.post(
     '/register',
     limitAuthRequests(5, clock),

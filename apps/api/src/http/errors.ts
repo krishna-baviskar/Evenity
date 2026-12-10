@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type { ErrorRequestHandler, Response } from 'express';
 
 import {
@@ -9,6 +11,12 @@ import {
 } from '../auth/errors.ts';
 
 export class InvalidRequest extends Error {}
+
+function logInternalError(): string {
+  const requestId = randomUUID();
+  console.error('Unhandled API error', { requestId });
+  return requestId;
+}
 
 function sendApiError(
   response: Response,
@@ -26,7 +34,8 @@ export const handleApiError: ErrorRequestHandler = (
   next,
 ) => {
   if (response.headersSent) {
-    next(error);
+    logInternalError();
+    next(new Error('An unexpected error occurred.'));
     return;
   }
 
@@ -102,6 +111,7 @@ export const handleApiError: ErrorRequestHandler = (
     return;
   }
 
+  response.set('X-Request-ID', logInternalError());
   sendApiError(
     response,
     500,

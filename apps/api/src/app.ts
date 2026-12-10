@@ -17,6 +17,10 @@ interface AppOptions {
 export function createApp(options?: AppOptions) {
   const app = express();
   app.disable('x-powered-by');
+  app.use((_request, response, next) => {
+    response.set('X-Content-Type-Options', 'nosniff');
+    next();
+  });
   if (options?.corsOrigin) app.use(createCors(options.corsOrigin));
 
   app.get('/api/health', (_request, response) => {
