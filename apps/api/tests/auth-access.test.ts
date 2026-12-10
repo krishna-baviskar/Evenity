@@ -125,3 +125,43 @@ test('uses the current account and rejects JWTs after identity or role changes',
   identity = null;
   await api.get('/protected').set('Authorization', header).expect(401);
 });
+
+test('an admin-only operation rejects customers and accepts administrators', async () => {
+  const app = express();
+  const tokens = createJwtService(testJwt, testClock);
+  const admin = {
+    id: '7599404f-11f5-478a-96aa-1abd956841cd',
+    role: 'ADMIN',
+  } as const;
+  const users = new Map<string, access.AuthenticatedIdentity>([
+    [customer.id, customer],
+    [admin.id, admin],
+  ]);
+  const authenticate = access.createAuthentication(
+    tokens.verify,
+    async (id) => users.get(id) ?? null,
+  );
+  const authorize = Object.getOwnPropertyDescriptor(access, 'requireRoles')
+    ?.value as
+    ((role: 'ADMIN') => import('express').RequestHandler) | undefined;
+  const guard = authorize?.('ADMIN');
+  app.use(express.json());
+  app.post(
+    '/admin-only',
+    authenticate,
+    ...(guard ? [guard] : []),
+    (_request, response) => response.sendStatus(204),
+  );
+  app.use(handleApiError);
+
+  const api = request(app);
+  await api
+    .post('/admin-only')
+    .set('Authorization', 'Bearer ' + (await tokens.issue(customer)))
+    .send({ role: 'ADMIN' })
+    .expect(403);
+  await api
+    .post('/admin-only')
+    .set('Authorization', 'Bearer ' + (await tokens.issue(admin)))
+    .expect(204);
+});
