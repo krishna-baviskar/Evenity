@@ -31,6 +31,21 @@ export const createEventSchema = z.strictObject({
 
 export type EventCreation = z.output<typeof createEventSchema>;
 
+export const eventIdSchema = z.uuid();
+
+export type EventUpdate = Partial<Omit<EventCreation, 'seatsAvailable'>>;
+
+export const updateEventSchema = createEventSchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .transform(
+    (input) =>
+      Object.fromEntries(
+        Object.entries(input).filter(([, value]) => value !== undefined),
+      ) as EventUpdate,
+  )
+  .refine((input) => Object.keys(input).length > 0);
+
 const priceQuery = z
   .string()
   .regex(/^\d+$/)

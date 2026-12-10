@@ -9,7 +9,7 @@ import {
   InsufficientPermissions,
   RateLimitExceeded,
 } from '../auth/errors.ts';
-import { EventCodeConflict } from '../events/errors.ts';
+import { EventCodeConflict, EventNotFound } from '../events/errors.ts';
 
 export class InvalidRequest extends Error {}
 
@@ -45,6 +45,16 @@ export const handleApiError: ErrorRequestHandler = (
     return;
   }
 
+  if (error instanceof URIError && 'status' in error && error.status === 400) {
+    sendApiError(
+      response,
+      400,
+      'INVALID_INPUT',
+      'Provide a valid request path.',
+    );
+    return;
+  }
+
   if (error instanceof EmailConflict) {
     sendApiError(
       response,
@@ -62,6 +72,11 @@ export const handleApiError: ErrorRequestHandler = (
       'EVENT_CODE_CONFLICT',
       'An event with this code already exists.',
     );
+    return;
+  }
+
+  if (error instanceof EventNotFound) {
+    sendApiError(response, 404, 'EVENT_NOT_FOUND', 'Event not found.');
     return;
   }
 

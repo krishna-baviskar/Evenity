@@ -2,8 +2,8 @@ import type { EventDetails } from '@evenity/contracts';
 import { z } from 'zod';
 
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
-import { EventCodeConflict } from './errors.ts';
-import type { EventCreation, EventSearch } from './event-input.ts';
+import { EventCodeConflict, EventNotFound } from './errors.ts';
+import type { EventCreation, EventSearch, EventUpdate } from './event-input.ts';
 
 const eventCodeConstraint = z.object({
   driverAdapterError: z.object({
@@ -80,6 +80,20 @@ export async function findUpcomingEvents(
     select: eventFields,
   });
   return events.map(toEventDetails);
+}
+
+export async function updateEvent(
+  database: PrismaClient,
+  id: string,
+  changes: EventUpdate,
+): Promise<EventDetails> {
+  const [event] = await database.event.updateManyAndReturn({
+    where: { id, deletedAt: null },
+    data: changes,
+    select: eventFields,
+  });
+  if (!event) throw new EventNotFound();
+  return toEventDetails(event);
 }
 
 function literalSubstring(text: string) {
