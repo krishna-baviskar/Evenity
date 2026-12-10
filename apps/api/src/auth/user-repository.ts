@@ -13,10 +13,11 @@ const emailConflict = z.object({
   }),
 });
 
-interface NewCustomer {
+export interface NewUser {
   name: string;
   email: string;
   passwordHash: string;
+  role: PublicUser['role'];
 }
 
 const publicUserFields = {
@@ -50,13 +51,13 @@ export function findUserCredentials(
   });
 }
 
-export async function createCustomer(
+export async function createUser(
   database: PrismaClient,
-  { name, email, passwordHash }: NewCustomer,
+  { name, email, passwordHash, role }: NewUser,
 ): Promise<PublicUser> {
   try {
     return await database.user.create({
-      data: { name, email, passwordHash, role: 'CUSTOMER' },
+      data: { name, email, passwordHash, role },
       select: publicUserFields,
     });
   } catch (error) {

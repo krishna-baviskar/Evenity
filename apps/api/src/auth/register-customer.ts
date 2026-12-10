@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { hashPassword } from './passwords.ts';
 import type { RegistrationInput } from './registration-schema.ts';
-import { createCustomer } from './user-repository.ts';
+import { createUser } from './user-repository.ts';
 
 export async function registerCustomer(
   database: PrismaClient,
@@ -9,5 +9,5 @@ export async function registerCustomer(
 ) {
   const passwordHash = await hashPassword(password);
 
-  return createCustomer(database, { name, email, passwordHash });
+  return createUser(database, { name, email, passwordHash, role: 'CUSTOMER' });
 }
