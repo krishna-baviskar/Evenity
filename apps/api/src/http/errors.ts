@@ -1,5 +1,7 @@
 import type { ErrorRequestHandler, Response } from 'express';
 
+import { EmailConflict } from '../auth/errors.ts';
+
 export class InvalidRequest extends Error {}
 
 function sendApiError(
@@ -24,6 +26,16 @@ export const handleApiError: ErrorRequestHandler = (
 
   if (error instanceof InvalidRequest) {
     sendApiError(response, 400, 'INVALID_INPUT', error.message);
+    return;
+  }
+
+  if (error instanceof EmailConflict) {
+    sendApiError(
+      response,
+      409,
+      'EMAIL_CONFLICT',
+      'An account with this email already exists.',
+    );
     return;
   }
 
