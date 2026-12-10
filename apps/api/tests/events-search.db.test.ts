@@ -1,0 +1,136 @@
+import type { EventListResponse } from '@evenity/contracts';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+
+import { testClock } from './test-auth.ts';
+import {
+  createEventTestContext,
+  eventInput,
+  eventTime,
+  type EventTestContext,
+} from './test-events.ts';
+
+let context: EventTestContext;
+const path = '/api/events/search';
+const fixtures = [
+  eventInput('GLOW-RIVER', { name: 'Night Glow', ticketPriceMinor: 0 }),
+  eventInput('GLOW-CITY', {
+    name: 'Night Glow Live',
+    venue: 'City Arena',
+    dateTime: eventTime(120),
+    ticketPriceMinor: 1_500,
+  }),
+  eventInput('TECH-RIVER', {
+    name: 'Tech Summit',
+    venue: 'River Hall Annex',
+    category: 'Conference',
+    dateTime: eventTime(180),
+    ticketPriceMinor: 3_000,
+  }),
+  eventInput('PLAY-CITY', {
+    name: 'Final Play',
+    venue: 'City Arena',
+    category: 'Sports',
+    dateTime: eventTime(240),
+    ticketPriceMinor: 4_500,
+  }),
+  eventInput('STAGE-RIVER', {
+    name: 'Stage Matinee',
+    category: 'Theatre',
+    dateTime: eventTime(300),
+    ticketPriceMinor: 6_000,
+  }),
+  eventInput('LITERAL', {
+    name: '100%_Live\\Mix',
+    venue: 'Studio_%\\Room',
+    category: 'Community Meetup',
+    dateTime: eventTime(360),
+    ticketPriceMinor: 7_500,
+  }),
+  eventInput('DECOY', {
+    name: '100ABLiveMix',
+    venue: 'StudioXAARoom',
+    category: 'Workshop',
+    dateTime: eventTime(420),
+    ticketPriceMinor: 9_000,
+  }),
+];
+
+beforeAll(async () => {
+  context = await createEventTestContext();
+  await Promise.all(fixtures.map((input) => context.createEvent(input)));
+  await context.createEvent(
+    eventInput('SEARCH-PAST', { name: 'Night Glow', dateTime: eventTime(-1) }),
+  );
+  await context.createEvent(
+    eventInput('SEARCH-AT-START', {
+      name: 'Night Glow',
+      dateTime: eventTime(0),
+    }),
+  );
+  const deleted = await context.createEvent(
+    eventInput('SEARCH-DELETED', { name: 'Night Glow' }),
+  );
+  await context.database.event.update({
+    where: { id: deleted.id },
+    data: { deletedAt: testClock() },
+  });
+});
+
+afterAll(async () => {
+  await context?.close();
+});
+
+function search() {
+  return context.api.get(path).auth(context.customerToken, { type: 'bearer' });
+}
+
+async function expectCodes(query: object, expected: readonly string[]) {
+  const response = await search().query(query).expect(200);
+  const body: EventListResponse = response.body;
+  expect(body.events.map(({ eventCode }) => eventCode)).toEqual(expected);
+}
+
+test.each([
+  ['a full name', { name: 'Night Glow Live' }, ['GLOW-CITY']],
+  [
+    'partial and mixed-case names',
+    { name: '  nIgHt GlO  ' },
+    ['GLOW-RIVER', 'GLOW-CITY'],
+  ],
+  ['a name that matches nothing', { name: 'No event with this name' }, []],
+  ['a full venue', { venue: 'City Arena' }, ['GLOW-CITY', 'PLAY-CITY']],
+  [
+    'partial and mixed-case venues',
+    { venue: 'rIvEr hAl' },
+    ['GLOW-RIVER', 'TECH-RIVER', 'STAGE-RIVER'],
+  ],
+  ['a literal percent in a name', { name: '100%' }, ['LITERAL']],
+  ['a literal underscore in a venue', { venue: 'Studio_' }, ['LITERAL']],
+  ['a literal backslash in a name', { name: '\\Mix' }, ['LITERAL']],
+  [
+    'name and venue together',
+    { name: 'Night Glow', venue: 'City' },
+    ['GLOW-CITY'],
+  ],
+  ['incompatible name and venue', { name: 'Tech Summit', venue: 'City' }, []],
+  ['no filters', {}, fixtures.map(({ eventCode }) => eventCode)],
+] as const)(
+  'searches active upcoming events with %s',
+  async (_description, query, expected) => {
+    await expectCodes(query, expected);
+  },
+);
+
+test.each([
+  ['unknown parameter', 'organizer=Sam'],
+  ['blank name', 'name=%20'],
+  ['duplicate venue', 'venue=River&venue=City'],
+  ['bracket notation', 'name%5B%5D=Glow'],
+  ['malformed percent encoding', 'name=%ZZ'],
+])('rejects %s in the search query', async (_description, query) => {
+  const response = await context.api
+    .get(path + '?' + query)
+    .auth(context.customerToken, { type: 'bearer' })
+    .expect(400);
+  expect(response.body.error.code).toBe('INVALID_INPUT');
+});
