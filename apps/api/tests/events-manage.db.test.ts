@@ -77,6 +77,31 @@ test('a partial update changes only the supplied fields and can reuse its own co
   }
 });
 
+test('rejects a conflicting event code update without partially modifying either event', async () => {
+  const reserved = await context.createEvent(eventInput('RESERVED-CODE'));
+  const target = await context.createEvent(eventInput('CHANGEABLE-CODE'));
+  const query = {
+    where: { id: { in: [reserved.id, target.id] } },
+    orderBy: { id: 'asc' },
+  } as const;
+  const before = await context.database.event.findMany(query);
+
+  const response = await update(target.id)
+    .send({
+      eventCode: '  Reserved-Code ',
+      name: 'Should not persist',
+      ticketPriceMinor: 50,
+    })
+    .expect(409);
+  expect(response.body).toEqual({
+    error: {
+      code: 'EVENT_CODE_CONFLICT',
+      message: 'An event with this code already exists.',
+    },
+  });
+  await expect(context.database.event.findMany(query)).resolves.toEqual(before);
+});
+
 test.each([
   ['an empty patch', {}],
   [
