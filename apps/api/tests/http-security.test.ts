@@ -82,3 +82,28 @@ test('unexpected errors return a generic envelope and log only a server-generate
     log.mockRestore();
   }
 });
+
+test('CORS configuration rejects a malformed origin, non-web scheme or path', () => {
+  for (const corsOrigin of [
+    'invalid-origin',
+    'ftp://tickets.example.test',
+    'https://tickets.example.test/login',
+  ]) {
+    expect(() => createApp({ database, jwt: testJwt, corsOrigin })).toThrow(
+      /CORS_ALLOWED_ORIGIN/,
+    );
+  }
+});
+
+test('registration has a separate five-request budget before body validation', async () => {
+  const api = request(createApp({ database, jwt: testJwt, clock: testClock }));
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await api.post('/api/auth/register').send({}).expect(400);
+  }
+  await api
+    .post('/api/auth/register')
+    .send({})
+    .expect(429)
+    .expect('Retry-After', '60');
+  await api.post('/api/auth/login').send({}).expect(400);
+});

@@ -38,7 +38,6 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:coverage
-      - run: npm run test:db
         env:
           TEST_DATABASE_URL: postgresql://evenity_test:ephemeral-ci-test@127.0.0.1:5432/evenity_test
       - run: npm run build

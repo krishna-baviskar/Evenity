@@ -29,7 +29,9 @@ test('returns a signed token and the public profile for a registered customer', 
   const response = await api
     .post('/api/auth/login')
     .send({ ...credentials, email: '  LOGIN.Customer@Example.Test  ' })
-    .expect(200);
+    .expect(200)
+    .expect('Cache-Control', 'no-store')
+    .expect('X-Content-Type-Options', 'nosniff');
 
   expect(Object.keys(response.body).sort()).toEqual(['token', 'user']);
   expect(response.body.user).toEqual(registered.body.user);

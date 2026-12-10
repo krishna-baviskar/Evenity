@@ -5,5 +5,9 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["vitest.config.ts", "vitest.db.config.ts"]
+  "include": [
+    "vitest.config.ts",
+    "vitest.db.config.ts",
+    "vitest.coverage.config.ts"
+  ]
 }
