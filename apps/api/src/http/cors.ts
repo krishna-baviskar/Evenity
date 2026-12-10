@@ -1,6 +1,9 @@
 import type { RequestHandler } from 'express';
 
-export function createCors(allowedOrigin: string): RequestHandler {
+export function createCors(
+  allowedOrigin: string,
+  methodsForPath: (path: string) => string,
+): RequestHandler {
   const origin = URL.parse(allowedOrigin);
   if (
     !origin ||
@@ -20,7 +23,10 @@ export function createCors(allowedOrigin: string): RequestHandler {
         request.method === 'OPTIONS' &&
         request.get('Access-Control-Request-Method')
       ) {
-        response.set('Access-Control-Allow-Methods', 'GET, POST');
+        response.set(
+          'Access-Control-Allow-Methods',
+          methodsForPath(request.path),
+        );
         response.set(
           'Access-Control-Allow-Headers',
           'Authorization, Content-Type',

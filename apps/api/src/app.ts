@@ -22,7 +22,15 @@ export function createApp(options?: AppOptions) {
     response.set('X-Content-Type-Options', 'nosniff');
     next();
   });
-  if (options?.corsOrigin) app.use(createCors(options.corsOrigin));
+  if (options?.corsOrigin) {
+    app.use(
+      createCors(options.corsOrigin, (path) =>
+        /^\/api\/events\/[^/]+\/?$/i.test(path)
+          ? 'GET, POST, PUT, DELETE'
+          : 'GET, POST',
+      ),
+    );
+  }
 
   app.get('/api/health', (_request, response) => {
     const body: HealthResponse = { status: 'ok' };
