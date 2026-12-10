@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
-import { createApp } from '../src/app.ts';
+import { createAuthTestApp } from './test-auth.ts';
 import { createMigratedTestDatabase } from './test-postgres.ts';
 
 let postgres: Awaited<ReturnType<typeof createMigratedTestDatabase>>;
@@ -15,7 +15,7 @@ afterAll(async () => {
 });
 
 test('returns a signed token and the public profile for a registered customer', async () => {
-  const api = request(createApp(postgres.database));
+  const api = request(createAuthTestApp(postgres.database));
   const credentials = {
     email: 'login.customer@example.test',
     password: 'login-fixture-passphrase',

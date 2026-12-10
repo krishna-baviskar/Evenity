@@ -12,3 +12,8 @@ export interface PublicUser {
 export interface RegistrationResponse {
   user: PublicUser;
 }
+
+export interface LoginResponse {
+  token: string;
+  user: PublicUser;
+}

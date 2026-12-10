@@ -3,25 +3,41 @@ import { json, Router } from 'express';
 
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { InvalidRequest } from '../http/errors.ts';
+import { login } from './login.ts';
+import { loginSchema } from './login-schema.ts';
 import { registerCustomer } from './register-customer.ts';
 import { registrationSchema } from './registration-schema.ts';
+import type { createJwtService } from './tokens.ts';
+import { findUserCredentials } from './user-repository.ts';
 
-export function createAuthRouter(database: PrismaClient) {
+export function createAuthRouter(
+  database: PrismaClient,
+  tokens: ReturnType<typeof createJwtService>,
+) {
   const router = Router();
-  router.post(
-    '/register',
-    json({ limit: '8kb' }),
-    async (request, response) => {
-      const registration = registrationSchema.safeParse(request.body);
-      if (!registration.success) {
-        throw new InvalidRequest('Provide a valid name, email and password.');
-      }
+  const parseJson = json({ limit: '8kb' });
+  router.post('/register', parseJson, async (request, response) => {
+    const registration = registrationSchema.safeParse(request.body);
+    if (!registration.success) {
+      throw new InvalidRequest('Provide a valid name, email and password.');
+    }
 
-      const body: RegistrationResponse = {
-        user: await registerCustomer(database, registration.data),
-      };
-      response.status(201).json(body);
-    },
-  );
+    const body: RegistrationResponse = {
+      user: await registerCustomer(database, registration.data),
+    };
+    response.status(201).json(body);
+  });
+  router.post('/login', parseJson, async (request, response) => {
+    const credentials = loginSchema.safeParse(request.body);
+    if (!credentials.success) {
+      throw new InvalidRequest('Provide a valid email and password.');
+    }
+    const body = await login(
+      credentials.data,
+      (email) => findUserCredentials(database, email),
+      tokens.issue,
+    );
+    response.status(200).json(body);
+  });
   return router;
 }

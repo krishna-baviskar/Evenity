@@ -2,10 +2,17 @@ import type { HealthResponse } from '@evenity/contracts';
 import express from 'express';
 
 import { createAuthRouter } from './auth/router.ts';
+import { createJwtService, type Clock, type JwtConfig } from './auth/tokens.ts';
 import type { PrismaClient } from './generated/prisma/client.ts';
 import { handleApiError } from './http/errors.ts';
 
-export function createApp(database?: PrismaClient) {
+interface AppOptions {
+  database: PrismaClient;
+  jwt: JwtConfig;
+  clock?: Clock;
+}
+
+export function createApp(options?: AppOptions) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -14,8 +21,9 @@ export function createApp(database?: PrismaClient) {
     response.json(body);
   });
 
-  if (database) {
-    app.use('/api/auth', createAuthRouter(database));
+  if (options) {
+    const tokens = createJwtService(options.jwt, options.clock);
+    app.use('/api/auth', createAuthRouter(options.database, tokens));
   }
   app.use(handleApiError);
 

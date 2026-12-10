@@ -2,7 +2,7 @@ import { verify } from '@node-rs/argon2';
 import request from 'supertest';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
-import { createApp } from '../src/app.ts';
+import { createAuthTestApp } from './test-auth.ts';
 import { createMigratedTestDatabase } from './test-postgres.ts';
 
 let postgres: Awaited<ReturnType<typeof createMigratedTestDatabase>>;
@@ -16,7 +16,7 @@ afterAll(async () => {
 });
 
 test('registers a customer with valid account details', async () => {
-  await request(createApp(postgres.database))
+  await request(createAuthTestApp(postgres.database))
     .post('/api/auth/register')
     .send({
       name: 'Test Customer',
@@ -27,7 +27,7 @@ test('registers a customer with valid account details', async () => {
 });
 
 test('rejects a case-insensitive duplicate without changing the original account', async () => {
-  const api = request(createApp(postgres.database));
+  const api = request(createAuthTestApp(postgres.database));
   const email = 'duplicate@example.test';
   const password = 'original-passphrase-for-testing';
   await api
@@ -80,7 +80,7 @@ test.each([
     '  Whitespace@Example.Test  ',
   ],
 ])('rejects a duplicate email %s', async (_label, email, duplicate) => {
-  const api = request(createApp(postgres.database));
+  const api = request(createAuthTestApp(postgres.database));
   await api
     .post('/api/auth/register')
     .send({ ...valid, email })
@@ -93,7 +93,7 @@ test.each([
 });
 
 test('concurrent registrations leave exactly one normalized account', async () => {
-  const api = request(createApp(postgres.database));
+  const api = request(createAuthTestApp(postgres.database));
   const emails = [
     'race@example.test',
     'Race@Example.Test',
@@ -128,7 +128,7 @@ test.each([
   ['unexpected fields', { marketing: true }],
 ])('rejects %s without writing an account', async (_label, invalid) => {
   const count = await postgres.database.user.count();
-  const response = await request(createApp(postgres.database))
+  const response = await request(createAuthTestApp(postgres.database))
     .post('/api/auth/register')
     .send({ ...valid, ...invalid })
     .expect(400);
@@ -154,7 +154,7 @@ test.each([
   'rejects a %s body without writing an account',
   async (_label, body, status, code) => {
     const count = await postgres.database.user.count();
-    const response = await request(createApp(postgres.database))
+    const response = await request(createAuthTestApp(postgres.database))
       .post('/api/auth/register')
       .type('json')
       .send(body)
@@ -167,7 +167,7 @@ test.each([
 
 test('public registration rejects a supplied administrator role', async () => {
   const email = 'self-appointed-admin@example.test';
-  const response = await request(createApp(postgres.database))
+  const response = await request(createAuthTestApp(postgres.database))
     .post('/api/auth/register')
     .send({ ...valid, email, role: 'ADMIN' })
     .expect(400);
@@ -179,7 +179,7 @@ test('public registration rejects a supplied administrator role', async () => {
 });
 
 test('persists a trimmed customer profile and independently salted Argon2id hashes', async () => {
-  const api = request(createApp(postgres.database));
+  const api = request(createAuthTestApp(postgres.database));
   const password = '  Password with spaces 🔐  ';
   const first = await api
     .post('/api/auth/register')

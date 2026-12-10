@@ -18,6 +18,27 @@ interface NewCustomer {
   passwordHash: string;
 }
 
+const publicUserFields = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+} as const;
+
+export interface CredentialUser extends PublicUser {
+  passwordHash: string;
+}
+
+export function findUserCredentials(
+  database: PrismaClient,
+  email: string,
+): Promise<CredentialUser | null> {
+  return database.user.findUnique({
+    where: { email },
+    select: { ...publicUserFields, passwordHash: true },
+  });
+}
+
 export async function createCustomer(
   database: PrismaClient,
   { name, email, passwordHash }: NewCustomer,
@@ -25,7 +46,7 @@ export async function createCustomer(
   try {
     return await database.user.create({
       data: { name, email, passwordHash, role: 'CUSTOMER' },
-      select: { id: true, name: true, email: true, role: true },
+      select: publicUserFields,
     });
   } catch (error) {
     if (
