@@ -15,7 +15,7 @@ CI intentionally reports a RED test as a failure. A subsequent GREEN commit rest
 Describe the contribution actually made by each AI tool in the commit body. Place two empty lines between the body and the first co-author trailer. Include this exact trailer for every Codex-assisted commit.
 
 ```text
-Co-authored-by: OpenAI Codex <AI@users.noreply.github.com>
+Co-authored-by: Codex <199175422+chatgpt-codex-connector[bot]@users.noreply.github.com>
 ```
 
 Add one trailer per additional AI tool that contributed. Save a reviewed multiline message to a local file and use `git commit --cleanup=verbatim -F <message-file>` to preserve the blank lines. Verify the recorded subject, body, trailers and date with `git log -1 --format=fuller` and `git log -1 --format=%B | git interpret-trailers --parse`. Review staged content with `git diff --cached --check` and `git diff --cached` before committing.
