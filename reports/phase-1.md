@@ -78,7 +78,7 @@ quality checks, CI pipeline and native Codex history exporter. Verify
 both local PostgreSQL services and the Compose and Testcontainers tests.
 
 
-Co-authored-by: OpenAI Codex <AI@users.noreply.github.com>
+Co-authored-by: Codex <199175422+chatgpt-codex-connector[bot]@users.noreply.github.com>
 ```
 
 ## First product test

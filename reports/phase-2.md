@@ -10,7 +10,7 @@ Verified on 11 December 2026 on Windows with Node.js 26.5.0, npm 11.17.0, Prisma
 - The local operator command uses the same validation, hasher and user repository to create an administrator. It refuses existing email addresses and leaves the original role intact.
 - Both authentication routes limit JSON bodies to 8 KiB and use separate process-local request budgets. Auth responses disable caching. The API sets `nosniff`, supports one explicitly configured CORS origin and logs a generated reference for unexpected failures.
 
-The initial users migration supplies the UUID, normalized-email unique index, role enum, timestamps and hash field. The existing Prisma schema and migration files match commit `6b164ea`. [Database design](../docs/DATABASE.md) · [Authentication ADR](../docs/decisions/ADR-003-authentication-and-roles.md)
+The initial users migration supplies the UUID, normalized-email unique index, role enum, timestamps and hash field. The existing Prisma schema and migration files match commit `d257847`. [Database design](../docs/DATABASE.md) · [Authentication ADR](../docs/decisions/ADR-003-authentication-and-roles.md)
 
 ## API contract
 
@@ -53,7 +53,7 @@ The auth module exceeded the 90% line and 85% branch targets. The server entry p
 
 The commands write JUnit output to `reports/test-results/` and HTML, LCOV and the JSON summary to `reports/coverage/`. CI runs the combined suite with the isolated PostgreSQL service and uploads both directories. The reported results are local.
 
-The credential scan of Phase 2 changes and commit patches exited `0` with no matches for local credentials, private key blocks or token patterns. Git inspection verified all ten RED and GREEN parent relationships and both required trailers on each new implementation and test commit.
+The credential scan of Phase 2 changes and commit patches exited `0` with no matches for local credentials, private key blocks or token patterns. Git inspection verified all ten RED and GREEN parent relationships and the Codex co-author trailer on each new implementation and test commit.
 
 ## RED–GREEN evidence
 
@@ -61,28 +61,28 @@ Each RED run exited `1` for the observed reason shown below. Its GREEN commit re
 
 | Behaviour                             | RED       | Observed failure                                                            | GREEN     |
 | ------------------------------------- | --------- | --------------------------------------------------------------------------- | --------- |
-| Customer registration                 | `7c7611d` | Expected `201`, received `404`                                              | `6b164ea` |
-| Duplicate normalized email            | `be2f19d` | Expected `409`, received `500`                                              | `4556eb6` |
-| Login and token issuance              | `c0eb7ef` | Expected `200`, received `404`                                              | `3a6144a` |
-| Signed access token verification      | `801b45e` | Expected a verified identity, received `undefined` from the absent verifier | `c2306ed` |
-| Bearer authentication                 | `c84af46` | Expected `401`, received `204`                                              | `adcefd6` |
-| Administrator role authorization      | `8bb0abf` | Expected `403`, received `204`                                              | `9a3799f` |
-| Operator provisioning                 | `17a2cf3` | Expected exit `0`, the missing command exited `1`                           | `a3eaeca` |
-| Authentication rate limiting          | `e4b9c8d` | Expected `429` on attempt 11, received `401`                                | `10285db` |
-| CORS allowlist                        | `fd93544` | Expected allowed preflight `204`, received default `200`                    | `97688f1` |
-| Secure response and error diagnostics | `53dd8ba` | Missing `Cache-Control` and `X-Request-ID`                                  | `d072626` |
+| Customer registration                 | `7c7611d` | Expected `201`, received `404`                                              | `d257847` |
+| Duplicate normalized email            | `b9e902a` | Expected `409`, received `500`                                              | `127206f` |
+| Login and token issuance              | `28de39d` | Expected `200`, received `404`                                              | `82830c3` |
+| Signed access token verification      | `dd013b2` | Expected a verified identity, received `undefined` from the absent verifier | `b4a8a33` |
+| Bearer authentication                 | `e2ed0bb` | Expected `401`, received `204`                                              | `8d72737` |
+| Administrator role authorization      | `20dc552` | Expected `403`, received `204`                                              | `f6ef0cc` |
+| Operator provisioning                 | `66cc7fd` | Expected exit `0`, the missing command exited `1`                           | `8c0e274` |
+| Authentication rate limiting          | `e16bf55` | Expected `429` on attempt 11, received `401`                                | `f578038` |
+| CORS allowlist                        | `4c475dc` | Expected allowed preflight `204`, received default `200`                    | `9cd05ed` |
+| Secure response and error diagnostics | `5b64573` | Missing `Cache-Control` and `X-Request-ID`                                  | `953a616` |
 
 Regression and verification commits record working behaviours and tooling without manufacturing failures.
 
 | Commit    | Evidence                                                                              |
 | --------- | ------------------------------------------------------------------------------------- |
-| `b580c1d` | Concurrent duplicates, input validation, salted hashes and CUSTOMER assignment        |
-| `be7b15a` | Generic credential failures, login validation and token claims                        |
-| `caaea0a` | Invalid signatures, algorithms, claims and payload tampering                          |
-| `febcfdf` | Bearer parsing and invalidation when the account is missing or changed                |
-| `d2f5970` | Operator repeats, invalid input, customer promotion denial and the protected workflow |
-| `38371ac` | HTTP hardening regressions and combined coverage in CI                                |
-| `fd518cf` | Lint correction in the bearer test fixture                                            |
+| `74695b3` | Concurrent duplicates, input validation, salted hashes and CUSTOMER assignment        |
+| `9ff4d05` | Generic credential failures, login validation and token claims                        |
+| `bfa589d` | Invalid signatures, algorithms, claims and payload tampering                          |
+| `5b79d43` | Bearer parsing and invalidation when the account is missing or changed                |
+| `e4e63af` | Operator repeats, invalid input, customer promotion denial and the protected workflow |
+| `6a9a748` | HTTP hardening regressions and combined coverage in CI                                |
+| `d669800` | Lint correction in the bearer test fixture                                            |
 
 ## Security and interview notes
 
@@ -97,4 +97,4 @@ Regression and verification commits record working behaviours and tooling withou
 
 `AUTH-01` and `AUTH-02` are implemented and verified. `AUTH-03` and `AUTH-04` have verified bearer and role middleware on test-only routes. The event and booking modules will verify the required route bindings as each is implemented. The local Phase 2 foundation is ready for that work. [Traceability matrix](../docs/TRACEABILITY.md)
 
-Branch `main` contains the local sequence for review. The latest verified code and test commit is `fd518cf`. The documentation commit that carries this report can be identified with `git log -1 -- reports/phase-2.md`. The only pre-existing untracked item is `0.26.0`. Publication and the original AI history export remain pending. A signing key was generated into the ignored local `.env` without displaying it. Export the original Codex session after closure and review it for permitted redactions before publishing. [History workflow](../prompts/README.md)
+Branch `main` contains the sequence for review. The latest verified code and test commit is `d669800`. The documentation commit that first recorded this verification is `ff9d345`. At the time of verification, the only pre-existing untracked item was `0.26.0`, and publication and the original AI history export were pending. A signing key was generated into the ignored local `.env` without displaying it. Export the original Codex session after closure and review it for permitted redactions before publishing. [History workflow](../prompts/README.md)
