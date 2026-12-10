@@ -1,0 +1,37 @@
+{
+  "name": "evenity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "24.x || 26.x",
+    "npm": ">=11 <12"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace @evenity/api",
+    "dev:web": "npm run dev --workspace @evenity/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.tools.json && npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:db": "node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --config vitest.db.config.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^24.10.0",
+    "@vitest/coverage-v8": "^4.0.16",
+    "eslint": "^10.16.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.7.4",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^4.0.16"
+  }
+}

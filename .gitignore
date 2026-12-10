@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+
+reports/coverage/
+reports/test-results/
+playwright-report/
+test-results/
+*.bundle
+
+# Review exported conversations before explicitly staging them for submission.
+prompts/codex/*
+!prompts/codex/.gitkeep
+prompts/chatgpt/*
+!prompts/chatgpt/.gitkeep

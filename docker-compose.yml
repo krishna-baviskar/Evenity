@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: evenity_dev
+      POSTGRES_USER: evenity_dev
+      POSTGRES_PASSWORD: '${POSTGRES_DEV_PASSWORD:?Set POSTGRES_DEV_PASSWORD in .env}'
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'pg_isready',
+          '-h',
+          '127.0.0.1',
+          '-U',
+          'evenity_dev',
+          '-d',
+          'evenity_dev',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  postgres-test:
+    image: postgres:18
+    profiles: ['test']
+    environment:
+      POSTGRES_DB: evenity_test
+      POSTGRES_USER: evenity_test
+      POSTGRES_PASSWORD: '${POSTGRES_TEST_PASSWORD:?Set POSTGRES_TEST_PASSWORD in .env}'
+    ports:
+      - '127.0.0.1:5433:5432'
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'pg_isready',
+          '-h',
+          '127.0.0.1',
+          '-U',
+          'evenity_test',
+          '-d',
+          'evenity_test',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres_dev_data:

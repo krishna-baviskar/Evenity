@@ -1,0 +1,6 @@
+package-lock.json
+**/dist/
+reports/coverage/
+reports/test-results/
+prompts/codex/
+prompts/chatgpt/
