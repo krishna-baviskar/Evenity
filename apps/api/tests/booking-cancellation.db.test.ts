@@ -105,15 +105,73 @@ test('returns the same sanitized 404 for non-owned and unknown bookings', async 
     });
   }
 
-  await expectInventory(context, event.id, {
-    capacity: 5,
-    available: 3,
-    confirmed: 2,
-    bookings: 1,
+  await expectStillConfirmed(booking);
+});
+
+test('checks authentication before validating cancellation input', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 5 }),
+  );
+  const booking = await book(event.id, 2);
+  const path = `/api/bookings/${booking.id}/cancel`;
+
+  for (const request of [
+    context.api.post(path),
+    context.api.post(path).auth('malformed', { type: 'bearer' }),
+  ]) {
+    const response = await request
+      .send({ status: 'CANCELLED' })
+      .expect(401)
+      .expect('WWW-Authenticate', 'Bearer');
+    expect(response.body.error.code).toBe('AUTHENTICATION_REQUIRED');
+  }
+  await expectStillConfirmed(booking);
+});
+
+test('rejects an invalid cancellation UUID', async () => {
+  const response = await cancel('invalid-uuid').expect(400);
+  expect(response.body).toEqual({
+    error: { code: 'INVALID_INPUT', message: 'Provide a valid booking ID.' },
   });
-  await expect(
-    context.database.booking.findUniqueOrThrow({ where: { id: booking.id } }),
-  ).resolves.toMatchObject({ status: 'CONFIRMED', cancelledAt: null });
+});
+
+test('rejects client-supplied cancellation fields and invalid bodies without changing the booking', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 5 }),
+  );
+  const booking = await book(event.id, 2);
+  for (const fields of [
+    { userId: context.customerId },
+    { eventId: event.id },
+    { tickets: 1 },
+    { quantity: 1 },
+    { unitPriceMinor: 0 },
+    { status: 'CANCELLED' },
+    { cancelledAt: eventTime(0) },
+  ]) {
+    const response = await cancel(booking.id).send(fields).expect(400);
+    expect(response.body).toEqual({
+      error: {
+        code: 'INVALID_INPUT',
+        message: 'Send no body or an empty JSON object.',
+      },
+    });
+  }
+
+  const array = await cancel(booking.id).send([]).expect(400);
+  expect(array.body.error.code).toBe('INVALID_INPUT');
+  const wrongMedia = await cancel(booking.id)
+    .type('text')
+    .send('{}')
+    .expect(400);
+  expect(wrongMedia.body.error.code).toBe('INVALID_INPUT');
+  const malformed = await cancel(booking.id).type('json').send('{').expect(400);
+  expect(malformed.body.error.code).toBe('INVALID_JSON');
+  const oversized = await cancel(booking.id)
+    .send({ extra: 'x'.repeat(8192) })
+    .expect(413);
+  expect(oversized.body.error.code).toBe('BODY_TOO_LARGE');
+  await expectStillConfirmed(booking);
 });
 
 test.each([
@@ -195,6 +253,30 @@ test.each([
     await expectStillConfirmed(booking);
   },
 );
+
+test('can cancel one millisecond before the authoritative event start', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 5, dateTime: eventTime(1) }),
+  );
+  const booking = await book(event.id, 2);
+  const now = new Date(Date.parse(event.dateTime) - 1);
+  const api = request(
+    createApp({ database: context.database, jwt: testJwt, clock: () => now }),
+  );
+
+  const response = await api
+    .post(`/api/bookings/${booking.id}/cancel`)
+    .auth(context.customerToken, { type: 'bearer' })
+    .expect(200);
+
+  expect(response.body.booking.cancelledAt).toBe(now.toISOString());
+  await expectInventory(context, event.id, {
+    capacity: 5,
+    available: 5,
+    confirmed: 0,
+    bookings: 0,
+  });
+});
 
 test(
   'rejects cancellation if the event starts while PostgreSQL holds the event lock',
@@ -279,6 +361,70 @@ test.each([2, 4])(
     }
   },
 );
+
+test('rolls back the booking transition when PostgreSQL rejects seat restoration', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 5 }),
+  );
+  const booking = await book(event.id, 2);
+  const connection = await context.connect();
+  try {
+    // Fail only when the same transaction has already written the cancellation.
+    await connection.query(`
+      CREATE FUNCTION fail_seat_restoration() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.available_seats > OLD.available_seats AND EXISTS (
+          SELECT 1 FROM bookings
+          WHERE event_id = NEW.id AND status = 'CANCELLED' AND cancelled_at IS NOT NULL
+        ) THEN
+          RAISE EXCEPTION 'isolated seat restoration failure';
+        END IF;
+        RETURN NEW;
+      END;
+      $$;
+      CREATE TRIGGER fail_seat_restoration BEFORE UPDATE OF available_seats ON events
+      FOR EACH ROW EXECUTE FUNCTION fail_seat_restoration();
+    `);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const response = await cancel(booking.id).expect(500);
+      const requestId: unknown = response.headers['x-request-id'];
+      expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(response.body).toEqual({
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'An unexpected error occurred.',
+        },
+      });
+      expect(log.mock.calls).toEqual([['Unhandled API error', { requestId }]]);
+      await expectStillConfirmed(booking);
+      await expect(
+        context.database.booking.count({ where: { eventId: event.id } }),
+      ).resolves.toBe(1);
+    } finally {
+      log.mockRestore();
+      await connection.query(`
+        DROP TRIGGER fail_seat_restoration ON events;
+        DROP FUNCTION fail_seat_restoration();
+      `);
+    }
+  } finally {
+    await connection.end();
+  }
+
+  const response = await cancel(booking.id).expect(200);
+  expect(response.body.booking).toMatchObject({
+    id: booking.id,
+    status: 'CANCELLED',
+    cancelledAt: testClock().toISOString(),
+  });
+  await expectInventory(context, event.id, {
+    capacity: 5,
+    available: 5,
+    confirmed: 0,
+    bookings: 0,
+  });
+});
 
 async function expectStillConfirmed(booking: BookingDetails) {
   await expectInventory(context, booking.eventId, {
