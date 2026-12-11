@@ -2,6 +2,8 @@ export interface HealthResponse {
   status: 'ok';
 }
 
+export type BookingMode = 'GENERAL_ADMISSION' | 'ASSIGNED_SEATING';
+
 export interface PublicUser {
   id: string;
   name: string;
@@ -46,6 +48,7 @@ export interface EventDetails extends EventCreationInput {
   totalCapacity: number;
   createdAt: string;
   updatedAt: string;
+  bookingMode?: BookingMode | undefined;
 }
 
 export interface EventResponse {
@@ -68,20 +71,23 @@ export interface EventSearchInput {
 
 export interface BookingInput {
   tickets: number;
+  seatIds?: string[] | undefined;
 }
 
 export interface AddSeatsInput {
   seats: number;
 }
 
-export interface BookingDetails extends BookingInput {
+export interface BookingDetails {
   id: string;
   eventId: string;
+  tickets: number;
   unitPriceMinor: number;
   totalPriceMinor: string;
   currency: string;
   bookedAt: string;
   status: 'CONFIRMED' | 'CANCELLED';
+  seatIds?: string[] | undefined;
 }
 
 export interface BookingResponse {
@@ -109,4 +115,48 @@ export interface BookingHistoryResponse {
 export interface BookingCancellationResponse {
   booking: BookingLifecycleDetails;
   event: BookingEventDetails;
+}
+
+export interface VenueBlockLayoutInput {
+  id: string;
+  label: string;
+  rowLabels: string[];
+  seatsPerRow: number;
+  seatClass: string;
+  idPrefix?: string | undefined;
+  seatNumberStart?: number | undefined;
+}
+
+export interface EventVenueConfigurationInput {
+  bookingMode: BookingMode;
+  venueType:
+    'cinema' | 'concert' | 'theatre' | 'sports' | 'conference' | 'festival';
+  blocks?: VenueBlockLayoutInput[] | undefined;
+  venueConfig?: Record<string, unknown> | undefined;
+}
+
+export interface EventSeatStatus {
+  seatId: string;
+  blockId: string;
+  rowLabel: string;
+  seatNumber: number;
+  seatClass: string;
+  available: boolean;
+}
+
+export interface EventVenueConfigurationResponse {
+  venue: {
+    eventId: string;
+    bookingMode: BookingMode;
+    venueType: string;
+    totalSeats: number;
+    availableSeats: number;
+  };
+}
+
+export interface EventSeatMapResponse {
+  eventId: string;
+  bookingMode: BookingMode;
+  venueLayout: Record<string, unknown> | null;
+  seats: EventSeatStatus[];
 }

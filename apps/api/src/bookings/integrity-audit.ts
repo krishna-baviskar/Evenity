@@ -26,6 +26,13 @@ function auditEvents(database: Prisma.TransactionClient) {
       WHERE status = 'CONFIRMED'
       GROUP BY event_id
     ),
+    assigned_counts AS (
+      SELECT event_id,
+             count(*)::numeric AS total_seats,
+             count(*) FILTER (WHERE active_booking_id IS NULL)::numeric AS open_seats
+      FROM event_seats
+      GROUP BY event_id
+    ),
     event_checks AS (
       SELECT e.id, e.available_seats AS "seatsAvailable",
              e.total_capacity AS "totalCapacity",
@@ -36,10 +43,17 @@ function auditEvents(database: Prisma.TransactionClient) {
                CASE WHEN e.total_capacity <> e.available_seats + coalesce(c.tickets, 0)
                     THEN 'CAPACITY_MISMATCH' END,
                CASE WHEN e.deleted_at IS NOT NULL AND coalesce(c.tickets, 0) > 0
-                    THEN 'DELETED_EVENT_HAS_CONFIRMED_BOOKINGS' END
+                    THEN 'DELETED_EVENT_HAS_CONFIRMED_BOOKINGS' END,
+               CASE WHEN e.booking_mode = 'ASSIGNED_SEATING'
+                         AND coalesce(ac.total_seats, 0) <> e.total_capacity
+                    THEN 'ASSIGNED_SEAT_CAPACITY_MISMATCH' END,
+               CASE WHEN e.booking_mode = 'ASSIGNED_SEATING'
+                         AND coalesce(ac.open_seats, 0) <> e.available_seats
+                    THEN 'ASSIGNED_SEAT_AVAILABILITY_MISMATCH' END
              ], NULL) AS codes
       FROM events e
       LEFT JOIN confirmed c ON c.event_id = e.id
+      LEFT JOIN assigned_counts ac ON ac.event_id = e.id
     )
     SELECT * FROM event_checks WHERE cardinality(codes) > 0 ORDER BY id
   `;

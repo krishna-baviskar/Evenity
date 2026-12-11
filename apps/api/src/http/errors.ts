@@ -15,6 +15,7 @@ import {
   BookingNotFound,
   EventAlreadyStarted,
   InsufficientSeats,
+  SeatUnavailable,
 } from '../bookings/errors.ts';
 import {
   EventCodeConflict,
@@ -133,6 +134,16 @@ export const handleApiError: ErrorRequestHandler = (
       409,
       'INSUFFICIENT_SEATS',
       'The requested tickets exceed the available seats.',
+    );
+    return;
+  }
+
+  if (error instanceof SeatUnavailable) {
+    sendApiError(
+      response,
+      409,
+      'SEAT_UNAVAILABLE',
+      'One or more selected seats are already reserved.',
     );
     return;
   }

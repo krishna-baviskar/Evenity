@@ -48,6 +48,12 @@ export function TicketCard({
             <dt>Ticket quantity</dt>
             <dd>{booking.tickets}</dd>
           </div>
+          {booking.seatIds && booking.seatIds.length > 0 && (
+            <div>
+              <dt>Assigned seats</dt>
+              <dd>{booking.seatIds.join(', ')}</dd>
+            </div>
+          )}
           <div>
             <dt>Booked unit price</dt>
             <dd>{formatInr(booking.unitPriceMinor)}</dd>

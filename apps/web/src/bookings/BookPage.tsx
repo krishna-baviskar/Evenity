@@ -1,14 +1,17 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
+import { fetchEventSeatMap } from '../events/api.ts';
 import { eventAvailability } from '../events/availability.ts';
 import { useEventDetails } from '../events/queries.ts';
 import { formatInr, multiplyPaise } from '../lib/money.ts';
 import { parseWholeNumber } from '../lib/numbers.ts';
+import { eventKey } from '../lib/server-state.ts';
+import { Time, useStartClock } from '../lib/time.tsx';
 import { resolveVenueConfigForEvent } from '../spatial/venue-resolver.ts';
 import { VenueBookingExplorer } from '../spatial/VenueBookingExplorer.tsx';
-import { Time, useStartClock } from '../lib/time.tsx';
 import {
   EmptyState,
   ErrorMessage,
@@ -30,6 +33,15 @@ function BookingWorkflow({ id }: { id: string }) {
   const api = useAccountApi();
   const details = useEventDetails(api, id);
   const event = details.data;
+  const isAssignedSeating = event?.bookingMode === 'ASSIGNED_SEATING';
+
+  const seatMap = useQuery({
+    queryKey: [...eventKey(api.accountId), 'seats', id] as const,
+    queryFn: ({ signal }) =>
+      api.call((token) => fetchEventSeatMap(token, id, signal)),
+    enabled: Boolean(event && isAssignedSeating),
+  });
+
   const now = useStartClock(event ? [event.dateTime] : []);
   const [quantity, setQuantity] = useState('1');
   const [quantityError, setQuantityError] = useState<string>();
@@ -43,9 +55,33 @@ function BookingWorkflow({ id }: { id: string }) {
     outcomeHeading.current?.focus();
   }, [state.stage]);
 
+  const authoritativeUnavailableIds = useMemo(() => {
+    if (!isAssignedSeating || !seatMap.data) return undefined;
+    return new Set(
+      seatMap.data.seats
+        .filter((seat) => !seat.available)
+        .map((seat) => seat.seatId),
+    );
+  }, [isAssignedSeating, seatMap.data]);
+
+  // Drop any selected seat that became unavailable after a refresh
+  useEffect(() => {
+    if (!authoritativeUnavailableIds) return;
+    setSelectedSeats((prev) =>
+      prev.filter((seatId) => !authoritativeUnavailableIds.has(seatId)),
+    );
+  }, [authoritativeUnavailableIds]);
+
   const venueConfig = useMemo(
-    () => (event ? resolveVenueConfigForEvent(event) : undefined),
-    [event],
+    () =>
+      event
+        ? resolveVenueConfigForEvent({
+            category: event.category,
+            venue: event.venue,
+            venueLayout: seatMap.data?.venueLayout,
+          })
+        : undefined,
+    [event, seatMap.data?.venueLayout],
   );
 
   if (state.stage === 'CONFIRMED') {
@@ -138,6 +174,7 @@ function BookingWorkflow({ id }: { id: string }) {
           <header className="page-heading">
             <p className="eyebrow">
               {event.category} · {event.eventCode}
+              {isAssignedSeating ? ' · Assigned seating' : ''}
             </p>
             <h1>{event.name}</h1>
             <p>
@@ -161,9 +198,12 @@ function BookingWorkflow({ id }: { id: string }) {
           config={venueConfig}
           eventId={event.id}
           eventTitle={event.name}
-          bookingMode="GENERAL_ADMISSION"
+          bookingMode={
+            isAssignedSeating ? 'ASSIGNED_SEATING' : 'GENERAL_ADMISSION'
+          }
           ticketQuantity={selected ?? 1}
           unitPriceMinor={event.ticketPriceMinor}
+          authoritativeUnavailableIds={authoritativeUnavailableIds}
           selectedSeatIds={selectedSeats}
           onChangeSelectedSeats={(nextSeats) => {
             setSelectedSeats(nextSeats);
@@ -204,8 +244,11 @@ function BookingWorkflow({ id }: { id: string }) {
 
           {selectedSeats.length > 0 && (
             <p className="selected-positions-pill">
-              Previewing sightline: <strong>{selectedSeats.join(', ')}</strong>{' '}
-              (General admission)
+              {isAssignedSeating
+                ? 'Selected seats: '
+                : 'Previewing sightline: '}
+              <strong>{selectedSeats.join(', ')}</strong>
+              {isAssignedSeating ? '' : ' (General admission)'}
             </p>
           )}
 
@@ -221,7 +264,11 @@ function BookingWorkflow({ id }: { id: string }) {
               className="form-stack"
               onSubmit={(formEvent) => {
                 formEvent.preventDefault();
-                if (!details.isError) void confirm(event);
+                if (!details.isError) {
+                  void confirm(event, () => {
+                    if (isAssignedSeating) void seatMap.refetch();
+                  });
+                }
               }}
             >
               <h2 ref={pending ? undefined : outcomeHeading} tabIndex={-1}>
@@ -229,6 +276,9 @@ function BookingWorkflow({ id }: { id: string }) {
               </h2>
               <p>
                 {review.tickets} {review.tickets === 1 ? 'ticket' : 'tickets'}
+                {review.seatIds && review.seatIds.length > 0
+                  ? ` · Seats ${review.seatIds.join(', ')}`
+                  : ''}
               </p>
               <p className="estimate">
                 Estimated total{' '}
@@ -277,8 +327,18 @@ function BookingWorkflow({ id }: { id: string }) {
                   focusField(formEvent.currentTarget, 'quantity');
                   return;
                 }
+                if (isAssignedSeating && selectedSeats.length !== count) {
+                  setQuantityError(
+                    `Select ${count} available ${count === 1 ? 'seat' : 'seats'} in the venue to continue.`,
+                  );
+                  return;
+                }
                 setQuantityError(undefined);
-                reviewQuantity(count, event.ticketPriceMinor);
+                reviewQuantity(
+                  count,
+                  event.ticketPriceMinor,
+                  isAssignedSeating ? selectedSeats : undefined,
+                );
               }}
             >
               <QuantitySelector

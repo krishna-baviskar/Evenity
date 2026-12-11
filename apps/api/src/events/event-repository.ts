@@ -34,6 +34,7 @@ const eventFields = {
   ticketPriceMinor: true,
   seatsAvailable: true,
   totalCapacity: true,
+  bookingMode: true,
   createdAt: true,
   updatedAt: true,
 } as const satisfies Prisma.EventSelect;
@@ -41,11 +42,13 @@ const eventFields = {
 function toEventDetails(
   event: Prisma.EventGetPayload<{ select: typeof eventFields }>,
 ): EventDetails {
+  const { bookingMode, ...base } = event;
   return {
-    ...event,
+    ...base,
     dateTime: event.dateTime.toISOString(),
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
+    ...(bookingMode === 'ASSIGNED_SEATING' ? { bookingMode } : {}),
   };
 }
 
@@ -134,20 +137,42 @@ export async function addEventSeats(
   id: string,
   seats: number,
 ): Promise<EventDetails> {
-  const event = await withActiveEvent(database, id, (transaction, current) => {
-    if (seats > maxEventInteger - current.totalCapacity) {
-      throw new InventoryLimitExceeded();
-    }
+  const event = await withActiveEvent(
+    database,
+    id,
+    async (transaction, current) => {
+      if (seats > maxEventInteger - current.totalCapacity) {
+        throw new InventoryLimitExceeded();
+      }
 
-    return transaction.event.update({
-      where: { id },
-      data: {
-        seatsAvailable: { increment: seats },
-        totalCapacity: { increment: seats },
-      },
-      select: eventFields,
-    });
-  });
+      if (current.bookingMode === 'ASSIGNED_SEATING') {
+        if (seats > 2_000 - current.totalCapacity) {
+          throw new InventoryLimitExceeded();
+        }
+        const overflowSeats = Array.from({ length: seats }, (_, idx) => {
+          const seatNumber = current.totalCapacity + idx + 1;
+          return {
+            eventId: id,
+            seatId: `EXT-${seatNumber}`,
+            blockId: 'overflow',
+            rowLabel: 'EXT',
+            seatNumber,
+            seatClass: 'classic',
+          };
+        });
+        await transaction.eventSeat.createMany({ data: overflowSeats });
+      }
+
+      return transaction.event.update({
+        where: { id },
+        data: {
+          seatsAvailable: { increment: seats },
+          totalCapacity: { increment: seats },
+        },
+        select: eventFields,
+      });
+    },
+  );
   return toEventDetails(event);
 }
 

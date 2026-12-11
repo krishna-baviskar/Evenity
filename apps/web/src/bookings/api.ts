@@ -26,6 +26,7 @@ const booking = z.object({
   currency: z.literal('INR'),
   bookedAt: z.iso.datetime(),
   status: z.enum(['CONFIRMED', 'CANCELLED']),
+  seatIds: z.array(z.string()).optional(),
 }) satisfies z.ZodType<BookingDetails>;
 
 const committed = z.object({

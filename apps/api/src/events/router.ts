@@ -21,6 +21,11 @@ import {
   findUpcomingEvents,
   updateEvent,
 } from './event-repository.ts';
+import {
+  configureEventVenue,
+  getEventSeatMap,
+  venueConfigurationSchema,
+} from './venue-seating.ts';
 
 export function createEventRouter(
   database: PrismaClient,
@@ -30,10 +35,28 @@ export function createEventRouter(
   const router = Router();
   const adminOnly = requireRoles('ADMIN');
   const parseJson = json({ limit: '8kb' });
+  const parseVenueJson = json({ limit: '64kb' });
   router.use(
     createAuthentication(tokens.verify, (id) => findUserIdentity(database, id)),
   );
   router.use(createBookingRouter(database, clock));
+  router.get('/:id/seats', async (request, response) => {
+    const id = parseEventId(request.params.id);
+    response.json(await getEventSeatMap(database, id));
+  });
+  router.put(
+    '/:id/venue',
+    adminOnly,
+    parseVenueJson,
+    async (request, response) => {
+      const id = parseEventId(request.params.id);
+      const input = venueConfigurationSchema.safeParse(request.body);
+      if (!input.success) {
+        throw new InvalidRequest('Provide a valid venue configuration.');
+      }
+      response.json(await configureEventVenue(database, id, input.data));
+    },
+  );
   router.post(
     '/:id/add-seats',
     adminOnly,

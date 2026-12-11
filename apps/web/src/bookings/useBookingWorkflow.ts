@@ -18,18 +18,26 @@ export function useBookingWorkflow(api: AccountApi) {
     if (!locked.current) setState({ stage: 'SELECTING_QUANTITY' });
   }
 
-  function reviewQuantity(tickets: number, unitPriceMinor: number) {
+  function reviewQuantity(
+    tickets: number,
+    unitPriceMinor: number,
+    seatIds?: readonly string[],
+  ) {
     if (locked.current) return;
     setState({
       stage: 'REVIEWING',
       review: {
         tickets,
         estimateMinor: multiplyPaise(unitPriceMinor, tickets),
+        ...(seatIds && seatIds.length > 0 ? { seatIds: [...seatIds] } : {}),
       },
     });
   }
 
-  async function confirm(event: EventDetails) {
+  async function confirm(
+    event: EventDetails,
+    onRefreshSeats?: (() => void) | undefined,
+  ) {
     if (locked.current || state.stage !== 'REVIEWING') return;
     const started = Date.parse(event.dateTime) <= Date.now();
     if (started || state.review.tickets > event.seatsAvailable) {
@@ -37,6 +45,7 @@ export function useBookingWorkflow(api: AccountApi) {
         stage: started ? 'EVENT_ALREADY_STARTED' : 'INSUFFICIENT_SEATS',
       });
       void refreshQueries(client, api, 'events');
+      onRefreshSeats?.();
       return;
     }
 
@@ -44,17 +53,23 @@ export function useBookingWorkflow(api: AccountApi) {
     const review = state.review;
     setState({ stage: 'SUBMITTING', review });
     try {
+      const payload =
+        review.seatIds && review.seatIds.length > 0
+          ? { tickets: review.tickets, seatIds: review.seatIds }
+          : { tickets: review.tickets };
       const receipt = await api.call((token) =>
-        bookEvent(token, event.id, { tickets: review.tickets }),
+        bookEvent(token, event.id, payload),
       );
       if (!api.isCurrent()) return;
       setState({ stage: 'CONFIRMED', receipt, review });
       void refreshQueries(client, api, 'bookings');
+      onRefreshSeats?.();
     } catch (error) {
       if (!api.isCurrent()) return;
       const rejection = bookingRejection(error);
       setState(rejection);
       void refreshQueries(client, api, 'events');
+      onRefreshSeats?.();
       if (rejection.stage !== 'OUTCOME_UNCERTAIN') {
         locked.current = false;
         return;

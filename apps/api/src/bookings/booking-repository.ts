@@ -28,7 +28,14 @@ export function findPersonalBookings(database: PrismaClient, userId: string) {
   return database.booking.findMany({
     where: { userId },
     orderBy: [{ bookedAt: 'desc' }, { id: 'asc' }],
-    select: { ...bookingDetailsSelect, event: { select: bookingEventSelect } },
+    select: {
+      ...bookingDetailsSelect,
+      event: { select: bookingEventSelect },
+      bookingSeats: {
+        orderBy: { sortOrder: 'asc' },
+        select: { seatId: true },
+      },
+    },
   });
 }
 
@@ -81,7 +88,13 @@ export async function releaseBooking(
   const booking = await transaction.booking.update({
     where: { ...ownedBooking, status: 'CONFIRMED' },
     data: { status: 'CANCELLED', cancelledAt },
-    select: bookingDetailsSelect,
+    select: {
+      ...bookingDetailsSelect,
+      bookingSeats: {
+        orderBy: { sortOrder: 'asc' },
+        select: { seatId: true },
+      },
+    },
   });
   await transaction.event.update({
     where: { id: ownedBooking.eventId },
@@ -114,4 +127,25 @@ export async function reserveBooking(
     data: { ...input, currency: 'INR', status: 'CONFIRMED' },
     select: bookingDetailsSelect,
   });
+}
+
+export interface LockedSeatRow {
+  id: string;
+  seatId: string;
+  activeBookingId: string | null;
+}
+
+export function lockRequestedEventSeats(
+  transaction: Prisma.TransactionClient,
+  eventId: string,
+  seatIds: readonly string[],
+) {
+  return transaction.$queryRaw<LockedSeatRow[]>`
+    SELECT "id", "seat_id" AS "seatId", "active_booking_id" AS "activeBookingId"
+    FROM "event_seats"
+    WHERE "event_id" = ${eventId}::uuid
+      AND "seat_id" = ANY(${[...seatIds]}::text[])
+    ORDER BY "seat_id" ASC
+    FOR UPDATE
+  `;
 }
