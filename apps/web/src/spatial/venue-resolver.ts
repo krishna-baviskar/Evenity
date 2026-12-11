@@ -1,18 +1,10 @@
 import {
   CINEMA_VENUE_CONFIG,
+  validateVenueConfig,
   type VenueConfig,
   type VenueType,
 } from './venue-engine.ts';
-
-const TEMPLATES_REGISTRY: Partial<Record<VenueType, VenueConfig>> = {
-  cinema: CINEMA_VENUE_CONFIG,
-};
-
-export function registerVenueTemplates(
-  templates: Partial<Record<VenueType, VenueConfig>>,
-) {
-  Object.assign(TEMPLATES_REGISTRY, templates);
-}
+import { ALL_VENUE_TEMPLATES } from './venue-templates.ts';
 
 export function inferVenueTypeFromCategory(
   category: string,
@@ -71,7 +63,7 @@ export function resolveVenueTemplate(
   venueType: VenueType,
   venueDisplayName?: string,
 ): VenueConfig {
-  const base = TEMPLATES_REGISTRY[venueType] ?? CINEMA_VENUE_CONFIG;
+  const base = ALL_VENUE_TEMPLATES[venueType] ?? CINEMA_VENUE_CONFIG;
   if (!venueDisplayName) return base;
   return {
     ...base,
@@ -82,7 +74,14 @@ export function resolveVenueTemplate(
 export function resolveVenueConfigForEvent(event: {
   category: string;
   venue: string;
+  venueConfig?: unknown;
 }): VenueConfig {
+  if (event.venueConfig) {
+    const parsed = validateVenueConfig(event.venueConfig);
+    if (parsed.success) {
+      return parsed.data as VenueConfig;
+    }
+  }
   const venueType = inferVenueTypeFromCategory(event.category, event.venue);
   return resolveVenueTemplate(venueType, event.venue);
 }
