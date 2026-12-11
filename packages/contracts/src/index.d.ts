@@ -46,3 +46,22 @@ export interface EventResponse {
 export interface EventListResponse {
   events: EventDetails[];
 }
+
+export interface BookingInput {
+  tickets: number;
+}
+
+export interface BookingDetails extends BookingInput {
+  id: string;
+  eventId: string;
+  unitPriceMinor: number;
+  totalPriceMinor: string;
+  currency: string;
+  bookedAt: string;
+  status: 'CONFIRMED' | 'CANCELLED';
+}
+
+export interface BookingResponse {
+  booking: BookingDetails;
+  event: Pick<EventDetails, 'name' | 'venue' | 'dateTime'>;
+}

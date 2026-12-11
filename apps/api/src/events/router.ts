@@ -4,12 +4,13 @@ import { json, Router } from 'express';
 import { createAuthentication, requireRoles } from '../auth/access.ts';
 import type { Clock, createJwtService } from '../auth/tokens.ts';
 import { findUserIdentity } from '../auth/user-repository.ts';
+import { createBookingRouter } from '../bookings/router.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { InvalidRequest } from '../http/errors.ts';
 import {
   createEventSchema,
-  eventIdSchema,
   eventSearchSchema,
+  parseEventId,
   updateEventSchema,
 } from './event-input.ts';
 import {
@@ -18,12 +19,6 @@ import {
   findUpcomingEvents,
   updateEvent,
 } from './event-repository.ts';
-
-function parseEventId(value: string): string {
-  const id = eventIdSchema.safeParse(value);
-  if (!id.success) throw new InvalidRequest('Provide a valid event ID.');
-  return id.data;
-}
 
 export function createEventRouter(
   database: PrismaClient,
@@ -36,6 +31,7 @@ export function createEventRouter(
   router.use(
     createAuthentication(tokens.verify, (id) => findUserIdentity(database, id)),
   );
+  router.use(createBookingRouter(database, clock));
   router.post('/', adminOnly, parseJson, async (request, response) => {
     const input = createEventSchema.safeParse(request.body);
     if (!input.success)

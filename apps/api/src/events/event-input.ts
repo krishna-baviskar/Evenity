@@ -1,12 +1,16 @@
 import { z } from 'zod';
 
+import { InvalidRequest } from '../http/errors.ts';
+
+export const maxEventInteger = 2_147_483_647;
+
 const text = z
   .string()
   .trim()
   .min(1)
   .refine((value) => !value.includes('\0'));
 const category = text.toLowerCase();
-const nonnegativeInteger = z.int().min(0).max(2_147_483_647);
+const nonnegativeInteger = z.int().min(0).max(maxEventInteger);
 const timestamp = z.iso
   .datetime({ offset: true })
   .regex(/T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/)
@@ -32,6 +36,12 @@ export const createEventSchema = z.strictObject({
 export type EventCreation = z.output<typeof createEventSchema>;
 
 export const eventIdSchema = z.uuid();
+
+export function parseEventId(value: string): string {
+  const id = eventIdSchema.safeParse(value);
+  if (!id.success) throw new InvalidRequest('Provide a valid event ID.');
+  return id.data;
+}
 
 export type EventUpdate = Partial<Omit<EventCreation, 'seatsAvailable'>>;
 

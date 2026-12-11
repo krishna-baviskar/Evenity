@@ -16,6 +16,13 @@ enum UserRole {
   @@map("user_role")
 }
 
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+
+  @@map("booking_status")
+}
+
 model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name         String
@@ -24,6 +31,7 @@ model User {
   role         UserRole @default(CUSTOMER)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bookings     Booking[]
 
   @@map("users")
 }
@@ -41,6 +49,27 @@ model Event {
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+  bookings         Booking[]
 
   @@map("events")
+}
+
+model Booking {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String        @map("user_id") @db.Uuid
+  eventId         String        @map("event_id") @db.Uuid
+  ticketQuantity  Int           @map("ticket_quantity")
+  unitPriceMinor  Int           @map("unit_price_minor")
+  totalPriceMinor BigInt        @map("total_price_minor")
+  currency        String
+  bookedAt        DateTime      @map("booked_at") @db.Timestamptz(3)
+  status          BookingStatus
+  cancelledAt     DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event           Event         @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, bookedAt(sort: Desc), id])
+  @@index([eventId, status])
+  @@index([status])
+  @@map("bookings")
 }
