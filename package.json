@@ -24,10 +24,13 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --config vitest.coverage.config.ts --coverage",
-    "test:db": "node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --config vitest.db.config.ts"
+    "test:db": "node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --config vitest.db.config.ts",
+    "test:e2e": "node --env-file-if-exists=.env ./node_modules/playwright/cli.js test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.10.0",
     "@vitest/coverage-v8": "^4.0.16",
     "eslint": "^10.16.0",

@@ -2,12 +2,16 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "module": "NodeNext",
+    "lib": ["ES2023", "DOM"],
+    "allowImportingTsExtensions": true,
     "types": ["node"],
     "noEmit": true
   },
   "include": [
     "vitest.config.ts",
     "vitest.db.config.ts",
-    "vitest.coverage.config.ts"
+    "vitest.coverage.config.ts",
+    "playwright.config.ts",
+    "tests/e2e/**/*.ts"
   ]
 }
