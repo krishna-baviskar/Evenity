@@ -4,6 +4,7 @@ import type { Clock } from '../auth/tokens.ts';
 import { withActiveEvent } from '../events/event-lock.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { reserveBooking } from './booking-repository.ts';
+import { EventAlreadyStarted } from './errors.ts';
 
 export async function bookEvent(
   database: PrismaClient,
@@ -17,6 +18,8 @@ export async function bookEvent(
     eventId,
     async (transaction, event) => {
       const bookedAt = clock();
+      if (event.dateTime <= bookedAt) throw new EventAlreadyStarted();
+
       const unitPriceMinor = event.ticketPriceMinor;
       const booking = await reserveBooking(transaction, {
         eventId,

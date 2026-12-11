@@ -9,6 +9,7 @@ import {
   InsufficientPermissions,
   RateLimitExceeded,
 } from '../auth/errors.ts';
+import { EventAlreadyStarted } from '../bookings/errors.ts';
 import { EventCodeConflict, EventNotFound } from '../events/errors.ts';
 
 export class InvalidRequest extends Error {}
@@ -77,6 +78,16 @@ export const handleApiError: ErrorRequestHandler = (
 
   if (error instanceof EventNotFound) {
     sendApiError(response, 404, 'EVENT_NOT_FOUND', 'Event not found.');
+    return;
+  }
+
+  if (error instanceof EventAlreadyStarted) {
+    sendApiError(
+      response,
+      409,
+      'EVENT_ALREADY_STARTED',
+      'The event has already started.',
+    );
     return;
   }
 
