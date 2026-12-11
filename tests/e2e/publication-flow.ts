@@ -215,14 +215,42 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         await expect(ticket.getByText(booking.id)).toBeVisible();
         await expect(ticket.getByText(/C-A1/).first()).toBeVisible();
         if (captureRun) await capturePublication(buyer, 'wallet');
-        await ticket.getByRole('button', { name: 'Experience in 3D' }).click();
-        const seatView = buyer.getByTestId('post-booking-3d-showcase');
+        await ticket.getByRole('link', { name: 'Experience in 3D' }).click();
+        await expect(buyer).toHaveURL(
+          system.base + '/bookings/' + booking.id + '/experience',
+        );
+        const seatView = buyer.getByRole('complementary', {
+          name: 'Booked seat view quality',
+        });
+        await expect(seatView.getByText('C-A1', { exact: true })).toBeVisible();
         await expect(
-          seatView.getByRole('button', { name: 'Seat C-A1 view' }),
+          seatView.getByRole('meter', { name: 'Distance' }),
         ).toBeVisible();
+        await expect(buyer.getByText('Choose your seats')).toHaveCount(0);
+        if (rendering === 'WebGL') {
+          const hall = buyer.getByRole('region', {
+            name: 'Theatre auditorium',
+          });
+          await expect(hall.locator('canvas')).toBeVisible();
+          await buyer.getByRole('button', { name: 'Back to hall' }).click();
+          await expect(hall.getByText(/C-A1/)).toBeVisible();
+          await buyer
+            .getByRole('button', { name: 'View from booked seat' })
+            .click();
+        } else {
+          await expect(
+            buyer.getByRole('img', { name: /2D seating plan.*C-A1/i }),
+          ).toBeVisible();
+        }
+        await buyer.setViewportSize({ width: 390, height: 844 });
+        await buyer.getByRole('button', { name: /show view quality/i }).click();
         await expect(
-          seatView.locator('.venue-stage-container'),
-        ).toHaveAttribute('data-venue-type', 'theatre');
+          seatView.getByRole('meter', { name: 'Sightline' }),
+        ).toBeInViewport();
+        await buyer
+          .getByRole('link', { name: 'My Bookings', exact: true })
+          .click();
+        await buyer.setViewportSize({ width: 1440, height: 900 });
         await ticket.getByRole('button', { name: 'Cancel booking' }).click();
         await buyer
           .getByRole('button', { name: 'Confirm cancellation' })

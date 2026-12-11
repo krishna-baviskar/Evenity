@@ -178,9 +178,12 @@ test(
     await user.click(screen.getByRole('link', { name: 'View My Bookings' }));
     await screen.findByRole('heading', { name: 'My Bookings' });
     await user.click(
-      await screen.findByRole('button', { name: /Experience in 3D/i }),
+      await screen.findByRole('link', { name: /Experience in 3D/i }),
     );
-    expect(screen.getByTestId('post-booking-3d-showcase')).toBeTruthy();
+    expect(
+      await screen.findByRole('region', { name: 'Cinema auditorium' }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Booked seat')).toBeTruthy();
   },
 );
 
