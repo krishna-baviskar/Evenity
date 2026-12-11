@@ -1,7 +1,7 @@
 # ADR-006 · Event deletion and booking history
 
-**Status** Accepted for the design.
+**Status** Logical deletion implemented in Phase 3. Booking behavior is planned.
 
-The PDF requires event deletion and booking history without prescribing their interaction. Use a deletion timestamp and keep the event record, event code and booking references. Exclude deleted events from discovery and new bookings. Reject updates and seat additions on deleted events.
+The PDF requires event deletion and booking history without prescribing their interaction. Deletion sets a timestamp and keeps the event row and its current unique code. The first deletion returns `204`. Further deletion or update requests receive `404`. Listing and search exclude the row immediately.
 
-Existing owners can read their bookings and cancel before the event’s stored start time. Cancellation restores seats on the retained record. Deletion and booking take the same event lock so their ordering determines whether a new booking can proceed.
+The booking phase will retain foreign keys to the event. New bookings and seat additions will require an active event. Existing owners will be able to read their bookings and cancel before the stored start time, restoring seats on the retained row. PostgreSQL obtains a row lock during deletion. Booking will lock the same row before reading eligibility.

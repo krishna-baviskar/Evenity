@@ -2,11 +2,11 @@
 
 **Go Beyond. Go Live.**
 
-Evenity is an event ticket booking system for Incubyte’s TDD Kata. It pairs an accessible React experience with transaction-safe PostgreSQL inventory. The planned product includes customer authentication, event search and filters, booking and cancellation, a ticket wallet, and admin event and seat management. Cinematic scenes, the Booking Integrity Engine and the interactive 3D Reliability Lab follow the core workflows.
+Evenity is an event ticket booking system for Incubyte’s TDD Kata. The backend supports customer authentication, administrator event management and authenticated event discovery. Booking, cancellation, seat additions, the ticket wallet and React flows belong to later phases.
 
 ## Development status
 
-Phase 2 delivers PostgreSQL-backed registration and login, bearer authentication, role authorization and operator provisioning. The web entry point mounts an empty React root. [Phase 2 verification](reports/phase-2.md) · [Phase 1 foundation](reports/phase-1.md)
+Phase 3 adds five PostgreSQL-backed event endpoints. The web entry point mounts an empty React root. [Phase 3 verification](reports/phase-3.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 1 foundation](reports/phase-1.md)
 
 | Location             | Role                                                                  |
 | -------------------- | --------------------------------------------------------------------- |
@@ -80,13 +80,13 @@ CREATE DATABASE evenity_test OWNER evenity_test;
 REVOKE CONNECT ON DATABASE evenity_test FROM PUBLIC;
 ```
 
-With `DATABASE_URL` pointing to your local development database, apply the committed migration from the repository root. This command loads `.env` and gives an existing shell value for `DATABASE_URL` precedence.
+With `DATABASE_URL` pointing to your local development database, apply the committed migrations from the repository root. This command loads `.env` and gives an existing shell value for `DATABASE_URL` precedence.
 
 ```console
 node --env-file=.env --run db:migrate
 ```
 
-Set `TEST_DATABASE_URL` to the test role, database and local port, or leave it unset to use Testcontainers with Docker. The DB suite verifies the live database and role before applying migrations to a temporary test schema. The registration fixture drops its own schema after the run.
+The Phase 3 migrations create the events table and the index used by active discovery. Set `TEST_DATABASE_URL` to the test role, database and local port, or leave it unset to use Testcontainers with Docker. The DB suite verifies the live database and role and applies the migrations to a temporary schema. The fixture drops that schema after the run. [PostgreSQL design](docs/DATABASE.md)
 
 ## Customer registration
 
@@ -142,7 +142,7 @@ Login normalizes the email and accepts a password of 1 to 128 UTF-16 code units.
 }
 ```
 
-Send `Authorization: Bearer <signed-access-token>` on authenticated operations as they are added. The middleware verifies the HS256 token, reloads the account, and requires the stored role to match the signed role. Deleting an account invalidates its tokens. A user with a changed role signs in again to receive that role. Rotating the signing key invalidates previously issued tokens.
+Send `Authorization: Bearer <signed-access-token>` on protected event operations. The middleware verifies the HS256 token, reloads the account, and requires the stored role to match the signed role. Deleting an account invalidates its tokens. A user with a changed role signs in again to receive that role. Rotating the signing key invalidates previously issued tokens.
 
 | Status and code                       | Meaning                                                                                 |
 | ------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -174,6 +174,48 @@ try {
 
 The command applies registration validation, normalizes the email and inserts a new `ADMIN` with an Argon2id hash. An existing address produces exit code `1` and preserves the original account and role. Provisioned administrators use the same login endpoint as customers.
 
+## Event API
+
+| Method and path          | Access            | Success                            |
+| ------------------------ | ----------------- | ---------------------------------- |
+| `POST /api/events`       | Admin             | `201` with `{ event }`             |
+| `GET /api/events`        | Customer or admin | `200` with `{ events }`            |
+| `GET /api/events/search` | Customer or admin | `200` with `{ events }`            |
+| `PUT /api/events/:id`    | Admin             | `200` with the updated `{ event }` |
+| `DELETE /api/events/:id` | Admin             | `204` with an empty body           |
+
+Create an event with this JSON body. Event responses add the UUID `id`, `totalCapacity`, `createdAt` and `updatedAt`. Create and update accept JSON bodies up to 8 KiB. The configured CORS origin can preflight event writes.
+
+```json
+{
+  "eventCode": "BLUE-01",
+  "name": "Blue Hour",
+  "venue": "River Hall",
+  "category": "Concert",
+  "dateTime": "2030-08-23T19:30:00+05:30",
+  "ticketPriceMinor": 35000,
+  "seatsAvailable": 45
+}
+```
+
+- The API trims text and requires a nonblank name, venue and category. It stores category in lowercase and accepts any nonblank category text. Codes are trimmed and uppercased. They contain 1–64 ASCII letters, digits, dots, underscores or hyphens and start with a letter or digit. This format gives the API and PostgreSQL the same canonical code.
+- Timestamps require seconds, an explicit `Z` or `±HH:MM` offset and up to three fractional digits. The resulting UTC year must be 0001–9999. The API returns UTC with millisecond precision. Administrators can create and reschedule historical events.
+- Ticket prices are integer INR paise. Prices and initial seats each range from 0 to 2,147,483,647. Creation sets capacity to the supplied seat count. Update accepts one or more of `eventCode`, `name`, `venue`, `category`, `dateTime` and `ticketPriceMinor`. Capacity changes belong to the later add-seats operation.
+- Discovery returns every active event whose start is strictly after the current time. Results sort by start time and then UUID ascending. Deleted events disappear from both reads. Unknown or deleted IDs return `404 EVENT_NOT_FOUND` on updates and deletes, including delete retries.
+- PostgreSQL resolves code conflicts on create and update as `409 EVENT_CODE_CONFLICT`. Renaming an active code releases its previous value. A deletion retains the row and reserves its current code for future booking history.
+
+Search applies all supplied filters together. With no filters it returns the same collection as listing.
+
+| Query parameter        | Matching rule                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `name`, `venue`        | Case-insensitive literal substring after trimming, including `%`, `_` and `\` |
+| `category`             | Exact match after trimming and lowercasing, with an empty result for no match |
+| `startDate`            | Inclusive lower bound on event start                                          |
+| `endDate`              | Exclusive upper bound on event start                                          |
+| `minPrice`, `maxPrice` | Inclusive bounds in paise, supplied as non-negative decimal digits            |
+
+For example, `GET /api/events/search?venue=River&category=concert&minPrice=0&maxPrice=40000` applies the venue, category and both price bounds. Percent-encode `+` as `%2B` in positive offsets. Blank, duplicate, unknown or malformed values and reversed ranges return `400 INVALID_INPUT`. Equal date bounds give an empty interval. Equal price bounds match an exact price. [OpenAPI contract](docs/openapi.yaml) · [Workflow and payload examples](reports/phase-3.md)
+
 ## Verification commands
 
 | Command                 | Scope                                               |
@@ -186,10 +228,16 @@ The command applies registration validation, normalizes the email and inserts a 
 | `npm run test:db`       | Isolated PostgreSQL API and operator tests          |
 | `npm run build`         | API JavaScript output and Vite production bundle    |
 
+After building, run the compiled administrator and customer workflow against the isolated test database.
+
+```console
+node --env-file-if-exists=.env apps/api/tests/events.smoke.ts
+```
+
 Coverage is generated under `reports/coverage/`. JUnit files land in `reports/test-results/`. [Development workflow](docs/GIT-WORKFLOW.md)
 
 ## My AI Usage
 
-OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafted the architecture and TDD plan, and built the Phase 1 scaffold. In Phase 2 it wrote and ran the RED tests, implemented and verified each GREEN change, added regression coverage, and documented the authentication contracts and evidence. The commits record its specific contributions. [Original session workflow](prompts/README.md) · [Phase 2 verification](reports/phase-2.md)
+OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafted the architecture and TDD plan, and built the Phase 1 scaffold. In Phase 2 it implemented and tested the authentication contracts. In Phase 3 it wrote and ran the event RED tests, implemented the passing API and migrations, verified duplicate inserts with two blocked PostgreSQL sessions, and exercised the compiled administrator and customer workflow. Each assisted commit records the work Codex performed. [Original session workflow](prompts/README.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 3 verification](reports/phase-3.md)
 
 **Developer reflection to complete before submission.** Record any prior ChatGPT planning or other AI use that contributed, with the corresponding original sessions. Describe where each tool helped, what you reviewed or changed, and how its use affected your workflow. Use examples from your own work and be ready to discuss them in the interview.

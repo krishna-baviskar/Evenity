@@ -1,6 +1,6 @@
 # Architecture
 
-Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 2 implements authentication and authorization. The architecture diagrams also show the planned event and booking modules.
+Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 3 includes authentication, authorization, event management and discovery. The booking and inventory workflows shown below describe later phases.
 
 ```mermaid
 flowchart LR
@@ -36,15 +36,17 @@ The registration route validates a name, email and password using Zod. The regis
 
 Login verifies the Argon2id hash and issues a short-lived HS256 access token. Unknown accounts use a dummy hash and return the same error as incorrect passwords. The bearer guard verifies the signature and claims, looks up the current identity by subject, and rejects deleted accounts and role mismatches. The separate role guard checks the verified identity against the route's allowed roles.
 
-The operator command creates administrators through the same validation, hashing and repository boundaries. The event module will attach authentication and role middleware to the required routes. Booking cancellation will also require ownership, including for administrators. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
+The operator command creates administrators through the same validation, hashing and repository boundaries. The event router reuses the bearer guard for all five routes and requires `ADMIN` for creation, update and deletion. Booking cancellation will also require ownership, including for administrators. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
 
 ## Event management and discovery
 
-Event creation persists the event and initializes available seats and total capacity to the same count. An admin updates descriptive fields, price or scheduled time with the row locked. Capacity changes use the add-seats route, which increases both counters by the same validated positive integer. A duplicate event code maps to a conflict on create and update.
+The event router validates JSON, UUIDs and search parameters with Zod and calls the Prisma repository. The repository projects the public event fields and serializes times in UTC. Creation initializes available seats and total capacity to the same nonnegative count. Historical schedules are valid for administrators. PostgreSQL enforces canonical event codes with a unique index. Prisma `P2002` on that index maps to `409 EVENT_CODE_CONFLICT`.
 
-Authenticated discovery lists active events with a start time strictly after the current time. Search combines supplied filters. Name and venue use case-insensitive substring matching with literal wildcard characters. Category uses a normalized exact match. Date ranges use an inclusive lower bound and exclusive upper bound. Price bounds are inclusive in minor units. Sort by start time and stable ID. Evenity chooses the combination, normalization and boundary semantics.
+Update accepts a nonempty subset of the editable fields. A single PostgreSQL write checks that the event is active, acquires its row lock and returns the stored result. Inventory fields, the UUID and creation timestamp remain fixed. The later add-seats route will increase both counters under the same event lock. Price changes will affect future sales and preserve booking-time price snapshots. Rescheduling changes the current start used by discovery and will affect future booking and cancellation eligibility. Booking-dependent mutation policy will be implemented alongside the booking model. [Money decision](decisions/ADR-005-money.md) · [Start-time decision](decisions/ADR-007-timezone-and-start-boundary.md)
 
-Delete marks an event as deleted. Discovery and new bookings exclude it, and booking history can still resolve its event. Owners may cancel bookings on deleted events before the stored start time. [Deletion decision](decisions/ADR-006-event-deletion.md)
+Authenticated discovery samples the injected clock once and queries active rows with a start strictly after that instant. Search combines all supplied filters with AND. PostgreSQL applies case-insensitive substring matching for name and venue, with wildcard characters escaped as literals. Category matches its trimmed lowercase value exactly. Date ranges use an inclusive lower bound and exclusive upper bound. Price bounds are inclusive in paise. Listing and search both sort by start and UUID. [OpenAPI contract](openapi.yaml)
+
+Delete atomically sets the deletion timestamp for an active row and returns `204`. Unknown or already deleted events return `404` on update and deletion. The retained row and code support future historical booking references. Booking discovery and cancellation rules for deleted events will follow the deletion decision. [Deletion decision](decisions/ADR-006-event-deletion.md)
 
 ## Booking and cancellation
 
@@ -89,6 +91,6 @@ Use `201` for registration, event creation and booking. Use `200` for successful
 | `/bookings`           | Authenticated history, tickets and eligible cancellation |
 | `/admin/events`       | Admin event CRUD and inventory forms                     |
 
-React Router will guard navigation. TanStack Query will fetch events and refresh affected data after writes. Use a same-origin API through the Vite proxy in development and the hosting configuration in production. Keep access tokens in memory for the initial flow. Configure TLS and inject production secrets on the server. The API supports one explicitly configured browser origin for separate hosting, caps auth JSON at 8 KiB, and rate-limits each auth operation by socket address.
+React Router will guard navigation. TanStack Query will fetch events and refresh affected data after writes. Use a same-origin API through the Vite proxy in development and the hosting configuration in production. Keep access tokens in memory for the initial flow. Configure TLS and inject production secrets on the server. The API supports one explicitly configured browser origin for separate hosting, including `PUT` and `DELETE` on event detail paths. Auth, event creation and event update JSON bodies have an 8 KiB cap. Authentication operations are rate-limited by socket address.
 
 HTML controls own focus, navigation and user input. Optional video and Three.js layers consume React presentation data with static, reduced-motion and no-WebGL fallbacks. [3D design](3D-DESIGN.md)

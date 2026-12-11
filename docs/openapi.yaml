@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
-  title: Evenity Authentication API
-  version: 0.2.0
-  description: Registration and login use JSON. Responses use Cache-Control no-store.
+  title: Evenity API
+  version: 0.3.0
+  description: Registration and login use JSON and return Cache-Control no-store. All event operations require bearer authentication.
 paths:
   /api/auth/register:
     post:
@@ -39,7 +39,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthError'
+                $ref: '#/components/schemas/ApiError'
         '413':
           $ref: '#/components/responses/BodyTooLarge'
         '429':
@@ -81,7 +81,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthError'
+                $ref: '#/components/schemas/ApiError'
               example:
                 error:
                   code: INVALID_CREDENTIALS
@@ -92,13 +92,185 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/events:
+    post:
+      operationId: createEvent
+      summary: Create an event as an administrator
+      description: Sets total capacity to the supplied available seat count. Administrators can submit historical schedules.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCreationInput'
+            example:
+              eventCode: BLUE-01
+              name: Blue Hour
+              venue: River Hall
+              category: Concert
+              dateTime: '2030-08-23T19:30:00+05:30'
+              ticketPriceMinor: 35000
+              seatsAvailable: 45
+      responses:
+        '201':
+          description: The stored event with its UUID and initial capacity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/InsufficientPermissions'
+        '409':
+          $ref: '#/components/responses/EventCodeConflict'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      operationId: listUpcomingEvents
+      summary: List upcoming events as a customer or administrator
+      description: Returns all active events with a start strictly after the current time, ordered by start and then UUID ascending.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/EventCollection'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/events/search:
+    get:
+      operationId: searchUpcomingEvents
+      summary: Search upcoming events as a customer or administrator
+      description: >
+        All supplied filters apply together. Results are active events strictly after the current time,
+        ordered by start and then UUID ascending. An empty query lists all upcoming events.
+        Blank, repeated, malformed and unsupported parameters are rejected. Reversed ranges are invalid.
+        Equal date bounds match nothing. Equal price bounds match an exact price.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: name
+          in: query
+          description: Trimmed case-insensitive substring of the event name. Wildcard characters are literal.
+          schema:
+            $ref: '#/components/schemas/EventText'
+        - name: venue
+          in: query
+          description: Trimmed case-insensitive substring of the venue. Wildcard characters are literal.
+          schema:
+            $ref: '#/components/schemas/EventText'
+        - name: category
+          in: query
+          description: Exact category after trimming and lowercasing. An unknown nonblank category returns an empty result.
+          schema:
+            $ref: '#/components/schemas/EventText'
+        - name: startDate
+          in: query
+          description: Inclusive lower bound on event start. Encode the plus sign in a positive offset as %2B.
+          schema:
+            $ref: '#/components/schemas/EventTimestampInput'
+        - name: endDate
+          in: query
+          description: Exclusive upper bound on event start. Encode the plus sign in a positive offset as %2B.
+          schema:
+            $ref: '#/components/schemas/EventTimestampInput'
+        - name: minPrice
+          in: query
+          description: Inclusive lower bound in INR paise.
+          schema:
+            $ref: '#/components/schemas/EventPriceQuery'
+        - name: maxPrice
+          in: query
+          description: Inclusive upper bound in INR paise.
+          schema:
+            $ref: '#/components/schemas/EventPriceQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/EventCollection'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/events/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: updateEvent
+      summary: Update active event details as an administrator
+      description: Applies one or more supplied fields. Omitted fields, identity, creation time and inventory keep their existing values.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventUpdateInput'
+            example:
+              name: Blue Hour Encore
+              ticketPriceMinor: 36000
+      responses:
+        '200':
+          description: The updated event
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/InsufficientPermissions'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '409':
+          $ref: '#/components/responses/EventCodeConflict'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteEvent
+      summary: Logically delete an event as an administrator
+      description: Hides the event from discovery and preserves its row and current event code. A repeated deletion returns 404.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Event deleted with an empty response body
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/InsufficientPermissions'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Authentication scheme for protected event and booking operations.
+      description: Access token for protected event operations.
   schemas:
     RegistrationInput:
       type: object
@@ -169,7 +341,143 @@ components:
           description: HS256 JWT with subject, role, issuer, audience, issue time and expiry.
         user:
           $ref: '#/components/schemas/PublicUser'
-    AuthError:
+    EventCreationInput:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          eventCode,
+          name,
+          venue,
+          category,
+          dateTime,
+          ticketPriceMinor,
+          seatsAvailable,
+        ]
+      properties:
+        eventCode:
+          $ref: '#/components/schemas/EventCodeInput'
+        name:
+          $ref: '#/components/schemas/EventText'
+        venue:
+          $ref: '#/components/schemas/EventText'
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        dateTime:
+          $ref: '#/components/schemas/EventTimestampInput'
+        ticketPriceMinor:
+          $ref: '#/components/schemas/EventPrice'
+        seatsAvailable:
+          $ref: '#/components/schemas/EventNonnegativeInteger'
+    EventUpdateInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        eventCode:
+          $ref: '#/components/schemas/EventCodeInput'
+        name:
+          $ref: '#/components/schemas/EventText'
+        venue:
+          $ref: '#/components/schemas/EventText'
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        dateTime:
+          $ref: '#/components/schemas/EventTimestampInput'
+        ticketPriceMinor:
+          $ref: '#/components/schemas/EventPrice'
+    EventDetails:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          eventCode,
+          name,
+          venue,
+          category,
+          dateTime,
+          ticketPriceMinor,
+          seatsAvailable,
+          totalCapacity,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+          pattern: '^[A-Z0-9][A-Z0-9._-]{0,63}$'
+          description: The current canonical code. A deleted row reserves its code.
+        name:
+          $ref: '#/components/schemas/EventText'
+        venue:
+          $ref: '#/components/schemas/EventText'
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        dateTime:
+          $ref: '#/components/schemas/EventUtcTimestamp'
+        ticketPriceMinor:
+          $ref: '#/components/schemas/EventPrice'
+        seatsAvailable:
+          $ref: '#/components/schemas/EventNonnegativeInteger'
+        totalCapacity:
+          $ref: '#/components/schemas/EventNonnegativeInteger'
+        createdAt:
+          $ref: '#/components/schemas/EventUtcTimestamp'
+        updatedAt:
+          $ref: '#/components/schemas/EventUtcTimestamp'
+    EventCodeInput:
+      type: string
+      pattern: '^\s*[A-Za-z0-9][A-Za-z0-9._-]{0,63}\s*$'
+      description: Trimmed and uppercased before persistence. Unique across active and deleted events.
+    EventText:
+      type: string
+      pattern: '^[^\x00]*[^\s\x00][^\x00]*$'
+      description: Trimmed text with at least one non-whitespace character and no NUL characters.
+    EventCategory:
+      $ref: '#/components/schemas/EventText'
+      description: Open category text stored in lowercase. Examples include concert, conference, sports and theatre.
+    EventTimestampInput:
+      type: string
+      format: date-time
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$'
+      description: ISO 8601 instant with seconds and an explicit offset. The normalized UTC year must be 0001–9999.
+    EventUtcTimestamp:
+      type: string
+      format: date-time
+      description: UTC ISO 8601 timestamp with millisecond precision.
+    EventNonnegativeInteger:
+      type: integer
+      format: int32
+      minimum: 0
+      maximum: 2147483647
+    EventPrice:
+      $ref: '#/components/schemas/EventNonnegativeInteger'
+      description: Ticket price in integer INR paise.
+    EventPriceQuery:
+      type: string
+      pattern: '^[0-9]+$'
+      description: Decimal digits representing paise from 0 to 2147483647.
+    EventResponse:
+      type: object
+      additionalProperties: false
+      required: [event]
+      properties:
+        event:
+          $ref: '#/components/schemas/EventDetails'
+    EventListResponse:
+      type: object
+      additionalProperties: false
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventDetails'
+    ApiError:
       type: object
       additionalProperties: false
       required: [error]
@@ -184,18 +492,57 @@ components:
             message:
               type: string
   responses:
+    EventCollection:
+      description: Matching upcoming active events, or an empty array
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EventListResponse'
+    AuthenticationRequired:
+      description: AUTHENTICATION_REQUIRED for absent or invalid bearer credentials
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    InsufficientPermissions:
+      description: INSUFFICIENT_PERMISSIONS when the verified account lacks the ADMIN role
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    EventNotFound:
+      description: EVENT_NOT_FOUND for an unknown or logically deleted event
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    EventCodeConflict:
+      description: EVENT_CODE_CONFLICT for an event code already stored on another row
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error:
+              code: EVENT_CODE_CONFLICT
+              message: An event with this code already exists.
     InvalidRequest:
       description: INVALID_INPUT or INVALID_JSON
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/AuthError'
+            $ref: '#/components/schemas/ApiError'
     BodyTooLarge:
       description: BODY_TOO_LARGE for JSON exceeding 8 KiB
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/AuthError'
+            $ref: '#/components/schemas/ApiError'
     RateLimited:
       description: RATE_LIMIT_EXCEEDED for the current operation and socket address
       headers:
@@ -206,7 +553,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/AuthError'
+            $ref: '#/components/schemas/ApiError'
     InternalError:
       description: Generic INTERNAL_ERROR response
       headers:
@@ -218,4 +565,4 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/AuthError'
+            $ref: '#/components/schemas/ApiError'
