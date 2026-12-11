@@ -441,7 +441,7 @@ export const CINEMA_VENUE_CONFIG: VenueConfig = {
   name: 'Evenity Obsidian IMAX Hall',
   dimensions: {
     width: 24,
-    depth: 32,
+    depth: 34,
     height: 13.5,
   },
   focalGeometry: {
