@@ -19,6 +19,26 @@ The public landing page will introduce the brand and point users to registration
 | `AdaptiveQualityManager` | Choose a rendering tier from reduced-motion preferences, device capability and measured frame cost. |
 | `AccessibleFallback`     | Render a static presentation when motion or WebGL is disabled or initialization fails.              |
 
+## Booking and replenishment states
+
+Event discovery supplies current availability and schedule. The ticket counter submits `{ "tickets": 2 }` to `POST /api/events/:id/book` using the bearer token. It reads the booking reference, ticket count, booking timestamp and INR price snapshot from `booking`, and the event name, venue and start time from `event`. Format the decimal `totalPriceMinor` string with exact integer arithmetic and display the event timezone. [OpenAPI contract](openapi.yaml)
+
+| State                  | Interface behavior                                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Idle                   | Offer booking for an upcoming event with availability.                                                                                                                                                       |
+| Selecting quantity     | Use a labeled whole-number input and show the available count from discovery.                                                                                                                                |
+| Validating             | Check the positive integer and announce field errors. Use `400 INVALID_INPUT` or `INVALID_JSON` to return focus to the form.                                                                                 |
+| Processing             | Submit once and disable resubmission while the response is pending. Optional counter and processing scenes follow this state.                                                                                |
+| Confirmed              | Enter only after `201` with `booking.status` equal to `CONFIRMED`. Announce the result, show an HTML ticket and optionally animate the ticket reveal.                                                        |
+| Insufficient inventory | On `409 INSUFFICIENT_SEATS`, refresh availability and let the user change the quantity.                                                                                                                      |
+| Event unavailable      | On `404 EVENT_NOT_FOUND` or `409 EVENT_ALREADY_STARTED`, refresh discovery and return focus to an event selection control.                                                                                   |
+| Unauthorized           | On `401 AUTHENTICATION_REQUIRED`, prompt for sign-in. Show a permissions message on `403` in the administrator inventory flow.                                                                               |
+| Recoverable error      | Keep the selection visible and explain the failure. Surface `X-Request-ID` for an internal error. Treat transport failures as uncertain outcomes and require a deliberate user decision before resubmission. |
+
+Launch the ticket success scene only after the backend has committed and sent its confirmation. Label payment visuals as a simulation. Use the confirmed booking response for the reveal and use the future owner-scoped history API for wallet restoration after navigation. Reserve focus, status announcements and controls in HTML for keyboard, reduced-motion and non-WebGL use.
+
+The administrator inventory interface sends `{ "seats": 50 }` to `POST /api/events/:id/add-seats`. Update both displayed counters from the committed `200` response. A `409 INVENTORY_LIMIT_EXCEEDED` keeps the controls available for a smaller addition. `409 EVENT_HAS_ACTIVE_BOOKINGS` on event deletion leaves the event visible in the control room. [OpenAPI contract](openapi.yaml)
+
 ## Asset and runtime plan
 
 1. Generate cinematic footage after product flows are tested. Record provenance, generation tool and usage rights.

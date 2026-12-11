@@ -2,11 +2,11 @@
 
 **Go Beyond. Go Live.**
 
-Evenity is an event ticket booking system for Incubyte’s TDD Kata. The backend supports customer authentication, administrator event management and authenticated event discovery. Booking, cancellation, seat additions, the ticket wallet and React flows belong to later phases.
+Evenity is an event ticket booking system for Incubyte’s TDD Kata. The backend supports customer authentication, administrator event management, authenticated event discovery, transactional ticket booking and seat replenishment. Booking history, cancellation, the ticket wallet and React flows belong to later phases.
 
 ## Development status
 
-Phase 3 adds five PostgreSQL-backed event endpoints. The web entry point mounts an empty React root. [Phase 3 verification](reports/phase-3.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 1 foundation](reports/phase-1.md)
+Phase 4 adds booking and seat replenishment endpoints backed by PostgreSQL transactions. The web entry point mounts an empty React root. [Phase 4 verification](reports/phase-4.md) · [Phase 3 verification](reports/phase-3.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 1 foundation](reports/phase-1.md)
 
 | Location             | Role                                                                  |
 | -------------------- | --------------------------------------------------------------------- |
@@ -86,7 +86,7 @@ With `DATABASE_URL` pointing to your local development database, apply the commi
 node --env-file=.env --run db:migrate
 ```
 
-The Phase 3 migrations create the events table and the index used by active discovery. Set `TEST_DATABASE_URL` to the test role, database and local port, or leave it unset to use Testcontainers with Docker. The DB suite verifies the live database and role and applies the migrations to a temporary schema. The fixture drops that schema after the run. [PostgreSQL design](docs/DATABASE.md)
+The migrations create users, events, the active discovery index and bookings. The booking migration applies to existing Phase 3 databases and preserves the user and event rows. Set `TEST_DATABASE_URL` to the test role, database and local port, or leave it unset to use Testcontainers with Docker. The DB suite verifies the live database and role and applies the migrations to a temporary schema. The fixture drops that schema after the run. [PostgreSQL design](docs/DATABASE.md)
 
 ## Customer registration
 
@@ -176,13 +176,13 @@ The command applies registration validation, normalizes the email and inserts a 
 
 ## Event API
 
-| Method and path          | Access            | Success                            |
-| ------------------------ | ----------------- | ---------------------------------- |
-| `POST /api/events`       | Admin             | `201` with `{ event }`             |
-| `GET /api/events`        | Customer or admin | `200` with `{ events }`            |
-| `GET /api/events/search` | Customer or admin | `200` with `{ events }`            |
-| `PUT /api/events/:id`    | Admin             | `200` with the updated `{ event }` |
-| `DELETE /api/events/:id` | Admin             | `204` with an empty body           |
+| Method and path          | Access            | Success                                |
+| ------------------------ | ----------------- | -------------------------------------- |
+| `POST /api/events`       | Admin             | `201` with `{ event }`                 |
+| `GET /api/events`        | Customer or admin | `200` with `{ events }`                |
+| `GET /api/events/search` | Customer or admin | `200` with `{ events }`                |
+| `PUT /api/events/:id`    | Admin             | `200` with the updated `{ event }`     |
+| `DELETE /api/events/:id` | Admin             | `204` with an empty body when eligible |
 
 Create an event with this JSON body. Event responses add the UUID `id`, `totalCapacity`, `createdAt` and `updatedAt`. Create and update accept JSON bodies up to 8 KiB. The configured CORS origin can preflight event writes.
 
@@ -200,9 +200,9 @@ Create an event with this JSON body. Event responses add the UUID `id`, `totalCa
 
 - The API trims text and requires a nonblank name, venue and category. It stores category in lowercase and accepts any nonblank category text. Codes are trimmed and uppercased. They contain 1–64 ASCII letters, digits, dots, underscores or hyphens and start with a letter or digit. This format gives the API and PostgreSQL the same canonical code.
 - Timestamps require seconds, an explicit `Z` or `±HH:MM` offset and up to three fractional digits. The resulting UTC year must be 0001–9999. The API returns UTC with millisecond precision. Administrators can create and reschedule historical events.
-- Ticket prices are integer INR paise. Prices and initial seats each range from 0 to 2,147,483,647. Creation sets capacity to the supplied seat count. Update accepts one or more of `eventCode`, `name`, `venue`, `category`, `dateTime` and `ticketPriceMinor`. Capacity changes belong to the later add-seats operation.
+- Ticket prices are integer INR paise. Prices and initial seats each range from 0 to 2,147,483,647. Creation sets capacity to the supplied seat count. Update accepts one or more of `eventCode`, `name`, `venue`, `category`, `dateTime` and `ticketPriceMinor`. Use add-seats to increase capacity.
 - Discovery returns every active event whose start is strictly after the current time. Results sort by start time and then UUID ascending. Deleted events disappear from both reads. Unknown or deleted IDs return `404 EVENT_NOT_FOUND` on updates and deletes, including delete retries.
-- PostgreSQL resolves code conflicts on create and update as `409 EVENT_CODE_CONFLICT`. Renaming an active code releases its previous value. A deletion retains the row and reserves its current code for future booking history.
+- PostgreSQL resolves code conflicts on create and update as `409 EVENT_CODE_CONFLICT`. Renaming an active code releases its previous value. Deletion returns `409 EVENT_HAS_ACTIVE_BOOKINGS` while any booking is confirmed. An eligible deletion retains the row, its current code and any cancelled history.
 
 Search applies all supplied filters together. With no filters it returns the same collection as listing.
 
@@ -216,6 +216,51 @@ Search applies all supplied filters together. With no filters it returns the sam
 
 For example, `GET /api/events/search?venue=River&category=concert&minPrice=0&maxPrice=40000` applies the venue, category and both price bounds. Percent-encode `+` as `%2B` in positive offsets. Blank, duplicate, unknown or malformed values and reversed ranges return `400 INVALID_INPUT`. Equal date bounds give an empty interval. Equal price bounds match an exact price. [OpenAPI contract](docs/openapi.yaml) · [Workflow and payload examples](reports/phase-3.md)
 
+## Booking and seat replenishment
+
+| Method and path                  | Access            | JSON body          | Success                         |
+| -------------------------------- | ----------------- | ------------------ | ------------------------------- |
+| `POST /api/events/:id/book`      | Customer or admin | `{ "tickets": 2 }` | `201` with `{ booking, event }` |
+| `POST /api/events/:id/add-seats` | Admin             | `{ "seats": 50 }`  | `200` with updated `{ event }`  |
+
+Send a bearer token and `Content-Type: application/json`. Each body accepts only its required whole number from 1 to 2,147,483,647 and has an 8 KiB limit. A booking belongs to the authenticated caller. Booking requires an active event that starts strictly after the clock sample taken under the row lock. An admin can replenish any active event, including a historical one. Replenishment increases `seatsAvailable` and `totalCapacity` by the same amount.
+
+A confirmed response contains the persisted booking fields in `booking` and display metadata from the locked event in `event`. `unitPriceMinor` is an integer in INR paise. `totalPriceMinor` is an exact decimal string in paise. Event price changes affect subsequent bookings and preserve the recorded amounts.
+
+```json
+{
+  "booking": {
+    "id": "6bfce30d-7ba1-4b39-9602-6579fd2d5807",
+    "eventId": "46ac7354-282c-441a-9a68-a96252b17bb8",
+    "tickets": 2,
+    "unitPriceMinor": 35000,
+    "totalPriceMinor": "70000",
+    "currency": "INR",
+    "bookedAt": "2030-08-01T12:00:00.000Z",
+    "status": "CONFIRMED"
+  },
+  "event": {
+    "name": "Blue Hour",
+    "venue": "River Hall",
+    "dateTime": "2030-08-23T14:00:00.000Z"
+  }
+}
+```
+
+| Error                                 | Meaning                                                            |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `400 INVALID_INPUT` or `INVALID_JSON` | Malformed UUID or invalid body                                     |
+| `401 AUTHENTICATION_REQUIRED`         | Missing or invalid credentials, removed account or changed role    |
+| `403 INSUFFICIENT_PERMISSIONS`        | A customer attempted to add seats                                  |
+| `404 EVENT_NOT_FOUND`                 | The event is missing or logically deleted                          |
+| `409 EVENT_ALREADY_STARTED`           | The event is at or past its start at the booking eligibility check |
+| `409 INSUFFICIENT_SEATS`              | The requested quantity exceeds current availability                |
+| `409 INVENTORY_LIMIT_EXCEEDED`        | The addition would exceed the capacity limit                       |
+| `413 BODY_TOO_LARGE`                  | JSON body exceeds 8 KiB                                            |
+| `500 INTERNAL_ERROR`                  | Generic failure with a request ID for the sanitized log            |
+
+Each accepted booking request creates a distinct reservation. Treat a lost response as an uncertain outcome and avoid automatic resubmission. Booking records the ticket cost. Payment collection and request idempotency are future work. [OpenAPI contract](docs/openapi.yaml) · [Transaction decision](docs/decisions/ADR-004-transactional-booking.md)
+
 ## Verification commands
 
 | Command                 | Scope                                               |
@@ -228,7 +273,7 @@ For example, `GET /api/events/search?venue=River&category=concert&minPrice=0&max
 | `npm run test:db`       | Isolated PostgreSQL API and operator tests          |
 | `npm run build`         | API JavaScript output and Vite production bundle    |
 
-After building, run the compiled administrator and customer workflow against the isolated test database.
+After building, run the compiled administrator and two-customer workflow against the isolated test database.
 
 ```console
 node --env-file-if-exists=.env apps/api/tests/events.smoke.ts
@@ -238,6 +283,6 @@ Coverage is generated under `reports/coverage/`. JUnit files land in `reports/te
 
 ## My AI Usage
 
-OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafted the architecture and TDD plan, and built the Phase 1 scaffold. In Phase 2 it implemented and tested the authentication contracts. In Phase 3 it wrote and ran the event RED tests, implemented the passing API and migrations, verified duplicate inserts with two blocked PostgreSQL sessions, and exercised the compiled administrator and customer workflow. Each assisted commit records the work Codex performed. [Original session workflow](prompts/README.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 3 verification](reports/phase-3.md)
+OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafted the architecture and TDD plan, and built the Phase 1 scaffold. In Phase 2 it implemented and tested the authentication contracts. In Phase 3 it wrote and ran the event RED tests, implemented the passing API and migrations, verified duplicate inserts with two blocked PostgreSQL sessions, and exercised the compiled administrator and customer workflow. In Phase 4 it recorded six observed RED and GREEN pairs, implemented row-locked booking and seat replenishment, and verified exact price snapshots, real PostgreSQL contention, fault-induced rollback and the compiled workflow. Each assisted commit records the work Codex performed. [Original session workflow](prompts/README.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 3 verification](reports/phase-3.md) · [Phase 4 verification](reports/phase-4.md)
 
 **Developer reflection to complete before submission.** Record any prior ChatGPT planning or other AI use that contributed, with the corresponding original sessions. Describe where each tool helped, what you reviewed or changed, and how its use affected your workflow. Use examples from your own work and be ready to discuss them in the interview.

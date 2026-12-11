@@ -1,6 +1,6 @@
 # PostgreSQL design
 
-Phase 2 authentication uses the `users` table and `user_role` enum from the initial Prisma migration. Phase 3 adds `events` and an active discovery index. The booking rows below describe the planned logical schema. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql) · [Events migration](../apps/api/prisma/migrations/20261211000100_create_events/migration.sql) · [Discovery index migration](../apps/api/prisma/migrations/20261211000200_index_upcoming_events/migration.sql)
+Phase 2 authentication uses the `users` table and `user_role` enum from the initial Prisma migration. Phase 3 adds `events` and an active discovery index. Phase 4 adds `bookings` and the `booking_status` enum. The migration preserves the existing tables and data. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql) · [Events migration](../apps/api/prisma/migrations/20261211000100_create_events/migration.sql) · [Discovery index migration](../apps/api/prisma/migrations/20261211000200_index_upcoming_events/migration.sql) · [Booking migration](../apps/api/prisma/migrations/20261211000300_create_bookings/migration.sql)
 
 ## Core entities
 
@@ -19,6 +19,7 @@ Phase 2 authentication uses the `users` table and `user_role` enum from the init
 | Bookings | `id`, `user_id`, `event_id`              | UUID primary key and required foreign keys. Restrict parent deletion to preserve history.                                 |
 | Bookings | `ticket_quantity`, `unit_price_minor`    | Positive integer quantity and non-negative integer price snapshot                                                         |
 | Bookings | `total_price_minor`                      | Non-negative bigint equal to `unit_price_minor::bigint * ticket_quantity`                                                 |
+| Bookings | `currency`                               | Required text constrained to `INR`                                                                                        |
 | Bookings | `status`, `booked_at`, `cancelled_at`    | Required `CONFIRMED` or `CANCELLED` and booking timestamp. The cancellation timestamp is set only for cancelled bookings. |
 
 ```mermaid
@@ -45,6 +46,9 @@ erDiagram
         int ticket_quantity
         int unit_price_minor
         bigint total_price_minor
+        text currency
+        datetime booked_at
+        datetime cancelled_at
         enum status
     }
 ```
@@ -55,7 +59,7 @@ The events migration uses PostgreSQL `NOT NULL` and named checks for canonical c
 
 The partial B-tree index `events_active_starts_at_id_idx` covers `(starts_at, id)` for rows with `deleted_at IS NULL`. It matches the common discovery predicate and order, and lets PostgreSQL skip deleted rows in the index. PostgreSQL chooses the plan based on table statistics. The index and database checks live in version-controlled SQL migrations. Substring filters run in PostgreSQL. Add specialized search indexes when query plans and workloads justify them.
 
-Update and logical deletion target the row by UUID and include `deleted_at IS NULL` in the write predicate. PostgreSQL acquires the row lock and rechecks the predicate after a concurrent change. A write to an absent or deleted event changes zero rows. A code conflict aborts the full statement. [Phase 3 verification](../reports/phase-3.md)
+Update targets the row by UUID and includes `deleted_at IS NULL` in the write predicate. PostgreSQL acquires a row lock and rechecks the predicate after a concurrent change. A write to an absent or deleted event changes zero rows. A code conflict aborts the full statement. Deletion acquires the same event lock through `SELECT … FOR UPDATE` before checking for confirmed bookings and setting the deletion timestamp. An eligible deletion preserves the event row and its code. [Phase 3 verification](../reports/phase-3.md) · [Deletion decision](decisions/ADR-006-event-deletion.md)
 
 ## Authentication persistence
 
@@ -63,23 +67,25 @@ Registration and provisioning normalize emails before inserting. PostgreSQL reso
 
 Integration tests verify the loopback URL, database and role before applying committed migrations to a generated schema. The fixture passes that schema URL to application and operator processes and drops the generated schema it created. [Test fixture](../apps/api/tests/test-postgres.ts)
 
-## Money and time
+## Booking persistence
 
-INR and integer paise are Evenity choices. Validate prices as non-negative PostgreSQL integer values. Reject capacities or quantities outside the PostgreSQL integer range. Use integer arithmetic for totals and send bigint totals as strings of decimal digits in JSON. Preserve the snapshot and total when an event price changes.
+`bookings` has restrictive user and event foreign keys on delete and update. Index `(user_id, booked_at DESC, id)` supports future stable user history. Index `(event_id, status)` supports event lookups and confirmed booking checks. The status index supports queries across events. PostgreSQL enforces positive quantities, nonnegative amounts, matching price multiplication, INR and a cancellation timestamp exactly when status is `CANCELLED`.
 
-Require seconds and an explicit ISO 8601 offset on time inputs. Store instants in `timestamptz(3)` and serialize UTC ISO 8601. Discovery compares against one clock sample and excludes events at the exact start. The browser will format times and label the timezone. The later booking and cancellation operations will sample the clock after acquiring the required locks and exclude events at the exact start.
+Unit prices and quantities fit PostgreSQL `INTEGER`. The largest possible product is `4611686014132420609` paise and fits PostgreSQL `BIGINT`. JavaScript multiplies `bigint` operands. The API serializes the total as decimal digits in a JSON string, including `"0"` for a free event. Queries preserve the stored snapshot if the event price changes. [Money decision](decisions/ADR-005-money.md)
+
+Require seconds and an explicit ISO 8601 offset on time inputs. Store instants in `timestamptz(3)` and serialize UTC ISO 8601. Discovery compares against one clock sample. Booking samples the injected clock after acquiring the event row lock and uses it for both the strict start-time rule and `booked_at`. The browser will format times and label the timezone. [Start-time decision](decisions/ADR-007-timezone-and-start-boundary.md)
 
 ## Inventory consistency
 
-Creation initializes capacity and availability to the same value. General event updates preserve both counters. Once bookings exist, every event, including a logically deleted event, must satisfy this invariant.
+Creation initializes capacity and availability to the same value. General event updates preserve both counters. Every event, including a logically deleted event, satisfies this invariant through the API.
 
 ```text
 Total capacity = Available seats + Sum of confirmed ticket quantities
 ```
 
-The booking phase will use `READ COMMITTED` with `SELECT … FOR UPDATE` on the event. Booking will check inventory under the lock, decrease availability and insert a confirmed booking. Cancellation will take the event lock before the booking lock, check ownership, time and status, and update status and seats in one transaction. Seat addition will increase both counters under the same event lock. Failure rolls back every change. Operations against distinct event rows can proceed independently.
+Booking, replenishment and deletion use `READ COMMITTED` with a parameterized `SELECT … FOR UPDATE` on the active event UUID. A connection uses the same schema for the lock query and Prisma writes. A waiting operation sees the preceding committed price, schedule, deletion state and inventory. Booking decreases availability and inserts the confirmation together. Replenishment checks headroom before increasing both counters. Failure rolls back the transaction. Mutations of distinct events can take their event locks independently. [Transaction decision](decisions/ADR-004-transactional-booking.md)
 
-The invariant spans rows and relies on transaction discipline and integration tests. Database checks constrain individual amounts and statuses. Reserve event codes after logical deletion and keep existing bookings linked to their event.
+Row checks enforce the counter and amount bounds. The cross-table invariant relies on the API's transaction design and tests. Direct maintenance writes must preserve it too. The fault-injection regression fails a booking insert after the seat decrement and verifies rollback. Phase 5 cancellation will take the event lock before the booking lock and restore availability in the same transaction that sets `CANCELLED` and its timestamp. [Phase 4 verification](../reports/phase-4.md)
 
 ## Future entities
 

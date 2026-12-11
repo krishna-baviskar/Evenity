@@ -74,6 +74,8 @@ The PDF accepts Express or NestJS with Node.js and TypeScript, Django or FastAPI
 | GET    | `/api/bookings/me`          | Authenticated, scoped to the caller |
 | POST   | `/api/bookings/:id/cancel`  | Authenticated, booking owner only   |
 
+Phase 4 uses `tickets` for booking and `seats` for replenishment, as shown on page 1. Both customer and administrator identities may book. Page 2 sets a time limit for booking and cancellation. Evenity applies a strict start boundary to booking and allows administrators to replenish any active event. Logical deletion is available when the event has zero confirmed bookings. The API contract records these choices and response details. [OpenAPI contract](openapi.yaml) · [Deletion decision](decisions/ADR-006-event-deletion.md)
+
 ### AI history
 
 Keep all assessment sessions in their original export or save format, including `.md`, `.json`, `.jsonl` or `.txt`, or list permitted public share links under `prompts/`. Credentials, personal information and local file paths may be redacted. If the tool cannot export or store history, put the complete conversation in a file under `prompts/` and name the tool. Summarised or otherwise edited histories may lead to rejection. See the [export and review steps](../prompts/README.md).

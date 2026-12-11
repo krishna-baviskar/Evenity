@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Evenity API
-  version: 0.3.0
+  version: 0.4.0
   description: Registration and login use JSON and return Cache-Control no-store. All event operations require bearer authentication.
 paths:
   /api/auth/register:
@@ -203,12 +203,7 @@ paths:
           $ref: '#/components/responses/InternalError'
   /api/events/{id}:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+      - $ref: '#/components/parameters/EventId'
     put:
       operationId: updateEvent
       summary: Update active event details as an administrator
@@ -248,7 +243,7 @@ paths:
     delete:
       operationId: deleteEvent
       summary: Logically delete an event as an administrator
-      description: Hides the event from discovery and preserves its row and current event code. A repeated deletion returns 404.
+      description: Hides the event from discovery and preserves its row, current code and booking history. Confirmed bookings block deletion.
       security:
         - bearerAuth: []
       responses:
@@ -262,9 +257,135 @@ paths:
           $ref: '#/components/responses/InsufficientPermissions'
         '404':
           $ref: '#/components/responses/EventNotFound'
+        '409':
+          description: EVENT_HAS_ACTIVE_BOOKINGS when any confirmed booking exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/events/{id}/book:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: bookEvent
+      summary: Reserve tickets as an authenticated customer or administrator
+      description: >
+        The event must be active and start strictly after the clock sample taken under the inventory lock.
+        The committed booking uses the caller's identity and the event price read under the lock.
+        Each accepted submission reserves tickets independently. The operation records the ticket cost in INR.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+            example:
+              tickets: 2
+      responses:
+        '201':
+          description: Confirmed booking and event metadata observed during the transaction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+              example:
+                booking:
+                  id: 6bfce30d-7ba1-4b39-9602-6579fd2d5807
+                  eventId: 46ac7354-282c-441a-9a68-a96252b17bb8
+                  tickets: 2
+                  unitPriceMinor: 35000
+                  totalPriceMinor: '70000'
+                  currency: INR
+                  bookedAt: '2030-08-01T12:00:00.000Z'
+                  status: CONFIRMED
+                event:
+                  name: Blue Hour
+                  venue: River Hall
+                  dateTime: '2030-08-23T14:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '409':
+          description: EVENT_ALREADY_STARTED at or after the start, or INSUFFICIENT_SEATS for an inventory shortage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                started:
+                  value:
+                    error:
+                      code: EVENT_ALREADY_STARTED
+                      message: The event has already started.
+                insufficient:
+                  value:
+                    error:
+                      code: INSUFFICIENT_SEATS
+                      message: The requested tickets exceed the available seats.
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/events/{id}/add-seats:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: addEventSeats
+      summary: Increase event capacity as an administrator
+      description: >
+        Adds the same quantity to total capacity and availability in one transaction.
+        Any active event qualifies, including one that has already started.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddSeatsInput'
+            example:
+              seats: 50
+      responses:
+        '200':
+          description: Event with the committed inventory counters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/InsufficientPermissions'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '409':
+          description: INVENTORY_LIMIT_EXCEEDED when the resulting capacity would exceed 2147483647
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
         '500':
           $ref: '#/components/responses/InternalError'
 components:
+  parameters:
+    EventId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     bearerAuth:
       type: http
@@ -477,6 +598,81 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventDetails'
+    PositiveSeatCount:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 2147483647
+    BookingInput:
+      type: object
+      additionalProperties: false
+      required: [tickets]
+      properties:
+        tickets:
+          $ref: '#/components/schemas/PositiveSeatCount'
+    AddSeatsInput:
+      type: object
+      additionalProperties: false
+      required: [seats]
+      properties:
+        seats:
+          $ref: '#/components/schemas/PositiveSeatCount'
+    BookingResponse:
+      type: object
+      additionalProperties: false
+      required: [booking, event]
+      properties:
+        booking:
+          type: object
+          additionalProperties: false
+          description: Persisted booking fields exposed to the authenticated caller.
+          required:
+            [
+              id,
+              eventId,
+              tickets,
+              unitPriceMinor,
+              totalPriceMinor,
+              currency,
+              bookedAt,
+              status,
+            ]
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: Booking reference.
+            eventId:
+              type: string
+              format: uuid
+            tickets:
+              $ref: '#/components/schemas/PositiveSeatCount'
+            unitPriceMinor:
+              $ref: '#/components/schemas/EventPrice'
+            totalPriceMinor:
+              type: string
+              pattern: '^(0|[1-9][0-9]{0,18})$'
+              description: Exact decimal integer in INR paise, with a maximum of 4611686014132420609.
+            currency:
+              type: string
+              const: INR
+            bookedAt:
+              $ref: '#/components/schemas/EventUtcTimestamp'
+            status:
+              type: string
+              const: CONFIRMED
+        event:
+          type: object
+          additionalProperties: false
+          description: Event metadata observed under the lock for this response. The event UUID on the booking is the persisted relationship.
+          required: [name, venue, dateTime]
+          properties:
+            name:
+              $ref: '#/components/schemas/EventText'
+            venue:
+              $ref: '#/components/schemas/EventText'
+            dateTime:
+              $ref: '#/components/schemas/EventUtcTimestamp'
     ApiError:
       type: object
       additionalProperties: false
