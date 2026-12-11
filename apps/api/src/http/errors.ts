@@ -11,6 +11,7 @@ import {
 } from '../auth/errors.ts';
 import {
   BookingAlreadyCancelled,
+  BookingCancellationNotAllowed,
   BookingNotFound,
   EventAlreadyStarted,
   InsufficientSeats,
@@ -102,6 +103,16 @@ export const handleApiError: ErrorRequestHandler = (
       409,
       'BOOKING_ALREADY_CANCELLED',
       'The booking has already been cancelled.',
+    );
+    return;
+  }
+
+  if (error instanceof BookingCancellationNotAllowed) {
+    sendApiError(
+      response,
+      409,
+      'BOOKING_CANCELLATION_NOT_ALLOWED',
+      'The event is no longer available for cancellation.',
     );
     return;
   }

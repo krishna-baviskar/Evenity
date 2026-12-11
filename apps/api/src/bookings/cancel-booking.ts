@@ -12,7 +12,12 @@ import {
   toBookingEventDetails,
   toBookingLifecycleDetails,
 } from './booking-view.ts';
-import { BookingAlreadyCancelled, BookingNotFound } from './errors.ts';
+import {
+  BookingAlreadyCancelled,
+  BookingCancellationNotAllowed,
+  BookingNotFound,
+  EventAlreadyStarted,
+} from './errors.ts';
 
 export async function cancelBooking(
   database: PrismaClient,
@@ -36,9 +41,10 @@ export async function cancelBooking(
       const locked = await lockOwnedBooking(transaction, ownedBooking);
       if (!locked) throw new BookingNotFound();
       if (locked.status === 'CANCELLED') throw new BookingAlreadyCancelled();
-      if (event.deletedAt) throw new BookingNotFound();
+      if (event.deletedAt) throw new BookingCancellationNotAllowed();
 
       const cancelledAt = clock();
+      if (event.dateTime <= cancelledAt) throw new EventAlreadyStarted();
       if (locked.ticketQuantity > event.totalCapacity - event.seatsAvailable) {
         throw new Error('Cancellation would exceed event capacity.');
       }
