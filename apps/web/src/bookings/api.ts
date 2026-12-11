@@ -1,4 +1,5 @@
 import type {
+  BookingCancellationResponse,
   BookingDetails,
   BookingHistoryResponse,
   BookingInput,
@@ -44,6 +45,14 @@ const history = z.object({
   bookings: z.array(historyRecord),
 }) satisfies z.ZodType<BookingHistoryResponse>;
 
+const cancellation = z.object({
+  booking: booking.extend({
+    status: z.literal('CANCELLED'),
+    cancelledAt: z.iso.datetime(),
+  }),
+  event: bookingEvent,
+}) satisfies z.ZodType<BookingCancellationResponse>;
+
 export async function bookEvent(
   token: string,
   eventId: string,
@@ -73,4 +82,18 @@ export function listBookings(
   signal: AbortSignal,
 ): Promise<BookingHistoryResponse> {
   return request('/bookings/me', 200, history, { token, signal });
+}
+
+export async function cancelBooking(
+  token: string,
+  id: string,
+): Promise<BookingCancellationResponse> {
+  const response = await request(
+    '/bookings/' + encodeURIComponent(id) + '/cancel',
+    200,
+    cancellation,
+    { method: 'POST', token },
+  );
+  if (response.booking.id !== id) throw new ApiError('INVALID_RESPONSE', 200);
+  return response;
 }

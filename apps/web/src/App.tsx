@@ -7,6 +7,7 @@ import RegisterPage from './auth/RegisterPage.tsx';
 import { RequireSession } from './auth/navigation.tsx';
 import { AuthProvider } from './auth/session.tsx';
 import BookPage from './bookings/BookPage.tsx';
+import WalletPage from './bookings/WalletPage.tsx';
 import EventsPage from './events/EventsPage.tsx';
 import { retryRead } from './lib/server-state.ts';
 import { Navigation } from './ui/Navigation.tsx';
@@ -35,6 +36,7 @@ function AppRoutes() {
             <Route path="/events" element={<EventsPage />} />
             <Route path="/book/:eventId" element={<BookPage />} />
             <Route path="/events/:eventId" element={<BookPage />} />
+            <Route path="/bookings" element={<WalletPage />} />
           </Route>
           <Route element={<RequireSession adminOnly />}>
             <Route path="/admin" element={<h1>Command centre</h1>} />

@@ -42,6 +42,21 @@ export function Button({
   return <button {...props} type={type} className={'button ' + className} />;
 }
 
+export function Select({
+  label,
+  id,
+  ...props
+}: ComponentPropsWithoutRef<'select'> & { label: string }) {
+  const generated = useId();
+  const selectId = id ?? generated;
+  return (
+    <div className="field">
+      <label htmlFor={selectId}>{label}</label>
+      <select {...props} id={selectId} />
+    </div>
+  );
+}
+
 export function focusField(form: HTMLFormElement, field: string | undefined) {
   if (!field) return;
   const input = form.elements.namedItem(field);

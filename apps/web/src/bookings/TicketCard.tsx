@@ -1,4 +1,8 @@
-import type { BookingDetails, BookingResponse } from '@evenity/contracts';
+import type {
+  BookingDetails,
+  BookingEventDetails,
+  BookingResponse,
+} from '@evenity/contracts';
 import { Ticket } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
@@ -8,7 +12,7 @@ import { Status } from '../ui/feedback.tsx';
 
 interface TicketProps {
   booking: BookingDetails;
-  event: BookingResponse['event'];
+  event: BookingResponse['event'] | BookingEventDetails;
   cancelledAt?: string | null;
   children?: ReactNode;
 }
@@ -29,6 +33,11 @@ export function TicketCard({
         </Status>
       </header>
       <div className="ticket-body">
+        {'eventCode' in event && (
+          <p className="ticket-meta">
+            {event.category} · {event.eventCode}
+          </p>
+        )}
         <h2 id={title}>{event.name}</h2>
         <p>
           {event.venue} <span aria-hidden="true">·</span>{' '}

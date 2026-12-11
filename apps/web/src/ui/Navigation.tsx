@@ -16,6 +16,7 @@ export function Navigation() {
           {session ? (
             <>
               <NavLink to="/events">Events</NavLink>
+              <NavLink to="/bookings">My Bookings</NavLink>
               {session.user.role === 'ADMIN' && (
                 <NavLink to="/admin">Command centre</NavLink>
               )}

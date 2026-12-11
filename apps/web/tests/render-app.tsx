@@ -9,6 +9,22 @@ import { afterEach, vi } from 'vitest';
 
 import { App } from '../src/App.tsx';
 
+// jsdom provides the dialog element but leaves its browser methods unimplemented.
+if (!HTMLDialogElement.prototype.showModal) {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      value(this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      },
+    },
+    close: {
+      value(this: HTMLDialogElement) {
+        this.removeAttribute('open');
+      },
+    },
+  });
+}
+
 export const customer = {
   id: '5314eb9a-5219-4538-b3bf-31cf0042bc0b',
   name: 'Asha Shah',
