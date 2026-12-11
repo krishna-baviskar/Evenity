@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
 import {
   EventCodeConflict,
+  EventHasActiveBookings,
   EventNotFound,
   InventoryLimitExceeded,
 } from './errors.ts';
@@ -113,11 +114,19 @@ export async function deleteEvent(
   id: string,
   deletedAt: Date,
 ): Promise<void> {
-  const { count } = await database.event.updateMany({
-    where: { id, deletedAt: null },
-    data: { deletedAt },
+  await withActiveEvent(database, id, async (transaction) => {
+    const confirmedBooking = await transaction.booking.findFirst({
+      where: { eventId: id, status: 'CONFIRMED' },
+      select: { id: true },
+    });
+    if (confirmedBooking) throw new EventHasActiveBookings();
+
+    await transaction.event.update({
+      where: { id },
+      data: { deletedAt },
+      select: { id: true },
+    });
   });
-  if (count === 0) throw new EventNotFound();
 }
 
 export async function addEventSeats(

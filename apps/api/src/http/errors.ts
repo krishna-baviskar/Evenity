@@ -12,6 +12,7 @@ import {
 import { EventAlreadyStarted, InsufficientSeats } from '../bookings/errors.ts';
 import {
   EventCodeConflict,
+  EventHasActiveBookings,
   EventNotFound,
   InventoryLimitExceeded,
 } from '../events/errors.ts';
@@ -111,6 +112,16 @@ export const handleApiError: ErrorRequestHandler = (
       409,
       'INVENTORY_LIMIT_EXCEEDED',
       'The seat addition exceeds the event capacity limit.',
+    );
+    return;
+  }
+
+  if (error instanceof EventHasActiveBookings) {
+    sendApiError(
+      response,
+      409,
+      'EVENT_HAS_ACTIVE_BOOKINGS',
+      'The event has confirmed bookings.',
     );
     return;
   }
