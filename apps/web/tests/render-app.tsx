@@ -55,9 +55,10 @@ export function renderApp(entry: InitialEntry = '/') {
   const router = createMemoryRouter([{ path: '*', element: <App /> }], {
     initialEntries: [entry],
   });
-  render(<RouterProvider router={router} />);
+  const { unmount } = render(<RouterProvider router={router} />);
   return {
     router,
+    unmount,
     user: userEvent.setup(),
     navigate: async (to: string) =>
       act(async () => {
