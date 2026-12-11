@@ -1,50 +1,39 @@
-import { useEffect, useRef } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 
+import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
-import { Notice } from './ui/feedback.tsx';
+import { RequireSession } from './auth/navigation.tsx';
+import { AuthProvider } from './auth/session.tsx';
+import { Navigation } from './ui/Navigation.tsx';
 
-function LoginPage() {
-  const { state } = useLocation();
-  return (
-    <section className="auth-panel">
-      <h1>Sign in</h1>
-      {state?.registered === true && (
-        <Notice>Account created. Sign in to continue.</Notice>
-      )}
-      <Link to="/register" state={state}>
-        Create an account
-      </Link>
-    </section>
-  );
-}
-
-export function App() {
+function AppRoutes() {
   const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
-  useEffect(() => main.current?.focus(), [pathname]);
+  useEffect(() => {
+    if (pathname !== previousPath.current) main.current?.focus();
+    previousPath.current = pathname;
+  }, [pathname]);
 
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="site-header">
-        <nav className="shell nav" aria-label="Main navigation">
-          <Link className="wordmark" to="/">
-            Evenity
-          </Link>
-          <div className="nav-links">
-            <Link to="/login">Sign in</Link>
-            <Link to="/register">Create account</Link>
-          </div>
-        </nav>
-      </header>
+      <Navigation />
       <main className="shell main" id="main" tabIndex={-1} ref={main}>
         <Routes>
           <Route path="/" element={<h1>Go Beyond. Go Live.</h1>} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route element={<RequireSession />}>
+            <Route path="/events" element={<h1>Upcoming events</h1>} />
+          </Route>
+          <Route element={<RequireSession adminOnly />}>
+            <Route path="/admin" element={<h1>Command centre</h1>} />
+          </Route>
           <Route
             path="*"
             element={
@@ -57,5 +46,24 @@ export function App() {
         </Routes>
       </main>
     </>
+  );
+}
+
+export function App() {
+  const [client] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: false },
+          mutations: { retry: false },
+        },
+      }),
+  );
+  return (
+    <QueryClientProvider client={client}>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

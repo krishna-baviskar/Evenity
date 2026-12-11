@@ -58,7 +58,7 @@ export function renderApp(entry: InitialEntry = '/') {
 
 export async function fillLogin(
   user: ReturnType<typeof userEvent.setup>,
-  email = customer.email as string,
+  email: string = customer.email,
 ) {
   await user.type(await screen.findByLabelText('Email'), email);
   await user.type(

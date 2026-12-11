@@ -1,4 +1,6 @@
 import type {
+  LoginInput,
+  LoginResponse,
   RegistrationInput,
   RegistrationResponse,
 } from '@evenity/contracts';
@@ -16,6 +18,22 @@ export const publicUserSchema = z.object({
 const registrationResponse = z.object({
   user: publicUserSchema.extend({ role: z.literal('CUSTOMER') }),
 });
+
+const loginResponse = z.object({
+  token: z.string().min(1),
+  user: publicUserSchema,
+});
+
+export function login(
+  input: LoginInput,
+  signal: AbortSignal,
+): Promise<LoginResponse> {
+  return request('/auth/login', 200, loginResponse, {
+    method: 'POST',
+    body: input,
+    signal,
+  });
+}
 
 export function register(
   input: RegistrationInput,
