@@ -1,7 +1,7 @@
 import type { BookingHistoryResponse } from '@evenity/contracts';
 import { json, Router } from 'express';
 
-import { AuthenticationRequired } from '../auth/errors.ts';
+import { requireIdentity } from '../auth/access.ts';
 import type { Clock } from '../auth/tokens.ts';
 import { parseEventId } from '../events/event-input.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
@@ -25,7 +25,7 @@ export function createBookingRouter(database: PrismaClient, clock: Clock) {
     '/:id/book',
     json({ limit: '8kb' }),
     async (request, response) => {
-      if (!request.auth) throw new AuthenticationRequired();
+      const { id: userId } = requireIdentity(request);
       const id = parseEventId(request.params.id);
       const input = bookingInput.safeParse(request.body);
       if (!input.success)
@@ -34,7 +34,7 @@ export function createBookingRouter(database: PrismaClient, clock: Clock) {
       const booking = await bookEvent(
         database,
         id,
-        request.auth.id,
+        userId,
         input.data.tickets,
         clock,
       );
@@ -50,8 +50,8 @@ export function createPersonalBookingRouter(
 ) {
   const router = Router();
   router.get('/me', async (request, response) => {
-    if (!request.auth) throw new AuthenticationRequired();
-    const bookings = await findPersonalBookings(database, request.auth.id);
+    const { id: userId } = requireIdentity(request);
+    const bookings = await findPersonalBookings(database, userId);
     const body: BookingHistoryResponse = {
       bookings: bookings.map(({ event, ...booking }) => ({
         ...toBookingLifecycleDetails(booking),
@@ -64,7 +64,7 @@ export function createPersonalBookingRouter(
     '/:id/cancel',
     json({ limit: '8kb' }),
     async (request, response) => {
-      if (!request.auth) throw new AuthenticationRequired();
+      const { id: userId } = requireIdentity(request);
       const id = parseBookingId(request.params.id);
       const unparsedBody =
         request.body === undefined &&
@@ -73,7 +73,7 @@ export function createPersonalBookingRouter(
       if (unparsedBody || !cancellationInput.safeParse(request.body).success) {
         throw new InvalidRequest('Send no body or an empty JSON object.');
       }
-      response.json(await cancelBooking(database, id, request.auth.id, clock));
+      response.json(await cancelBooking(database, id, userId, clock));
     },
   );
   return router;

@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { z } from 'zod';
 
 import { AuthenticationRequired, InsufficientPermissions } from './errors.ts';
@@ -47,8 +47,13 @@ export function requireRoles(
   ...roles: AuthenticatedIdentity['role'][]
 ): RequestHandler {
   return (request, _response, next) => {
-    if (!request.auth) throw new AuthenticationRequired();
-    if (!roles.includes(request.auth.role)) throw new InsufficientPermissions();
+    const { role } = requireIdentity(request);
+    if (!roles.includes(role)) throw new InsufficientPermissions();
     next();
   };
+}
+
+export function requireIdentity(request: Request): AuthenticatedIdentity {
+  if (!request.auth) throw new AuthenticationRequired();
+  return request.auth;
 }
