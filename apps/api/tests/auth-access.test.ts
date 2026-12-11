@@ -5,6 +5,8 @@ import { expect, test, vi } from 'vitest';
 
 import * as access from '../src/auth/access.ts';
 import { createJwtService } from '../src/auth/tokens.ts';
+import { createBookingRouter } from '../src/bookings/router.ts';
+import type { PrismaClient } from '../src/generated/prisma/client.ts';
 import { handleApiError } from '../src/http/errors.ts';
 import { testClock, testJwt } from './test-auth.ts';
 
@@ -29,6 +31,25 @@ test('a protected operation requires a bearer token and accepts a valid one', as
     .get('/protected')
     .set('Authorization', 'Bearer ' + token)
     .expect(204);
+});
+
+test('the booking router requires a server-verified identity before starting a transaction', async () => {
+  const transaction = vi.fn();
+  const database = { $transaction: transaction } as unknown as PrismaClient;
+  const app = express();
+  app.use('/api/events', createBookingRouter(database, testClock));
+  app.use(handleApiError);
+  const token = await createJwtService(testJwt, testClock).issue(customer);
+
+  const response = await request(app)
+    .post('/api/events/7599404f-11f5-478a-96aa-1abd956841cd/book')
+    .auth(token, { type: 'bearer' })
+    .send({ tickets: 1 })
+    .expect(401)
+    .expect('WWW-Authenticate', 'Bearer');
+
+  expect(response.body.error.code).toBe('AUTHENTICATION_REQUIRED');
+  expect(transaction).not.toHaveBeenCalled();
 });
 
 function protectedApi(
