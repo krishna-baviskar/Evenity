@@ -1,23 +1,18 @@
-import { Canvas } from '@react-three/fiber';
-import { useState, type ReactNode } from 'react';
+import { Suspense, lazy, useState } from 'react';
 
 import { formatInr } from '../lib/money.ts';
-import { AisleLights } from './components/AisleLights.tsx';
-import { BalconyStructure } from './components/BalconyStructure.tsx';
-import { LightingRig } from './components/LightingRig.tsx';
-import { RiserDeck } from './components/RiserDeck.tsx';
-import { SeatingBlockInstanced } from './components/SeatingBlockInstanced.tsx';
-import { StageEffects } from './components/StageEffects.tsx';
-import { StageStructure } from './components/StageStructure.tsx';
+import type { CameraMode } from './camera-math.ts';
 import { VenueInfoOverlay } from './components/VenueInfoOverlay.tsx';
-import { VenueShell } from './components/VenueShell.tsx';
 import { useExperienceMode } from './experience-mode.tsx';
 import type {
+  CameraPose,
   GeneratedSeat,
   GeneratedVenueLayout,
   GeneratedZone,
   HeatmapMode,
 } from './venue-engine.ts';
+
+const VenueWebglCanvas = lazy(() => import('./VenueWebglCanvas.tsx'));
 
 export interface VenueStageSurfaceProps {
   layout: GeneratedVenueLayout;
@@ -39,8 +34,12 @@ export interface VenueStageSurfaceProps {
   onSelectZone?: ((zone: GeneratedZone) => void) | undefined;
   onInspectSeat?: ((seat: GeneratedSeat | undefined) => void) | undefined;
   onInspectZone?: ((zone: GeneratedZone | undefined) => void) | undefined;
-  cameraRig?: ReactNode;
-  secondaryPreview?: ReactNode;
+  cameraPose?: CameraPose | undefined;
+  cameraMode?: CameraMode | undefined;
+  resetNonce?: number | undefined;
+  previewPose?: CameraPose | undefined;
+  previewVisible?: boolean | undefined;
+  previewCanvas?: HTMLCanvasElement | null | undefined;
 }
 
 export function VenueStageSurface({
@@ -63,8 +62,12 @@ export function VenueStageSurface({
   onSelectZone,
   onInspectSeat,
   onInspectZone,
-  cameraRig,
-  secondaryPreview,
+  cameraPose,
+  cameraMode,
+  resetNonce,
+  previewPose,
+  previewVisible,
+  previewCanvas,
 }: VenueStageSurfaceProps) {
   const {
     mode,
@@ -88,7 +91,6 @@ export function VenueStageSurface({
   };
 
   const render3D = mode !== 'classic' && webglAvailable;
-  const overview = layout.config.cameras.overview;
 
   return (
     <div
@@ -97,76 +99,43 @@ export function VenueStageSurface({
       data-venue-type={layout.config.venueType}
     >
       {render3D ? (
-        <div className="venue-canvas-frame">
-          <Canvas
-            shadows={mode === 'cinematic'}
-            dpr={mode === 'cinematic' ? [1, 1.75] : [1, 1.2]}
-            camera={{
-              position: overview.position,
-              fov: overview.fov ?? 48,
-              near: 0.15,
-              far: 450,
-            }}
-            onCreated={({ gl }) => {
-              const handleLost = (event: Event) => {
-                event.preventDefault();
-                notifyContextLost();
-              };
-              gl.domElement.addEventListener('webglcontextlost', handleLost, {
-                once: true,
-              });
-            }}
-          >
-            <color attach="background" args={['#07070D']} />
-            <fog attach="fog" args={['#07070D', 26, 130]} />
-            <LightingRig
-              config={layout.config}
-              mode={mode}
-              intenseLighting={intenseLighting}
-              dimmedForShow={dimmedForShow}
-            />
-            <VenueShell
-              config={layout.config}
-              mode={mode}
-              dimmedForShow={dimmedForShow}
-            />
-            <StageStructure
-              focal={layout.config.focalGeometry}
-              venueType={layout.config.venueType}
-              eventTitle={eventTitle}
-              animate={!reducedMotion}
-            />
-            <RiserDeck risers={layout.risers} />
-            <AisleLights aisles={layout.config.aisles} />
-            <BalconyStructure balconies={layout.config.balconies} />
-            <SeatingBlockInstanced
-              seats={layout.seats}
-              zones={layout.zones}
-              unavailableSeatIds={unavailableSeatIds}
-              selectedSeatIds={selectedSeatIds}
-              confirmedSeatIds={confirmedSeatIds}
-              hoveredSeatId={hoveredSeat?.id}
-              selectedZoneId={selectedZoneId}
-              hoveredZoneId={hoveredZone?.id}
-              heatmapMode={heatmapMode}
-              qualityScores={qualityScores}
-              firstPersonMode={firstPersonMode}
-              showCrowdAmbience={showCrowdAmbience}
-              onHoverSeat={handleInspectSeat}
-              onSelectSeat={onToggleSeat}
-              onHoverZone={handleInspectZone}
-              onSelectZone={onSelectZone}
-            />
-            <StageEffects
-              venueType={layout.config.venueType}
-              mode={mode}
-              intenseLighting={intenseLighting}
-              reducedMotion={reducedMotion}
-            />
-            {cameraRig}
-            {secondaryPreview}
-          </Canvas>
-        </div>
+        <Suspense
+          fallback={
+            <div className="venue-classic-poster" role="status">
+              Initializing 3D architectural environment…
+            </div>
+          }
+        >
+          <VenueWebglCanvas
+            layout={layout}
+            eventTitle={eventTitle}
+            mode={mode}
+            reducedMotion={reducedMotion}
+            intenseLighting={intenseLighting}
+            notifyContextLost={notifyContextLost}
+            unavailableSeatIds={unavailableSeatIds}
+            selectedSeatIds={selectedSeatIds}
+            confirmedSeatIds={confirmedSeatIds}
+            hoveredSeatId={hoveredSeat?.id}
+            selectedZoneId={selectedZoneId}
+            hoveredZoneId={hoveredZone?.id}
+            heatmapMode={heatmapMode}
+            qualityScores={qualityScores}
+            firstPersonMode={firstPersonMode}
+            dimmedForShow={dimmedForShow}
+            showCrowdAmbience={showCrowdAmbience}
+            onHoverSeat={handleInspectSeat}
+            onSelectSeat={onToggleSeat}
+            onHoverZone={handleInspectZone}
+            onSelectZone={onSelectZone}
+            cameraPose={cameraPose}
+            cameraMode={cameraMode}
+            resetNonce={resetNonce}
+            previewPose={previewPose}
+            previewVisible={previewVisible}
+            previewCanvas={previewCanvas}
+          />
+        </Suspense>
       ) : (
         <div
           className="venue-classic-poster"
@@ -203,7 +172,6 @@ export function VenueStageSurface({
         }
       />
 
-      {/* Keyboard-accessible and Classic-mode seat & zone controls */}
       {(showAccessibleSeatMap || !render3D) && (
         <div
           className={

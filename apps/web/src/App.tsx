@@ -8,6 +8,7 @@ import { RequireSession } from './auth/navigation.tsx';
 import { AuthProvider } from './auth/session.tsx';
 import LandingPage from './LandingPage.tsx';
 import { retryRead } from './lib/server-state.ts';
+import { ExperienceModeProvider } from './spatial/experience-mode.tsx';
 import { Footer } from './ui/Footer.tsx';
 import { Navigation } from './ui/Navigation.tsx';
 import { RouteBoundary } from './ui/RouteBoundary.tsx';
@@ -74,7 +75,11 @@ function AppRoutes() {
   );
 }
 
-export function App() {
+export function App({
+  webglSupportedOverride,
+}: {
+  webglSupportedOverride?: boolean;
+} = {}) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -87,7 +92,13 @@ export function App() {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <AppRoutes />
+        <ExperienceModeProvider
+          {...(webglSupportedOverride !== undefined
+            ? { webglSupported: webglSupportedOverride }
+            : {})}
+        >
+          <AppRoutes />
+        </ExperienceModeProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

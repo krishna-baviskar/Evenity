@@ -928,6 +928,549 @@
   .table-actions .button {
     margin: 0.13rem;
   }
+
+  /* Phase 7 · Universal Interactive 3D Venue Experience */
+  .mode-switch {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.22rem;
+    border: 1px solid #3c3452;
+    border-radius: 0.72rem;
+    background: #100f1a;
+  }
+  .mode-switch-compact {
+    padding: 0.16rem;
+  }
+  .mode-switch-option {
+    min-height: 2rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 0.52rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #d3cbe2;
+    font-size: 0.8rem;
+    font-weight: 640;
+    cursor: pointer;
+  }
+  .mode-switch-option:hover:not(:disabled) {
+    color: var(--color-platinum);
+    background: #221c35;
+  }
+  .mode-switch-option-active {
+    background: #2f1d52;
+    border-color: #9f7aea;
+    color: var(--color-platinum);
+  }
+  .mode-switch-option:disabled {
+    color: #8c829d;
+    cursor: not-allowed;
+  }
+
+  .immersive-hero {
+    border: 1px solid #362c4d;
+    border-radius: 1.5rem;
+    padding: clamp(1.1rem, 3.2vw, 2.4rem);
+    background:
+      radial-gradient(ellipse at 75% 20%, #3b1e6d52, transparent 62%),
+      linear-gradient(150deg, #0d0c16, #141222 65%, #0a0912);
+    box-shadow: var(--elevation);
+  }
+  .immersive-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: clamp(1.2rem, 2.8vw, 2.2rem);
+    align-items: center;
+  }
+  .immersive-preview-stage {
+    min-width: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .immersive-venue-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .immersive-preview-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: #11101b;
+    font-size: 0.84rem;
+    color: #d6cee6;
+  }
+  .experience-grid-six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .experience-subtitle {
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+  [data-category='cinema'] {
+    --category: #22d3ee;
+    --category-bg: #123548;
+  }
+  [data-category='festival'] {
+    --category: #f8d995;
+    --category-bg: #462a1a;
+  }
+
+  .checkout-spatial {
+    width: 100%;
+    max-width: 100%;
+  }
+  .checkout-top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .mobile-sheet-toggle {
+    display: none;
+  }
+  .checkout-spatial-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 25rem);
+    gap: 1.25rem;
+    align-items: start;
+    min-width: 0;
+  }
+  .checkout-floating-panel {
+    position: sticky;
+    top: 1rem;
+    background: linear-gradient(160deg, #171527, #100f1b 65%);
+    border-color: #3f3657;
+    box-shadow: var(--elevation);
+  }
+  .selected-positions-pill {
+    border: 1px solid #9d3b72;
+    border-radius: var(--control-radius);
+    background: #2c1428;
+    color: #ffd9ec;
+    padding: 0.55rem 0.78rem;
+    font-size: 0.86rem;
+  }
+  .selected-positions-pill strong {
+    color: #ffffff;
+  }
+
+  .spatial-explorer-shell {
+    min-width: 0;
+    display: grid;
+    gap: 0.9rem;
+    padding: clamp(0.85rem, 2vw, 1.25rem);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #0d0c16;
+  }
+  .spatial-explorer-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .spatial-explorer-heading {
+    font-size: 1.28rem;
+  }
+  .spatial-mode-note {
+    font-size: 0.86rem;
+    color: #cfc6df;
+    max-width: 62ch;
+    margin-top: 0.2rem;
+  }
+  .spatial-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .venue-stage-container {
+    position: relative;
+    min-width: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .venue-canvas-frame {
+    position: relative;
+    width: 100%;
+    height: clamp(20rem, 48vh, 33rem);
+    border-radius: 0.9rem;
+    overflow: hidden;
+    border: 1px solid #352e4a;
+    background: #07070d;
+  }
+  .venue-classic-poster {
+    padding: 0.85rem;
+    border-radius: 0.75rem;
+    border: 1px solid #352e4a;
+    background: radial-gradient(ellipse at 50% 0%, #2a1b48, #100f1a 75%);
+    text-align: center;
+  }
+  .venue-classic-screen-indicator {
+    display: inline-block;
+    padding: 0.35rem 1.2rem;
+    border-radius: 999px;
+    border: 1px solid #7f66ad;
+    background: #1c1530;
+    color: #efe7ff;
+    font-size: 0.76rem;
+    font-weight: 720;
+    letter-spacing: 0.12em;
+  }
+
+  .venue-hud-overlay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+  .venue-hud-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .venue-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.26rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid #483d63;
+    background: #171427;
+    color: #ede6fb;
+    font-size: 0.75rem;
+    font-weight: 660;
+    letter-spacing: 0.04em;
+  }
+  .venue-badge-preview {
+    border-color: #7c6330;
+    background: #281f11;
+    color: #fde6b4;
+  }
+  .venue-seat-tooltip {
+    border: 1px solid #574878;
+    border-radius: 0.75rem;
+    background: #161325;
+    padding: 0.65rem 0.85rem;
+    display: grid;
+    gap: 0.25rem;
+    min-width: min(100%, 15rem);
+  }
+  .venue-seat-tooltip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .venue-seat-tooltip-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    font-size: 0.82rem;
+    color: #e4dcf5;
+  }
+  .venue-class-pill {
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid #594b78;
+    background: #231c36;
+    color: #efe7ff;
+    font-size: 0.73rem;
+    font-weight: 650;
+  }
+
+  .venue-seat-map {
+    min-width: 0;
+    max-height: 18rem;
+    overflow-y: auto;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: #11101b;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .venue-blocks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.75rem;
+  }
+  .venue-block-section {
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+  }
+  .venue-block-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #dfd6f2;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .venue-seat-buttons,
+  .venue-zone-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+  }
+  .seat-chip {
+    min-width: 2.35rem;
+    min-height: 1.95rem;
+    padding: 0.2rem 0.42rem;
+    border-radius: 0.44rem;
+    border: 1px solid #5d5178;
+    background: #1b182b;
+    color: var(--color-platinum);
+    font-size: 0.75rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .seat-chip-prime {
+    border-color: #267f94;
+    background: #102733;
+    color: #d8f8ff;
+  }
+  .seat-chip-recliner,
+  .seat-chip-vip {
+    border-color: #9c6b19;
+    background: #291e0e;
+    color: #fde8be;
+  }
+  .seat-chip-selected {
+    border-color: #f472b6;
+    background: #3d1230;
+    color: #ffd9ec;
+  }
+  .seat-chip-unavailable,
+  .seat-chip:disabled {
+    border-color: #322d42;
+    background: #14131d;
+    color: #9288a3;
+    cursor: not-allowed;
+  }
+
+  .spatial-bottom-dock {
+    min-width: 0;
+    display: grid;
+    gap: 0.85rem;
+  }
+  .live-preview-dock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.8rem;
+  }
+  .live-preview-frame {
+    border: 1px solid #483d63;
+    border-radius: 0.7rem;
+    overflow: hidden;
+    background: #090910;
+    width: min(100%, 16.5rem);
+  }
+  .live-preview-header {
+    padding: 0.34rem 0.6rem;
+    background: #161424;
+    border-bottom: 1px solid #322a47;
+    font-size: 0.74rem;
+    color: #dfd7f0;
+  }
+  .live-preview-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    background: #07070d;
+  }
+
+  .camera-hud-controls {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  .camera-hud-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+  }
+  .camera-btn {
+    min-height: 2.15rem;
+    padding: 0.34rem 0.68rem;
+    border-radius: 0.52rem;
+    border: 1px solid #584c73;
+    background: #171427;
+    color: var(--color-platinum);
+    font-size: 0.8rem;
+    font-weight: 630;
+    cursor: pointer;
+  }
+  .camera-btn:hover:not(:disabled) {
+    background: #292042;
+    border-color: #8f75bd;
+  }
+  .camera-btn-active {
+    background: #35205c;
+    border-color: #b794f4;
+    color: #ffffff;
+  }
+  .camera-btn:disabled {
+    color: #8e84a0;
+    border-color: #363046;
+    background: #13111c;
+    cursor: not-allowed;
+  }
+
+  .spatial-analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0.85rem;
+    min-width: 0;
+  }
+  .heatmap-control,
+  .smart-finder-card,
+  .view-quality-readout {
+    border: 1px solid var(--border);
+    border-radius: 0.8rem;
+    background: #13111f;
+    padding: 0.85rem;
+    display: grid;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+  .heatmap-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+  }
+  .heatmap-tab {
+    min-height: 2rem;
+    padding: 0.28rem 0.62rem;
+    border-radius: 0.48rem;
+    border: 1px solid #4e4368;
+    background: #191628;
+    color: #e4dcf5;
+    font-size: 0.79rem;
+    font-weight: 630;
+    cursor: pointer;
+  }
+  .heatmap-tab-active {
+    background: #331f59;
+    border-color: #b794f4;
+    color: #ffffff;
+  }
+  .heatmap-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+    font-size: 0.8rem;
+    color: #ded6ef;
+    list-style: none;
+  }
+  .legend-classic {
+    color: #c6a6ff;
+  }
+  .legend-prime {
+    color: #22d3ee;
+  }
+  .legend-vip,
+  .legend-moderate {
+    color: #fbbf24;
+  }
+  .legend-excellent {
+    color: #4ade80;
+  }
+  .legend-good {
+    color: #a3e635;
+  }
+  .legend-poor {
+    color: #f87171;
+  }
+  .legend-selected {
+    color: #f472b6;
+  }
+  .legend-available {
+    color: #c084fc;
+  }
+  .legend-unavailable {
+    color: #9ca3af;
+  }
+
+  .smart-finder-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
+  .smart-finder-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.83rem;
+    color: #dbd3ec;
+  }
+  .smart-finder-explanation {
+    font-size: 0.84rem;
+    color: #ece6fa;
+    border-left: 3px solid var(--color-lavender);
+    padding-left: 0.6rem;
+  }
+
+  .view-quality-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .view-quality-score-box {
+    display: grid;
+    justify-items: end;
+    padding: 0.35rem 0.65rem;
+    border-radius: 0.6rem;
+    border: 1px solid #3c7250;
+    background: #14281e;
+  }
+  .view-score-number {
+    color: #93f0b0;
+    font-family: var(--font-display);
+    font-weight: 780;
+    font-size: 1.15rem;
+  }
+  .view-score-band {
+    color: #d3f9df;
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+  .view-quality-factors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+    font-size: 0.8rem;
+    color: #d8d0e9;
+  }
+  .view-quality-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+  .view-quality-footer small {
+    color: var(--quiet);
+    font-size: 0.76rem;
+  }
 }
 
 @keyframes skeleton {
@@ -978,9 +1521,23 @@
     inset: 73% -15% -26% 3%;
   }
   .experience-grid,
+  .experience-grid-six,
   .filter-grid,
   .journey-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .immersive-hero-grid,
+  .checkout-spatial-grid {
+    grid-template-columns: 1fr;
+  }
+  .mobile-sheet-toggle {
+    display: inline-flex;
+  }
+  .checkout-panel-collapsed {
+    display: none;
+  }
+  .checkout-floating-panel {
+    position: static;
   }
 }
 

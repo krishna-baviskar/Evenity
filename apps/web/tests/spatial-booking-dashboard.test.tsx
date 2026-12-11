@@ -50,14 +50,16 @@ test('renders the 3D immersive landing headline and preview portals when WebGL i
   render(<RouterProvider router={router} />);
 
   expect(
-    screen.getByRole('heading', {
+    await screen.findByRole('heading', {
       level: 1,
       name: /Some moments can't be watched.*They have to be lived/i,
     }),
   ).toBeTruthy();
-  expect(screen.getByTestId('r3f-webgl-canvas')).toBeTruthy();
+  expect(
+    await screen.findByTestId('r3f-webgl-canvas', undefined, { timeout: 4000 }),
+  ).toBeTruthy();
   expect(screen.getByRole('link', { name: /Explore Events/i })).toBeTruthy();
-  expect(screen.getByRole('link', { name: /Sign In/i })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Sign In' })).toBeTruthy();
   expect(screen.getByText(/Preview layout/i)).toBeTruthy();
 
   await user.click(screen.getByRole('radio', { name: /Classic/i }));

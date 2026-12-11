@@ -2,6 +2,7 @@ import { Ticket } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/session.tsx';
+import { ExperienceModeSwitch } from '../spatial/experience-mode.tsx';
 import { Button } from './forms.tsx';
 
 export function Navigation() {
@@ -17,6 +18,7 @@ export function Navigation() {
           Evenity
         </Link>
         <div className="nav-links">
+          <ExperienceModeSwitch compact />
           {session ? (
             <>
               <NavLink to="/events">Events</NavLink>
