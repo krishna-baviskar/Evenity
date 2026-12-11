@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Evenity API
-  version: 0.4.0
-  description: Registration and login use JSON and return Cache-Control no-store. All event operations require bearer authentication.
+  version: 0.5.0
+  description: Registration and login use JSON and return Cache-Control no-store. All event and booking operations require bearer authentication.
 paths:
   /api/auth/register:
     post:
@@ -377,9 +377,136 @@ paths:
           $ref: '#/components/responses/BodyTooLarge'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/bookings/me:
+    get:
+      operationId: listPersonalBookings
+      summary: List the authenticated account's bookings
+      description: >
+        The verified identity determines ownership for both customers and administrators.
+        Returns confirmed and cancelled bookings for upcoming, past and logically deleted
+        events. Booking fields retain the persisted price and quantity. The event object
+        describes the current associated record. Sorts by booking time descending and
+        booking UUID ascending. The response contains every owned booking.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Caller-owned bookings, or an empty array
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingHistoryResponse'
+              example:
+                bookings:
+                  - id: 6bfce30d-7ba1-4b39-9602-6579fd2d5807
+                    eventId: 46ac7354-282c-441a-9a68-a96252b17bb8
+                    tickets: 2
+                    unitPriceMinor: 35000
+                    totalPriceMinor: '70000'
+                    currency: INR
+                    bookedAt: '2030-08-01T12:00:00.000Z'
+                    status: CONFIRMED
+                    cancelledAt: null
+                    event:
+                      eventCode: BLUE-01
+                      name: Blue Hour
+                      venue: River Hall
+                      category: concert
+                      dateTime: '2030-08-23T14:00:00.000Z'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/bookings/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/BookingId'
+    post:
+      operationId: cancelBooking
+      summary: Cancel a booking owned by the authenticated account
+      description: >
+        Only the booking owner can cancel. The booking must be confirmed and the active
+        event must start strictly after the clock sample taken once both rows are locked.
+        The committed transaction sets the cancellation timestamp and restores the
+        original ticket quantity to availability. Capacity and prices are preserved.
+        A repeated request returns a conflict. This operation changes inventory and ticket
+        status and has no payment integration.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        description: Omit the body or send an empty JSON object. The JSON limit is 8 KiB.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+            example: {}
+      responses:
+        '200':
+          description: Committed cancellation and event metadata observed during the transaction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingCancellationResponse'
+              example:
+                booking:
+                  id: 6bfce30d-7ba1-4b39-9602-6579fd2d5807
+                  eventId: 46ac7354-282c-441a-9a68-a96252b17bb8
+                  tickets: 2
+                  unitPriceMinor: 35000
+                  totalPriceMinor: '70000'
+                  currency: INR
+                  bookedAt: '2030-08-01T12:00:00.000Z'
+                  status: CANCELLED
+                  cancelledAt: '2030-08-02T12:00:00.000Z'
+                event:
+                  eventCode: BLUE-01
+                  name: Blue Hour
+                  venue: River Hall
+                  category: concert
+                  dateTime: '2030-08-23T14:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '404':
+          $ref: '#/components/responses/BookingNotFound'
+        '409':
+          description: The booking was already cancelled or its event is ineligible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                alreadyCancelled:
+                  value:
+                    error:
+                      code: BOOKING_ALREADY_CANCELLED
+                      message: The booking has already been cancelled.
+                started:
+                  value:
+                    error:
+                      code: EVENT_ALREADY_STARTED
+                      message: The event has already started.
+                eventUnavailable:
+                  value:
+                    error:
+                      code: BOOKING_CANCELLATION_NOT_ALLOWED
+                      message: The event is no longer available for cancellation.
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   parameters:
     EventId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BookingId:
       name: id
       in: path
       required: true
@@ -391,7 +518,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Access token for protected event operations.
+      description: Access token for protected event and booking operations.
   schemas:
     RegistrationInput:
       type: object
@@ -529,8 +656,7 @@ components:
           type: string
           format: uuid
         eventCode:
-          type: string
-          pattern: '^[A-Z0-9][A-Z0-9._-]{0,63}$'
+          $ref: '#/components/schemas/EventCode'
           description: The current canonical code. A deleted row reserves its code.
         name:
           $ref: '#/components/schemas/EventText'
@@ -550,6 +676,9 @@ components:
           $ref: '#/components/schemas/EventUtcTimestamp'
         updatedAt:
           $ref: '#/components/schemas/EventUtcTimestamp'
+    EventCode:
+      type: string
+      pattern: '^[A-Z0-9][A-Z0-9._-]{0,63}$'
     EventCodeInput:
       type: string
       pattern: '^\s*[A-Za-z0-9][A-Za-z0-9._-]{0,63}\s*$'
@@ -617,47 +746,91 @@ components:
       properties:
         seats:
           $ref: '#/components/schemas/PositiveSeatCount'
+    BookingFields:
+      type: object
+      description: Persisted booking fields exposed to the authenticated caller.
+      required:
+        [
+          id,
+          eventId,
+          tickets,
+          unitPriceMinor,
+          totalPriceMinor,
+          currency,
+          bookedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Booking reference.
+        eventId:
+          type: string
+          format: uuid
+        tickets:
+          $ref: '#/components/schemas/PositiveSeatCount'
+        unitPriceMinor:
+          $ref: '#/components/schemas/EventPrice'
+        totalPriceMinor:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,18})$'
+          description: Exact decimal integer in INR paise, with a maximum of 4611686014132420609.
+        currency:
+          type: string
+          const: INR
+        bookedAt:
+          $ref: '#/components/schemas/EventUtcTimestamp'
+    BookingLifecycleFields:
+      type: object
+      required: [status, cancelledAt]
+      properties:
+        status:
+          type: string
+          enum: [CONFIRMED, CANCELLED]
+        cancelledAt:
+          description: UTC cancellation timestamp, null while confirmed.
+          anyOf:
+            - $ref: '#/components/schemas/EventUtcTimestamp'
+            - type: 'null'
+      if:
+        properties:
+          status:
+            const: CANCELLED
+      then:
+        properties:
+          cancelledAt:
+            $ref: '#/components/schemas/EventUtcTimestamp'
+      else:
+        properties:
+          cancelledAt:
+            type: 'null'
+    BookingEventDetails:
+      type: object
+      additionalProperties: false
+      description: Current associated event metadata. The booking's eventId identifies the associated row.
+      required: [eventCode, name, venue, category, dateTime]
+      properties:
+        eventCode:
+          $ref: '#/components/schemas/EventCode'
+        name:
+          $ref: '#/components/schemas/EventText'
+        venue:
+          $ref: '#/components/schemas/EventText'
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        dateTime:
+          $ref: '#/components/schemas/EventUtcTimestamp'
     BookingResponse:
       type: object
       additionalProperties: false
       required: [booking, event]
       properties:
         booking:
-          type: object
-          additionalProperties: false
-          description: Persisted booking fields exposed to the authenticated caller.
-          required:
-            [
-              id,
-              eventId,
-              tickets,
-              unitPriceMinor,
-              totalPriceMinor,
-              currency,
-              bookedAt,
-              status,
-            ]
+          allOf:
+            - $ref: '#/components/schemas/BookingFields'
+          unevaluatedProperties: false
+          required: [status]
           properties:
-            id:
-              type: string
-              format: uuid
-              description: Booking reference.
-            eventId:
-              type: string
-              format: uuid
-            tickets:
-              $ref: '#/components/schemas/PositiveSeatCount'
-            unitPriceMinor:
-              $ref: '#/components/schemas/EventPrice'
-            totalPriceMinor:
-              type: string
-              pattern: '^(0|[1-9][0-9]{0,18})$'
-              description: Exact decimal integer in INR paise, with a maximum of 4611686014132420609.
-            currency:
-              type: string
-              const: INR
-            bookedAt:
-              $ref: '#/components/schemas/EventUtcTimestamp'
             status:
               type: string
               const: CONFIRMED
@@ -673,6 +846,37 @@ components:
               $ref: '#/components/schemas/EventText'
             dateTime:
               $ref: '#/components/schemas/EventUtcTimestamp'
+    BookingHistoryResponse:
+      type: object
+      additionalProperties: false
+      required: [bookings]
+      properties:
+        bookings:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/BookingFields'
+              - $ref: '#/components/schemas/BookingLifecycleFields'
+            unevaluatedProperties: false
+            required: [event]
+            properties:
+              event:
+                $ref: '#/components/schemas/BookingEventDetails'
+    BookingCancellationResponse:
+      type: object
+      additionalProperties: false
+      required: [booking, event]
+      properties:
+        booking:
+          allOf:
+            - $ref: '#/components/schemas/BookingFields'
+            - $ref: '#/components/schemas/BookingLifecycleFields'
+          unevaluatedProperties: false
+          properties:
+            status:
+              const: CANCELLED
+        event:
+          $ref: '#/components/schemas/BookingEventDetails'
     ApiError:
       type: object
       additionalProperties: false
@@ -717,6 +921,16 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
+    BookingNotFound:
+      description: BOOKING_NOT_FOUND for an unknown booking or one owned by another account
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error:
+              code: BOOKING_NOT_FOUND
+              message: Booking not found.
     EventCodeConflict:
       description: EVENT_CODE_CONFLICT for an event code already stored on another row
       content:

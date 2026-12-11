@@ -74,7 +74,7 @@ The PDF accepts Express or NestJS with Node.js and TypeScript, Django or FastAPI
 | GET    | `/api/bookings/me`          | Authenticated, scoped to the caller |
 | POST   | `/api/bookings/:id/cancel`  | Authenticated, booking owner only   |
 
-Phase 4 uses `tickets` for booking and `seats` for replenishment, as shown on page 1. Both customer and administrator identities may book. Page 2 sets a time limit for booking and cancellation. Evenity applies a strict start boundary to booking and allows administrators to replenish any active event. Logical deletion is available when the event has zero confirmed bookings. The API contract records these choices and response details. [OpenAPI contract](openapi.yaml) · [Deletion decision](decisions/ADR-006-event-deletion.md)
+Evenity uses `tickets` for booking and `seats` for replenishment, as shown on page 1. Both customer and administrator identities may book and manage their own bookings. Page 2 sets a time limit for booking and cancellation. Both operations require the event to start strictly after the clock sampled under lock. Administrators can replenish any active event. Logical deletion is available when the event has zero confirmed bookings. The history API retains those tickets and shows current event metadata alongside their persisted prices. [OpenAPI contract](openapi.yaml) · [Deletion decision](decisions/ADR-006-event-deletion.md) · [Backend verification](../reports/phase-5.md)
 
 ### AI history
 

@@ -1,6 +1,6 @@
 # PostgreSQL design
 
-Phase 2 authentication uses the `users` table and `user_role` enum from the initial Prisma migration. Phase 3 adds `events` and an active discovery index. Phase 4 adds `bookings` and the `booking_status` enum. The migration preserves the existing tables and data. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql) · [Events migration](../apps/api/prisma/migrations/20261211000100_create_events/migration.sql) · [Discovery index migration](../apps/api/prisma/migrations/20261211000200_index_upcoming_events/migration.sql) · [Booking migration](../apps/api/prisma/migrations/20261211000300_create_bookings/migration.sql)
+Phase 2 authentication uses the `users` table and `user_role` enum from the initial Prisma migration. Phase 3 adds `events` and an active discovery index. Phase 4 adds `bookings` and the `booking_status` enum. Phase 5 uses the existing schema and migrations for history and cancellation. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql) · [Events migration](../apps/api/prisma/migrations/20261211000100_create_events/migration.sql) · [Discovery index migration](../apps/api/prisma/migrations/20261211000200_index_upcoming_events/migration.sql) · [Booking migration](../apps/api/prisma/migrations/20261211000300_create_bookings/migration.sql)
 
 ## Core entities
 
@@ -69,11 +69,13 @@ Integration tests verify the loopback URL, database and role before applying com
 
 ## Booking persistence
 
-`bookings` has restrictive user and event foreign keys on delete and update. Index `(user_id, booked_at DESC, id)` supports future stable user history. Index `(event_id, status)` supports event lookups and confirmed booking checks. The status index supports queries across events. PostgreSQL enforces positive quantities, nonnegative amounts, matching price multiplication, INR and a cancellation timestamp exactly when status is `CANCELLED`.
+`bookings` has restrictive user and event foreign keys on delete and update. Index `(user_id, booked_at DESC, id)` supports owner lookup and stable history order. Index `(event_id, status)` supports deletion protection and the confirmed-ticket sum for cancellation. The status index supports queries across events. PostgreSQL enforces positive quantities, nonnegative amounts, matching price multiplication, INR and a cancellation timestamp exactly when status is `CANCELLED`.
+
+History selects caller-scoped booking fields and their event metadata through the Prisma relation, with no per-booking lookups. The relation includes logically deleted events. The retained row supplies the current event code, name, venue, category and schedule. The API returns the full history in one response and memory and transfer costs grow with its size.
 
 Unit prices and quantities fit PostgreSQL `INTEGER`. The largest possible product is `4611686014132420609` paise and fits PostgreSQL `BIGINT`. JavaScript multiplies `bigint` operands. The API serializes the total as decimal digits in a JSON string, including `"0"` for a free event. Queries preserve the stored snapshot if the event price changes. [Money decision](decisions/ADR-005-money.md)
 
-Require seconds and an explicit ISO 8601 offset on time inputs. Store instants in `timestamptz(3)` and serialize UTC ISO 8601. Discovery compares against one clock sample. Booking samples the injected clock after acquiring the event row lock and uses it for both the strict start-time rule and `booked_at`. The browser will format times and label the timezone. [Start-time decision](decisions/ADR-007-timezone-and-start-boundary.md)
+Require seconds and an explicit ISO 8601 offset on time inputs. Store instants in `timestamptz(3)` and serialize UTC ISO 8601. Discovery compares against one clock sample. Booking samples the injected clock after acquiring the event row lock for the strict start rule and `booked_at`. Cancellation samples it after the event and booking locks for the same rule and `cancelled_at`. The browser will format times and label the timezone. [Start-time decision](decisions/ADR-007-timezone-and-start-boundary.md)
 
 ## Inventory consistency
 
@@ -83,9 +85,9 @@ Creation initializes capacity and availability to the same value. General event 
 Total capacity = Available seats + Sum of confirmed ticket quantities
 ```
 
-Booking, replenishment and deletion use `READ COMMITTED` with a parameterized `SELECT … FOR UPDATE` on the active event UUID. A connection uses the same schema for the lock query and Prisma writes. A waiting operation sees the preceding committed price, schedule, deletion state and inventory. Booking decreases availability and inserts the confirmation together. Replenishment checks headroom before increasing both counters. Failure rolls back the transaction. Mutations of distinct events can take their event locks independently. [Transaction decision](decisions/ADR-004-transactional-booking.md)
+Booking, replenishment, deletion and cancellation use `READ COMMITTED` with a parameterized `SELECT … FOR UPDATE` on the event UUID. A connection uses the same schema for the lock query and Prisma reads and writes. A waiting operation sees the preceding committed price, schedule, deletion state and inventory. Booking decreases availability and inserts the confirmation together. Replenishment checks headroom before increasing both counters. Cancellation locks and rechecks the booking after the event, validates the confirmed-ticket sum, marks the row cancelled and increments availability by its original quantity. Mutations of distinct events can take their event locks independently. [Transaction decision](decisions/ADR-004-transactional-booking.md)
 
-Row checks enforce the counter and amount bounds. The cross-table invariant relies on the API's transaction design and tests. Direct maintenance writes must preserve it too. The fault-injection regression fails a booking insert after the seat decrement and verifies rollback. Phase 5 cancellation will take the event lock before the booking lock and restore availability in the same transaction that sets `CANCELLED` and its timestamp. [Phase 4 verification](../reports/phase-4.md)
+Row checks enforce the counter and amount bounds. The cross-table invariant relies on the API's transaction design. An invariant violation detected during cancellation aborts the transaction and returns a sanitized error. The booking and cancellation fault-injection tests verify rollback of the first write when the second fails. Direct maintenance writes must preserve the same invariant. [Phase 4 verification](../reports/phase-4.md) · [Phase 5 verification](../reports/phase-5.md)
 
 ## Future entities
 

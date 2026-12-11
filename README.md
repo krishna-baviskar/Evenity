@@ -2,11 +2,11 @@
 
 **Go Beyond. Go Live.**
 
-Evenity is an event ticket booking system for Incubyte’s TDD Kata. The backend supports customer authentication, administrator event management, authenticated event discovery, transactional ticket booking and seat replenishment. Booking history, cancellation, the ticket wallet and React flows belong to later phases.
+Evenity is an event ticket booking system for Incubyte’s TDD Kata. The Express API supports authentication, administrator event management, event discovery, transactional booking, seat replenishment, personal booking history and cancellation.
 
 ## Development status
 
-Phase 4 adds booking and seat replenishment endpoints backed by PostgreSQL transactions. The web entry point mounts an empty React root. [Phase 4 verification](reports/phase-4.md) · [Phase 3 verification](reports/phase-3.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 1 foundation](reports/phase-1.md)
+Phase 5 verifies all eleven mandatory backend endpoints against PostgreSQL and the compiled Express API. The React workspace provides the foundation for the customer and administrator flows. [Phase 5 verification](reports/phase-5.md) · [Phase 4 verification](reports/phase-4.md) · [Phase 3 verification](reports/phase-3.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 1 foundation](reports/phase-1.md)
 
 | Location             | Role                                                                  |
 | -------------------- | --------------------------------------------------------------------- |
@@ -261,6 +261,28 @@ A confirmed response contains the persisted booking fields in `booking` and disp
 
 Each accepted booking request creates a distinct reservation. Treat a lost response as an uncertain outcome and avoid automatic resubmission. Booking records the ticket cost. Payment collection and request idempotency are future work. [OpenAPI contract](docs/openapi.yaml) · [Transaction decision](docs/decisions/ADR-004-transactional-booking.md)
 
+## Personal booking history and cancellation
+
+| Method and path                 | Access                          | Request body      | Success                          |
+| ------------------------------- | ------------------------------- | ----------------- | -------------------------------- |
+| `GET /api/bookings/me`          | Authenticated, caller’s records | Omit              | `200` with `{ bookings: [...] }` |
+| `POST /api/bookings/:id/cancel` | Authenticated booking owner     | Omit or send `{}` | `200` with `{ booking, event }`  |
+
+History includes both statuses, past events and retained logically deleted events. It sorts by `bookedAt` descending and `id` ascending. Each entry contains the persisted booking reference, `eventId`, `tickets`, `unitPriceMinor`, exact decimal `totalPriceMinor`, `currency`, `bookedAt`, `status` and `cancelledAt`. The nested `event` contains the current `eventCode`, `name`, `venue`, `category` and `dateTime`. Event edits appear in that object and preserve the stored price. A caller with no records receives `{ "bookings": [] }`. The unpaginated response grows with the caller’s booking count. [OpenAPI contract](docs/openapi.yaml)
+
+Cancellation accepts an empty JSON object up to 8 KiB or an absent body. The owner can cancel a confirmed booking for an active event strictly before its current start. The transaction samples the clock after locking the event and booking. It sets `cancelledAt`, restores the persisted quantity and preserves capacity and price. The successful response contains the updated booking and event details. Read history to reconcile an interrupted response. Cancellation changes inventory and ticket status. [Transaction decision](docs/decisions/ADR-004-transactional-booking.md)
+
+| Status and code                        | Meaning                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `400 INVALID_INPUT` or `INVALID_JSON`  | Invalid UUID, malformed JSON, or a body other than an empty JSON object          |
+| `401 AUTHENTICATION_REQUIRED`          | Missing or invalid bearer credentials                                            |
+| `404 BOOKING_NOT_FOUND`                | Unknown UUID or a booking owned by another account, including for administrators |
+| `409 BOOKING_ALREADY_CANCELLED`        | The original cancellation timestamp and inventory are preserved                  |
+| `409 EVENT_ALREADY_STARTED`            | The current event start is at or before the locked clock sample                  |
+| `409 BOOKING_CANCELLATION_NOT_ALLOWED` | The event has been logically deleted and the owned booking is still confirmed    |
+| `413 BODY_TOO_LARGE`                   | JSON exceeds 8 KiB                                                               |
+| `500 INTERNAL_ERROR`                   | Sanitized failure with `X-Request-ID`                                            |
+
 ## Verification commands
 
 | Command                 | Scope                                               |
@@ -273,7 +295,7 @@ Each accepted booking request creates a distinct reservation. Treat a lost respo
 | `npm run test:db`       | Isolated PostgreSQL API and operator tests          |
 | `npm run build`         | API JavaScript output and Vite production bundle    |
 
-After building, run the compiled administrator and two-customer workflow against the isolated test database.
+After building, run the compiled administrator and two-customer workflow against the isolated test database. It covers all eleven routes, including cancellation, duplicate rejection, inventory reconciliation and retained history.
 
 ```console
 node --env-file-if-exists=.env apps/api/tests/events.smoke.ts
@@ -284,5 +306,7 @@ Coverage is generated under `reports/coverage/`. JUnit files land in `reports/te
 ## My AI Usage
 
 OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafted the architecture and TDD plan, and built the Phase 1 scaffold. In Phase 2 it implemented and tested the authentication contracts. In Phase 3 it wrote and ran the event RED tests, implemented the passing API and migrations, verified duplicate inserts with two blocked PostgreSQL sessions, and exercised the compiled administrator and customer workflow. In Phase 4 it recorded six observed RED and GREEN pairs, implemented row-locked booking and seat replenishment, and verified exact price snapshots, real PostgreSQL contention, fault-induced rollback and the compiled workflow. Each assisted commit records the work Codex performed. [Original session workflow](prompts/README.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 3 verification](reports/phase-3.md) · [Phase 4 verification](reports/phase-4.md)
+
+In Phase 5, Codex read the original PDF and checked the existing booking migration, recorded the observed history and cancellation TDD cycles, implemented the two endpoints, and verified the booking lifecycle with lock contention, fault injection and the compiled workflow. It updated the API contracts and audited the local transcript inventory. [Phase 5 verification and transcript status](reports/phase-5.md)
 
 **Developer reflection to complete before submission.** Record any prior ChatGPT planning or other AI use that contributed, with the corresponding original sessions. Describe where each tool helped, what you reviewed or changed, and how its use affected your workflow. Use examples from your own work and be ready to discuss them in the interview.

@@ -35,9 +35,31 @@ Event discovery supplies current availability and schedule. The ticket counter s
 | Unauthorized           | On `401 AUTHENTICATION_REQUIRED`, prompt for sign-in. Show a permissions message on `403` in the administrator inventory flow.                                                                               |
 | Recoverable error      | Keep the selection visible and explain the failure. Surface `X-Request-ID` for an internal error. Treat transport failures as uncertain outcomes and require a deliberate user decision before resubmission. |
 
-Launch the ticket success scene only after the backend has committed and sent its confirmation. Label payment visuals as a simulation. Use the confirmed booking response for the reveal and use the future owner-scoped history API for wallet restoration after navigation. Reserve focus, status announcements and controls in HTML for keyboard, reduced-motion and non-WebGL use.
+Launch the ticket success scene after the backend has committed and sent its confirmation. Label payment visuals as a simulation. Use the confirmed booking response for the reveal and reload owner-scoped history when opening the wallet. Reserve focus, status announcements and controls in HTML for keyboard, reduced-motion and non-WebGL use.
 
 The administrator inventory interface sends `{ "seats": 50 }` to `POST /api/events/:id/add-seats`. Update both displayed counters from the committed `200` response. A `409 INVENTORY_LIMIT_EXCEEDED` keeps the controls available for a smaller addition. `409 EVENT_HAS_ACTIVE_BOOKINGS` on event deletion leaves the event visible in the control room. [OpenAPI contract](openapi.yaml)
+
+## Ticket wallet and cancellation
+
+Load `GET /api/bookings/me` with the bearer token. Use `id` for the ticket reference and `eventId` for the related event. Show event name, venue, category, date and time, quantity, `status` and exact total from the record. Use integer arithmetic on `totalPriceMinor` and label the display timezone. The event fields are current. The price and quantity come from the booking. Include past events, retained deleted events and cancelled tickets. Display the same interactive controls and status text in a conventional list and the optional holographic ticket view. [OpenAPI contract](openapi.yaml)
+
+Offer the Cancel control for a confirmed ticket whose displayed event start is still upcoming. The server decides eligibility using the current schedule and its clock. Submit `POST /api/bookings/:id/cancel` with an absent body or `{}`. In the optional scene, move the selected ticket to a cancellation counter and animate the hand placing it into the terminal. Open the same HTML confirmation dialog in either presentation and run a pending animation while the request is in flight. Cancellation represents a ticket and inventory change. [Cancellation contract](openapi.yaml)
+
+| Wallet state              | Trigger and response                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading                   | Fetch history. Announce progress and keep the list region available.                                                                                             |
+| Ready                     | Render the returned tickets in server order. Offer upcoming and historical views.                                                                                |
+| Empty history             | Show an empty list state when `bookings` is empty, with a link to discover events.                                                                               |
+| Selected ticket           | Show the ticket reference, event details, exact amount, status and available actions.                                                                            |
+| Cancellation confirmation | Display the start-time rule and seat release in a labeled dialog with confirm and dismiss controls.                                                              |
+| Cancelling                | Keep the current ticket state, disable repeat confirmation and announce that processing is underway.                                                             |
+| Cancelled                 | On committed `200` with status `CANCELLED`, update the ticket and timestamp, announce success and refresh history and event inventory.                           |
+| Already cancelled         | On `409 BOOKING_ALREADY_CANCELLED`, explain the existing cancellation and refresh history to reconcile the ticket.                                               |
+| Event started             | On `409 EVENT_ALREADY_STARTED`, keep the confirmed state, announce the reason and refresh the event schedule.                                                    |
+| Unauthorized              | On `401 AUTHENTICATION_REQUIRED`, clear the private wallet view and prompt for sign-in.                                                                          |
+| Recoverable error         | On an unavailable booking, transport failure or `500`, show the rejection and refresh history before offering another attempt. Show `X-Request-ID` when present. |
+
+Render the cancellation success animation after the API returns the committed result. Keep the confirmation and feedback usable with keyboard input, reduced motion and WebGL disabled. Restore focus to the ticket or its nearest remaining action after the dialog closes. [Transaction decision](decisions/ADR-004-transactional-booking.md)
 
 ## Asset and runtime plan
 

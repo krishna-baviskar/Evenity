@@ -1,6 +1,6 @@
 # Architecture
 
-Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 4 includes authentication, authorization, event management, discovery, ticket booking and seat replenishment.
+Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 5 completes the backend with personal booking history and transactional cancellation alongside authentication, event management, discovery, booking and seat replenishment.
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,7 @@ The registration route validates a name, email and password using Zod. The regis
 
 Login verifies the Argon2id hash and issues a short-lived HS256 access token. Unknown accounts use a dummy hash and return the same error as incorrect passwords. The bearer guard verifies the signature and claims, looks up the current identity by subject, and rejects deleted accounts and role mismatches. The separate role guard checks the verified identity against the route's allowed roles.
 
-The operator command creates administrators through the same validation, hashing and repository boundaries. The event router authenticates every call and requires `ADMIN` for creation, update, deletion and seat replenishment. Both roles can book. The booking owner is the verified identity, and the response exposes booking and event details without account data. Booking cancellation will require ownership, including for administrators. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
+The operator command creates administrators through the same validation, hashing and repository boundaries. The event router authenticates every call and requires `ADMIN` for creation, update, deletion and seat replenishment. Both roles can book and retrieve their own records. The personal booking router authenticates every call. History filters on the verified identity, and cancellation applies the same ownership check to administrators and customers. Unknown or non-owned booking IDs receive the same `404 BOOKING_NOT_FOUND` envelope. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
 
 ## Event management and discovery
 
@@ -74,11 +74,13 @@ sequenceDiagram
 
 Booking, seat additions and deletion start by locking the active event with a parameterized `SELECT … FOR UPDATE`. The event update statement acquires a conflicting row lock, so repricing and rescheduling serialize with booking. Booking records the sampled instant and event price, then decrements availability and inserts the confirmation in the same transaction. Seat replenishment increments the two counters together, checks capacity headroom under the lock and permits historical active events. Failed booking persistence rolls back the inventory change. The HTTP response is sent after commit. [Database design](DATABASE.md) · [Transaction decision](decisions/ADR-004-transactional-booking.md)
 
-Each accepted submission uses the inventory available at its transaction's turn. Submitting twice can produce two bookings. The API reports unexpected transaction failures through its standard `500` response and performs zero automatic retries. Future cancellation will resolve the immutable event reference, take the event lock before the booking lock and recheck ownership, status and time before releasing tickets. [Transaction decision](decisions/ADR-004-transactional-booking.md)
+Each accepted submission uses the inventory available at its transaction's turn. Submitting twice can produce two bookings. Cancellation begins with an ownership-scoped lookup inside its transaction to find the event. It locks the event first, then locks and reads the matching booking by ID, event and owner. The service checks status, active event, current start time and the confirmed-ticket total. It conditionally sets `CANCELLED` and `cancelledAt`, restores the persisted quantity in the same transaction and responds after commit. A retry by the owner receives `409 BOOKING_ALREADY_CANCELLED`. Unexpected transaction failures return a sanitized `500`, and clients can read history if the result of a request is uncertain. [Transaction decision](decisions/ADR-004-transactional-booking.md)
+
+History uses a projected relation query ordered by booking time descending and UUID ascending. It includes past and logically deleted events and both booking statuses. The records carry persisted quantity, UTC booking and cancellation times, and exact INR paise prices. The associated event metadata reflects the current row. Both booking endpoints omit account fields. The unpaginated history response grows with the caller's number of bookings. [OpenAPI contract](openapi.yaml)
 
 ## HTTP and frontend integration
 
-Use `201` for registration, event creation and booking, `200` for successful reads, login, updates and seat additions, and `204` for eligible deletion. Return `400` for invalid data, `401` for invalid or missing credentials, `403` for insufficient role, `404` for a missing or deleted event, and `409` for domain conflicts. The `error` object contains a stable code and safe message. Unexpected failures use a generic `500` with a request identifier linked to a sanitized log. [OpenAPI contract](openapi.yaml)
+Use `201` for registration, event creation and booking, `200` for reads, login, updates, seat additions and cancellations, and `204` for eligible deletion. Return `400` for invalid data, `401` for invalid or missing credentials, `403` for insufficient role, `404` for an unavailable event or unavailable booking reference, and `409` for domain conflicts. The `error` object contains a stable code and safe message. Unexpected failures use a generic `500` with a request identifier linked to a sanitized log. [OpenAPI contract](openapi.yaml)
 
 | Planned web route     | Access and purpose                                       |
 | --------------------- | -------------------------------------------------------- |
@@ -88,6 +90,6 @@ Use `201` for registration, event creation and booking, `200` for successful rea
 | `/bookings`           | Authenticated history, tickets and eligible cancellation |
 | `/admin/events`       | Admin event CRUD and inventory forms                     |
 
-React Router will guard navigation. TanStack Query will fetch events and refresh affected data after writes. Use a same-origin API through the Vite proxy in development and the hosting configuration in production. Keep access tokens in memory for the initial flow. Configure TLS and inject production secrets on the server. The API supports one configured browser origin for separate hosting, including event detail writes and booking and seat replenishment. JSON bodies have an 8 KiB cap on these mutation routes and on authentication. Authentication operations are rate-limited by socket address.
+React Router will guard navigation. TanStack Query will fetch events and bookings and refresh affected data after writes. Use a same-origin API through the Vite proxy in development and the hosting configuration in production. Keep access tokens in memory for the initial flow. Configure TLS and inject production secrets on the server. The API supports one configured browser origin for separate hosting. JSON bodies have an 8 KiB cap on authentication and event and booking mutations that parse JSON. Authentication operations are rate-limited by socket address.
 
 HTML controls own focus, navigation and user input. Optional video and Three.js layers consume React presentation data with static, reduced-motion and no-WebGL fallbacks. [3D design](3D-DESIGN.md)
