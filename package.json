@@ -17,6 +17,7 @@
     "db:generate": "npm run db:generate --workspace @evenity/api",
     "db:migrate": "npm run db:migrate --workspace @evenity/api",
     "admin:provision": "npm run admin:provision --workspace @evenity/api --",
+    "bookings:audit": "npm run bookings:audit --silent --workspace @evenity/api",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "tsc -p tsconfig.tools.json && npm run typecheck --workspaces",
     "lint": "eslint .",

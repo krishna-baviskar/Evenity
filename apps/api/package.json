@@ -9,6 +9,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "admin:provision": "node --env-file-if-exists=../../.env src/commands/provision-admin.ts",
+    "bookings:audit": "node --env-file-if-exists=../../.env src/commands/audit-bookings.ts",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json"
   },
