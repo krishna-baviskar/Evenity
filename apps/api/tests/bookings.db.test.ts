@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
+import request from 'supertest';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
-import { testClock } from './test-auth.ts';
+import { createApp } from '../src/app.ts';
+import { testClock, testJwt } from './test-auth.ts';
+import { contendForEvent } from './test-event-lock.ts';
 import {
   createEventTestContext,
   eventInput,
+  eventTime,
   type EventTestContext,
 } from './test-events.ts';
 
@@ -14,6 +18,62 @@ let context: EventTestContext;
 beforeAll(async () => {
   context = await createEventTestContext();
 });
+
+test.each([
+  ['in the past', eventTime(-1)],
+  ['at the exact start', eventTime(0)],
+  ['at the equivalent start with an offset', '2026-12-11T05:30:00+05:30'],
+])('rejects a booking %s', async (_boundary, dateTime) => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { dateTime, seatsAvailable: 2 }),
+  );
+
+  const response = await book(event.id, 1).expect(409);
+  expect(response.body.error.code).toBe('EVENT_ALREADY_STARTED');
+  await expect(
+    context.database.event.findUniqueOrThrow({ where: { id: event.id } }),
+  ).resolves.toMatchObject({ seatsAvailable: 2, totalCapacity: 2 });
+  await expect(
+    context.database.booking.count({ where: { eventId: event.id } }),
+  ).resolves.toBe(0);
+});
+
+test(
+  'rejects a booking when the event starts while the request waits for the lock',
+  { timeout: 15_000 },
+  async () => {
+    let now = testClock();
+    const api = request(
+      createApp({ database: context.database, jwt: testJwt, clock: () => now }),
+    );
+    const event = await context.createEvent(
+      eventInput(randomUUID(), { dateTime: eventTime(1), seatsAvailable: 2 }),
+    );
+
+    const [response] = await contendForEvent(
+      context,
+      event.id,
+      async (queue) => {
+        await queue(
+          api
+            .post(`/api/events/${event.id}/book`)
+            .auth(context.customerToken, { type: 'bearer' })
+            .send({ tickets: 1 }),
+        );
+        now = new Date(event.dateTime);
+      },
+    );
+
+    expect(response?.status).toBe(409);
+    expect(response?.body.error.code).toBe('EVENT_ALREADY_STARTED');
+    await expect(
+      context.database.event.findUniqueOrThrow({ where: { id: event.id } }),
+    ).resolves.toMatchObject({ seatsAvailable: 2, totalCapacity: 2 });
+    await expect(
+      context.database.booking.count({ where: { eventId: event.id } }),
+    ).resolves.toBe(0);
+  },
+);
 
 afterAll(async () => {
   await context?.close();
