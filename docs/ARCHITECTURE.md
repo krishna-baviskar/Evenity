@@ -1,6 +1,6 @@
 # Architecture
 
-Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. Phase 5 completes the backend with personal booking history and transactional cancellation alongside authentication, event management, discovery, booking and seat replenishment.
+Evenity uses a modular Express API, PostgreSQL and a separately built React SPA in one npm workspace. The SPA integrates the eleven assessment operations for customer and administrator workflows.
 
 ```mermaid
 flowchart LR
@@ -82,14 +82,22 @@ History uses a projected relation query ordered by booking time descending and U
 
 Use `201` for registration, event creation and booking, `200` for reads, login, updates, seat additions and cancellations, and `204` for eligible deletion. Return `400` for invalid data, `401` for invalid or missing credentials, `403` for insufficient role, `404` for an unavailable event or unavailable booking reference, and `409` for domain conflicts. The `error` object contains a stable code and safe message. Unexpected failures use a generic `500` with a request identifier linked to a sanitized log. [OpenAPI contract](openapi.yaml)
 
-| Planned web route     | Access and purpose                                       |
-| --------------------- | -------------------------------------------------------- |
-| `/`                   | Public landing and sign-in links                         |
-| `/register`, `/login` | Public account forms                                     |
-| `/events`             | Authenticated event dashboard, search and booking form   |
-| `/bookings`           | Authenticated history, tickets and eligible cancellation |
-| `/admin/events`       | Admin event CRUD and inventory forms                     |
+| Web route                                     | Access and purpose                                                |
+| --------------------------------------------- | ----------------------------------------------------------------- |
+| `/`                                           | Public landing and category links                                 |
+| `/register`, `/login`                         | Public account forms and sign-in recovery                         |
+| `/events`                                     | Authenticated upcoming event discovery and combined search        |
+| `/events/:eventId`, `/book/:eventId`          | Authenticated event details, quantity review and committed ticket |
+| `/bookings`                                   | Authenticated booking wallet and eligible cancellation            |
+| `/admin`, `/admin/events`                     | Administrator dashboard, upcoming events, inventory and deletion  |
+| `/admin/events/new`, `/admin/events/:id/edit` | Administrator publication and partial update forms                |
 
-React Router will guard navigation. TanStack Query will fetch events and bookings and refresh affected data after writes. Use a same-origin API through the Vite proxy in development and the hosting configuration in production. Keep access tokens in memory for the initial flow. Configure TLS and inject production secrets on the server. The API supports one configured browser origin for separate hosting. JSON bodies have an 8 KiB cap on authentication and event and booking mutations that parse JSON. Authentication operations are rate-limited by socket address.
+React Router guards navigation using the role returned by the login API. Protected requests are authorized independently by Express. The React provider keeps the access token and identity in memory. A full reload or new tab starts signed out. Logout and protected `401` responses clear the query cache. A late response from a previous session cannot expire the current session or populate its cache. Sign-in return destinations are checked against same-origin application routes and role requirements. Executing script in an open tab still has the privileges of that page and session. [Authentication decision](decisions/ADR-003-authentication-and-roles.md)
 
-HTML controls own focus, navigation and user input. Optional video and Three.js layers consume React presentation data with static, reduced-motion and no-WebGL fallbacks. [3D design](3D-DESIGN.md)
+The HTTP client serializes bodies, validates status and Zod response schemas, and forwards bearer credentials only on protected operations. Interface copy uses known machine-readable errors and generic fallback text. The default `/api` base uses the Vite development proxy. `VITE_API_BASE_URL` can select a separate backend with the existing exact CORS origin. Same-origin requests can surface sanitized request IDs and retry intervals when the API sends them. [HTTP client](../apps/web/src/lib/http.ts) · [OpenAPI contract](openapi.yaml)
+
+TanStack Query separates upcoming events, parsed search filters and owner-scoped booking history under private account keys. Event detail selects by UUID from a refreshed upcoming query. Discovery omits started and deleted events, so the administrator screens use upcoming active event data. Search keeps the editable filters in the URL and passes a cancellation signal to obsolete reads. Mutations explicitly refresh affected queries. Booking and cancellation refresh discovery and history. Event edits also refresh booking history because its event metadata is current. Safe transient reads retry once. Writes require a user action. [Query keys and refresh](../apps/web/src/lib/server-state.ts)
+
+Booking preview uses integer paise and BigInt multiplication. Confirmation uses the committed response and history uses the persisted decimal string. An interrupted booking response can leave a committed reservation. The checkout keeps that intent locked, refreshes the personal wallet and asks the customer to check recent tickets. Wallet contents can confirm a known ticket status after cancellation. They cannot attribute indistinguishable bookings to individual requests. [Transaction decision](decisions/ADR-004-transactional-booking.md)
+
+Protected page modules load by route. A route error boundary preserves the app shell and offers reload. HTML controls own focus, navigation and user input. `useBookingWorkflow` exposes typed receipt and conflict states. Authentication transitions and committed admin responses provide equivalent integration points for optional presentation. [Booking workflow](../apps/web/src/bookings/useBookingWorkflow.ts) · [3D design](3D-DESIGN.md)

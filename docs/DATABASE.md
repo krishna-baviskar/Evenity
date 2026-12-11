@@ -89,6 +89,25 @@ Booking, replenishment, deletion and cancellation use `READ COMMITTED` with a pa
 
 Row checks enforce the counter and amount bounds. The cross-table invariant relies on the API's transaction design. An invariant violation detected during cancellation aborts the transaction and returns a sanitized error. The booking and cancellation fault-injection tests verify rollback of the first write when the second fails. Direct maintenance writes must preserve the same invariant. [Phase 4 verification](../reports/phase-4.md) · [Phase 5 verification](../reports/phase-5.md)
 
+## Read-only booking integrity audit
+
+Run `npm run --silent bookings:audit` with `DATABASE_URL` pointing to a migrated database. The command uses the configured schema. Use a role with read access to `events`, `bookings` and `users` when available. It opens one PostgreSQL `REPEATABLE READ`, read-only transaction and scans the tables within a 60-second transaction timeout.
+
+The auditor checks capacity bounds and reconciles availability plus confirmed ticket quantities against total capacity. Cancelled quantities are excluded and logical deletions are included. It flags confirmed tickets on deleted events, incorrect price products or currency, inconsistent status and cancellation timestamps, and missing event or owner rows. Discrepancies identify the affected rows and reason codes. Subsequent commits can change the result of another audit. The snapshot captures committed records visible when its first query runs. [Auditor implementation](../apps/api/src/bookings/integrity-audit.ts) · [Integration tests](../apps/api/tests/booking-integrity.db.test.ts)
+
+Standard output is a single JSON object. Counts and confirmed ticket totals use decimal strings. Exit `0` means the audit found no discrepancies, exit `1` means it found discrepancies, and exit `2` means it could not complete the audit and wrote a generic diagnostic to standard error.
+
+```json
+{
+  "version": 1,
+  "ok": true,
+  "eventsChecked": "2",
+  "bookingsChecked": "2",
+  "eventDiscrepancies": [],
+  "bookingDiscrepancies": []
+}
+```
+
 ## Future entities
 
 - **Inventory movement** records the signed seat change, event, optional booking, actor and time in the inventory transaction.

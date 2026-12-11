@@ -2,11 +2,11 @@
 
 **Go Beyond. Go Live.**
 
-Evenity is an event ticket booking system for Incubyte’s TDD Kata. The Express API supports authentication, administrator event management, event discovery, transactional booking, seat replenishment, personal booking history and cancellation.
+Evenity is an event ticket booking system for Incubyte’s TDD Kata. Its React app lets customers discover events and manage tickets, and lets administrators publish events and manage inventory. Express and PostgreSQL handle accounts, availability and committed booking records.
 
 ## Development status
 
-Phase 5 verifies all eleven mandatory backend endpoints against PostgreSQL and the compiled Express API. The React workspace provides the foundation for the customer and administrator flows. [Phase 5 verification](reports/phase-5.md) · [Phase 4 verification](reports/phase-4.md) · [Phase 3 verification](reports/phase-3.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 1 foundation](reports/phase-1.md)
+Phase 6 delivers the customer and administrator application using all eleven assessment operations. The Playwright suite runs the compiled frontend and API with isolated PostgreSQL. Submission still requires the developer’s AI reflection and reconciliation of the original session exports. [Phase 6 verification](reports/phase-6.md) · [Phase 5 backend verification](reports/phase-5.md)
 
 | Location             | Role                                                                  |
 | -------------------- | --------------------------------------------------------------------- |
@@ -49,7 +49,7 @@ npm run dev:api
 npm run dev:web
 ```
 
-The API responds on `http://127.0.0.1:3000/api/health`. Vite serves the web shell on `http://127.0.0.1:5173` and proxies `/api` to the API. Set `API_PORT` in `.env` to change the API port.
+Open `http://127.0.0.1:5173` for the app. Vite proxies `/api` to Express, which responds on `http://127.0.0.1:3000/api/health` by default. Set `API_PORT` in `.env` to change the API port. A built SPA needs an HTML fallback for its page routes and an API proxy for `/api`. Separate-origin hosting uses a public `VITE_API_BASE_URL` and an exact `CORS_ALLOWED_ORIGIN` on the server.
 
 | Environment variable   | Purpose                                                                            |
 | ---------------------- | ---------------------------------------------------------------------------------- |
@@ -60,6 +60,7 @@ The API responds on `http://127.0.0.1:3000/api/health`. Vite serves the web shel
 | `JWT_AUDIENCE`         | Token audience. Defaults to `evenity-api`.                                         |
 | `JWT_LIFETIME_SECONDS` | Integer from 60 to 3600. Defaults to 900 seconds.                                  |
 | `CORS_ALLOWED_ORIGIN`  | Optional exact HTTP or HTTPS browser origin for separate-origin hosting            |
+| `VITE_API_BASE_URL`    | Public API base for the Vite build, including `/api`. Defaults to `/api`.          |
 
 ### Database setup
 
@@ -87,6 +88,21 @@ node --env-file=.env --run db:migrate
 ```
 
 The migrations create users, events, the active discovery index and bookings. The booking migration applies to existing Phase 3 databases and preserves the user and event rows. Set `TEST_DATABASE_URL` to the test role, database and local port, or leave it unset to use Testcontainers with Docker. The DB suite verifies the live database and role and applies the migrations to a temporary schema. The fixture drops that schema after the run. [PostgreSQL design](docs/DATABASE.md)
+
+## Using the application
+
+- Create a customer account, sign in, and search upcoming events. The **From date** includes the displayed day’s local midnight. **Before date** excludes the displayed day. Price limits are inclusive and accept rupees with up to two decimal places.
+- Choose an available event, select the ticket count and review the estimated total. Confirmation shows the booking reference and booking-time price returned by the server. In **My Bookings**, a confirmed ticket can be cancelled before its scheduled start. If a confirmation response is lost, check **My Bookings** before creating another reservation.
+- Provision an administrator using the operator command below. Sign in to open the **Command centre**. Create or edit events, add seats, and confirm eligible deletions. Management displays upcoming active events from discovery. Confirmed bookings must be cancelled by their owners before the event can be deleted.
+- Authentication stays in the running app’s memory. Reloading the tab requires signing in again. Signing out clears private query data. A protected request rejected with `401` returns the user to sign-in.
+
+### Application screenshots
+
+| Public landing                                                                        | Customer discovery                                                                                 | Administrator dashboard                                                                    |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [![Evenity landing page](docs/screenshots/landing.png)](docs/screenshots/landing.png) | [![Customer discovery and search](docs/screenshots/discovery.png)](docs/screenshots/discovery.png) | [![Administrator event inventory](docs/screenshots/admin.png)](docs/screenshots/admin.png) |
+
+Playwright captured these screens with isolated test events and accounts. [All Phase 6 screenshots](reports/phase-6.md#visual-evidence)
 
 ## Customer registration
 
@@ -285,15 +301,27 @@ Cancellation accepts an empty JSON object up to 8 KiB or an absent body. The own
 
 ## Verification commands
 
-| Command                 | Scope                                               |
-| ----------------------- | --------------------------------------------------- |
-| `npm run format:check`  | Formatting                                          |
-| `npm run lint`          | TypeScript and JavaScript lint                      |
-| `npm run typecheck`     | Strict TypeScript workspaces and test configuration |
-| `npm test`              | Unit, health and isolated HTTP tests                |
-| `npm run test:coverage` | Unit and PostgreSQL tests with API coverage         |
-| `npm run test:db`       | Isolated PostgreSQL API and operator tests          |
-| `npm run build`         | API JavaScript output and Vite production bundle    |
+| Command                           | Scope                                                     |
+| --------------------------------- | --------------------------------------------------------- |
+| `npm run format:check`            | Formatting                                                |
+| `npm run lint`                    | TypeScript and JavaScript lint                            |
+| `npm run typecheck`               | Strict TypeScript workspaces and test configuration       |
+| `npm test`                        | API unit, isolated HTTP and React component tests         |
+| `npm run test:coverage`           | API, PostgreSQL and React tests with V8 coverage          |
+| `npm run test:db`                 | Isolated PostgreSQL API and operator tests                |
+| `npm run build`                   | API JavaScript output and Vite production bundle          |
+| `npm run test:e2e`                | Compiled browser workflows and accessibility checks       |
+| `npm run --silent bookings:audit` | Read-only reconciliation of inventory and booking records |
+
+Build with the default same-origin `/api` configuration for browser verification. Install Chromium and run the suite with the test database configuration above.
+
+```console
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Set `EVENITY_BROWSER=msedge` to use installed Microsoft Edge. Set `EVENITY_CAPTURE_SCREENSHOTS=1` to refresh the browser evidence in `docs/screenshots/`. The fixture creates a migrated schema for each case and drops it on teardown. [Browser setup](tests/e2e/system.ts)
 
 After building, run the compiled administrator and two-customer workflow against the isolated test database. It covers all eleven routes, including cancellation, duplicate rejection, inventory reconciliation and retained history.
 
@@ -301,12 +329,14 @@ After building, run the compiled administrator and two-customer workflow against
 node --env-file-if-exists=.env apps/api/tests/events.smoke.ts
 ```
 
-Coverage is generated under `reports/coverage/`. JUnit files land in `reports/test-results/`. [Development workflow](docs/GIT-WORKFLOW.md)
+Coverage is generated under `reports/coverage/`. JUnit files land in `reports/test-results/`. See the database guide for audit output and exit codes. [Database guide](docs/DATABASE.md#read-only-booking-integrity-audit) · [Development workflow](docs/GIT-WORKFLOW.md)
 
 ## My AI Usage
 
 OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafted the architecture and TDD plan, and built the Phase 1 scaffold. In Phase 2 it implemented and tested the authentication contracts. In Phase 3 it wrote and ran the event RED tests, implemented the passing API and migrations, verified duplicate inserts with two blocked PostgreSQL sessions, and exercised the compiled administrator and customer workflow. In Phase 4 it recorded six observed RED and GREEN pairs, implemented row-locked booking and seat replenishment, and verified exact price snapshots, real PostgreSQL contention, fault-induced rollback and the compiled workflow. Each assisted commit records the work Codex performed. [Original session workflow](prompts/README.md) · [Phase 2 verification](reports/phase-2.md) · [Phase 3 verification](reports/phase-3.md) · [Phase 4 verification](reports/phase-4.md)
 
 In Phase 5, Codex read the original PDF and checked the existing booking migration, recorded the observed history and cancellation TDD cycles, implemented the two endpoints, and verified the booking lifecycle with lock contention, fault injection and the compiled workflow. It updated the API contracts and audited the local transcript inventory. [Phase 5 verification and transcript status](reports/phase-5.md)
+
+In Phase 6, Codex reread the PDF, wrote and ran the frontend RED tests, integrated the React app with the existing API and created the static CSS design. It tested the compiled browser journeys with isolated PostgreSQL, captured the screenshots, checked keyboard and reduced-motion interactions and added the read-only booking integrity audit. The commit messages describe the actual contribution and observed results. [Phase 6 verification and transcript status](reports/phase-6.md)
 
 **Developer reflection to complete before submission.** Record any prior ChatGPT planning or other AI use that contributed, with the corresponding original sessions. Describe where each tool helped, what you reviewed or changed, and how its use affected your workflow. Use examples from your own work and be ready to discuss them in the interview.

@@ -1,10 +1,24 @@
 # Cinematic 3D design
 
-Evenity’s planned palette uses obsidian black (`#100d17`), electric violet (`#a98bff`) and metallic silver (`#e4e2eb`). Use holographic glass and depth in presentation layers. Keep labels and controls on opaque high-contrast surfaces. Use Instrument Sans for the interface and Space Mono for ticket codes and measured lab values.
+The functional app uses Obsidian (`#090910`), Electric Violet (`#7C3AED`), Lavender (`#C6A6FF`), Platinum (`#F5F5F7`) and Emerald (`#22C55E`). Geist is the body face and Bricolage Grotesque is the display face. The static CSS entrance uses layered gradients and perspective. Use glass and depth around the high-contrast surfaces that hold controls. Keep the same design tokens when adding scene assets.
 
 ## Experience
 
-The public landing page will introduce the brand and point users to registration and sign-in. Authenticated discovery will present browse and filter controls alongside optional event portals. Booking uses a quantity and confirmation form, with an optional ticket scene driven by the confirmed API result. The wallet exposes digital tickets and history in an accessible list. Admin forms manage events and inventory, with spatial presentation around the controls. The Reliability Lab can visualize outcomes from verified inventory scenarios and recorded movements.
+The landing page introduces the brand and points users to registration, sign-in and discovery. Authenticated discovery offers event search and filters. Booking uses a quantity and confirmation form, and the wallet exposes digital tickets and history. Admin forms manage upcoming events and inventory. These HTML interfaces work with WebGL disabled and reduced motion enabled. [Browser verification](../reports/phase-6.md)
+
+## Phase 6 integration points
+
+| Future experience                                            | Functional interface                                                                                                                                                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Arena entrance, concert, stadium, conference and theatre     | Landing `data-scene` containers and category links lead to the existing authenticated filters.                                                                                                                     |
+| Animated login doors and signup environment                  | `AuthState.stage` reports validation, authentication, confirmed roles and expiry. Signup navigates to sign-in after the account is created. Door presentation can consume the stage and never needs access tokens. |
+| First-person hands, ticket counter and simulated transaction | `useBookingWorkflow` reports quantity selection, review and submission. HTML controls remain the input surface. Label the future transaction treatment as a simulation.                                            |
+| Ticket printer and three-dimensional reveal                  | The `CONFIRMED` stage supplies the committed `BookingResponse` to `TicketCard`. Use the same fields for the printer, ticket reveal and reference.                                                                  |
+| Interactive wallet                                           | Owner-scoped history supplies the same data to the accessible ticket collection. Cancellation uses the native confirmation dialog and committed booking status.                                                    |
+| Administrator avatar and holographic command centre          | The form controls and admin API functions expose publication progress and committed event data. An animation can follow those responses and query refreshes.                                                       |
+| Reliability Lab                                              | The audit produces versioned JSON with inventory and booking discrepancies. The browser suite supplies verified examples of contention, lost responses and seat restoration.                                       |
+
+Load cinematic modules separately from the protected page bundles. Retain the static view for lightweight or reduced-motion experiences. Keep navigation, keyboard focus, status announcements and user data in the HTML application. [Authentication state](../apps/web/src/auth/session.tsx) · [Booking lifecycle](../apps/web/src/bookings/booking-state.ts)
 
 | Proposed component       | Role                                                                                                |
 | ------------------------ | --------------------------------------------------------------------------------------------------- |

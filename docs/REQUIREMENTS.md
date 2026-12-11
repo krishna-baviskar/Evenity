@@ -1,6 +1,6 @@
 # Assessment requirements
 
-The four-page **TDD Kata: Event Ticket Booking System** PDF from Incubyte is the source for the mandatory and brownie-point requirements. Page numbers refer to the supplied PDF. The Evenity Phase 1 brief governs the repository foundation and design choices. [Traceability](TRACEABILITY.md) maps each requirement to planned implementation and evidence.
+The four-page **TDD Kata: Event Ticket Booking System** PDF from Incubyte is the source for the mandatory and brownie-point requirements. Page numbers refer to the supplied PDF. The Evenity phase briefs govern the foundation and project enhancements. The traceability matrix links the React routes, API operations and verification for the assessment. [Traceability](TRACEABILITY.md)
 
 ## Mandatory requirements
 
@@ -96,5 +96,7 @@ These come from the Evenity brief and design, with implementation scheduled afte
 | ENH-02 | Support keyboard, reduced-motion and non-WebGL access to all core flows.                             |
 | ENH-03 | Enforce inventory consistency under concurrent changes using PostgreSQL transactions.                |
 | ENH-04 | Add a Booking Integrity Engine, a 3D Reliability Lab and transparent booking transaction history.    |
+
+Phase 6 adds the client booking lifecycle, uncertain-outcome reconciliation and a read-only inventory audit. The 3D Reliability Lab and durable request replay remain future enhancements. [Phase 6 report](../reports/phase-6.md)
 
 See [architecture](ARCHITECTURE.md) and the [decisions](decisions/) for assumptions about start times, deletion, roles, price and inventory.
