@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import type {
+  BookingCancellationResponse,
+  BookingHistoryResponse,
   BookingResponse,
   EventCreationInput,
   EventListResponse,
@@ -96,7 +98,7 @@ async function main() {
       async function request(
         method: string,
         path: string,
-        expectedStatus: number | undefined,
+        expectedStatus: number,
         options: { body?: object; token?: string } = {},
       ): Promise<Response> {
         const headers = new Headers();
@@ -112,8 +114,7 @@ async function main() {
           init.body = JSON.stringify(options.body);
         }
         const response = await fetch('http://127.0.0.1:' + port + path, init);
-        if (expectedStatus !== undefined)
-          assert.equal(response.status, expectedStatus, method + ' ' + path);
+        assert.equal(response.status, expectedStatus, method + ' ' + path);
         return response;
       }
 
@@ -254,6 +255,36 @@ async function main() {
       const limitedPath = `${events}/${limited.id}`;
       const bookingPath = `${limitedPath}/book`;
       const addSeatsPath = `${limitedPath}/add-seats`;
+      const historyPath = '/api/bookings/me';
+      const cancellationPath = (id: string) => `/api/bookings/${id}/cancel`;
+      const limitedWhere = { id: limited.id };
+
+      async function verifyInventory(
+        available: number,
+        capacity: number,
+        confirmed: number,
+      ) {
+        const current = await readJson<EventListResponse>(
+          await request('GET', events, 200, { token: customerToken }),
+        );
+        const listed = current.events.find(({ id }) => id === limited.id);
+        assert(listed);
+        assert.equal(listed.seatsAvailable, available);
+        assert.equal(listed.totalCapacity, capacity);
+        const stored = await postgres.database.event.findUniqueOrThrow({
+          where: limitedWhere,
+          include: { bookings: { where: { status: 'CONFIRMED' } } },
+        });
+        const reserved = stored.bookings.reduce(
+          (total, entry) => total + entry.ticketQuantity,
+          0,
+        );
+        assert.equal(stored.seatsAvailable, available);
+        assert.equal(stored.totalCapacity, capacity);
+        assert.equal(reserved, confirmed);
+        assert.equal(stored.totalCapacity, stored.seatsAvailable + reserved);
+      }
+
       const { booking } = await readJson<BookingResponse>(
         await request('POST', bookingPath, 201, {
           body: { tickets: 2 },
@@ -271,12 +302,7 @@ async function main() {
       assert.equal(snapshot.userId, customerUser.id);
       assert.equal(snapshot.eventId, limited.id);
       assert.equal(snapshot.totalPriceMinor, 70_000n);
-      const limitedWhere = { id: limited.id };
-      const reduced = await postgres.database.event.findUniqueOrThrow({
-        where: limitedWhere,
-      });
-      assert.equal(reduced.seatsAvailable, 1);
-      assert.equal(reduced.totalCapacity, 3);
+      await verifyInventory(1, 3, 2);
 
       const excessive = await request('POST', bookingPath, 409, {
         body: { tickets: 2 },
@@ -288,6 +314,76 @@ async function main() {
           message: 'The requested tickets exceed the available seats.',
         },
       });
+      const { booking: secondBooking } = await readJson<BookingResponse>(
+        await request('POST', bookingPath, 201, {
+          body: { tickets: 1 },
+          token: secondToken,
+        }),
+      );
+      const secondBookingWhere = { id: secondBooking.id };
+      const secondSnapshot = await postgres.database.booking.findUniqueOrThrow({
+        where: secondBookingWhere,
+      });
+      assert.equal(secondSnapshot.userId, secondUser.id);
+      assert.equal(secondSnapshot.eventId, limited.id);
+      assert.equal(secondSnapshot.totalPriceMinor, 35_000n);
+      await verifyInventory(0, 3, 3);
+
+      const { event: repriced } = await readJson<EventResponse>(
+        await request('PUT', limitedPath, 200, {
+          body: { name: 'Blue Hour After Dark', ticketPriceMinor: 38_000 },
+          token: adminToken,
+        }),
+      );
+      assert.equal(repriced.ticketPriceMinor, 38_000);
+      const eventMetadata = {
+        eventCode: repriced.eventCode,
+        name: repriced.name,
+        venue: repriced.venue,
+        category: repriced.category,
+        dateTime: repriced.dateTime,
+      };
+      const firstHistory = await readJson<BookingHistoryResponse>(
+        await request('GET', historyPath, 200, { token: customerToken }),
+      );
+      assert.deepEqual(firstHistory, {
+        bookings: [{ ...booking, cancelledAt: null, event: eventMetadata }],
+      });
+
+      const denied = await request('POST', cancellationPath(booking.id), 404, {
+        token: secondToken,
+      });
+      assert.deepEqual(await denied.json(), {
+        error: { code: 'BOOKING_NOT_FOUND', message: 'Booking not found.' },
+      });
+      await verifyInventory(0, 3, 3);
+      const cancelled = await readJson<BookingCancellationResponse>(
+        await request('POST', cancellationPath(booking.id), 200, {
+          token: customerToken,
+        }),
+      );
+      const cancelledAt = cancelled.booking.cancelledAt;
+      assert(cancelledAt);
+      assert.equal(new Date(cancelledAt).toISOString(), cancelledAt);
+      assert.deepEqual(cancelled, {
+        booking: { ...booking, status: 'CANCELLED', cancelledAt },
+        event: eventMetadata,
+      });
+      await verifyInventory(2, 3, 1);
+      const repeated = await request(
+        'POST',
+        cancellationPath(booking.id),
+        409,
+        { token: customerToken },
+      );
+      assert.deepEqual(await repeated.json(), {
+        error: {
+          code: 'BOOKING_ALREADY_CANCELLED',
+          message: 'The booking has already been cancelled.',
+        },
+      });
+      await verifyInventory(2, 3, 1);
+
       await request('POST', addSeatsPath, 403, {
         body: { seats: 2 },
         token: customerToken,
@@ -298,47 +394,9 @@ async function main() {
           token: adminToken,
         }),
       );
-      assert.equal(replenished.seatsAvailable, 3);
+      assert.equal(replenished.seatsAvailable, 4);
       assert.equal(replenished.totalCapacity, 5);
-
-      const responses = await Promise.all(
-        [customerToken, secondToken].map((token) =>
-          request('POST', bookingPath, undefined, {
-            token,
-            body: { tickets: 2 },
-          }),
-        ),
-      );
-      assert.deepEqual(
-        responses.map(({ status }) => status).sort(),
-        [201, 409],
-      );
-      const sold = await postgres.database.event.findUniqueOrThrow({
-        where: limitedWhere,
-        include: { bookings: { where: { status: 'CONFIRMED' } } },
-      });
-      assert.equal(sold.bookings.length, 2);
-      const reserved = sold.bookings.reduce(
-        (total, entry) => total + entry.ticketQuantity,
-        0,
-      );
-      assert.equal(reserved, 4);
-      assert.equal(sold.seatsAvailable, 1);
-      assert.equal(sold.totalCapacity, sold.seatsAvailable + reserved);
-
-      const { event: repriced } = await readJson<EventResponse>(
-        await request('PUT', limitedPath, 200, {
-          body: { ticketPriceMinor: 38_000 },
-          token: adminToken,
-        }),
-      );
-      assert.equal(repriced.ticketPriceMinor, 38_000);
-      assert.deepEqual(
-        await postgres.database.booking.findUniqueOrThrow({
-          where: bookingWhere,
-        }),
-        snapshot,
-      );
+      await verifyInventory(4, 5, 1);
       const blockedDeletion = await request('DELETE', limitedPath, 409, {
         token: adminToken,
       });
@@ -348,8 +406,81 @@ async function main() {
           message: 'The event has confirmed bookings.',
         },
       });
+
+      const secondCancellation = await readJson<BookingCancellationResponse>(
+        await request('POST', cancellationPath(secondBooking.id), 200, {
+          token: secondToken,
+          body: {},
+        }),
+      );
+      const secondCancelledAt = secondCancellation.booking.cancelledAt;
+      assert(secondCancelledAt);
+      assert.deepEqual(secondCancellation, {
+        booking: {
+          ...secondBooking,
+          status: 'CANCELLED',
+          cancelledAt: secondCancelledAt,
+        },
+        event: eventMetadata,
+      });
+      await verifyInventory(5, 5, 0);
+      await request('DELETE', limitedPath, 204, { token: adminToken });
+      const finalListing = await request('GET', events, 200, {
+        token: customerToken,
+      });
+      assert.deepEqual(await finalListing.json(), { events: [peer] });
+      const finalSearch = await request('GET', searchPath, 200, {
+        token: customerToken,
+      });
+      assert.deepEqual(await finalSearch.json(), { events: [] });
+
+      for (const [token, result] of [
+        [customerToken, cancelled],
+        [secondToken, secondCancellation],
+      ] as const) {
+        const history = await readJson<BookingHistoryResponse>(
+          await request('GET', historyPath, 200, { token }),
+        );
+        assert.deepEqual(history, {
+          bookings: [{ ...result.booking, event: eventMetadata }],
+        });
+      }
+      const storedEvent = await postgres.database.event.findUniqueOrThrow({
+        where: limitedWhere,
+      });
+      assert(storedEvent.deletedAt instanceof Date);
+      assert.equal(storedEvent.eventCode, limited.eventCode);
+      assert.equal(storedEvent.ticketPriceMinor, 38_000);
+      assert.equal(storedEvent.seatsAvailable, 5);
+      assert.equal(storedEvent.totalCapacity, 5);
+      assert.deepEqual(
+        await postgres.database.booking.findUniqueOrThrow({
+          where: bookingWhere,
+        }),
+        {
+          ...snapshot,
+          status: 'CANCELLED',
+          cancelledAt: new Date(cancelledAt),
+        },
+      );
+      assert.deepEqual(
+        await postgres.database.booking.findUniqueOrThrow({
+          where: secondBookingWhere,
+        }),
+        {
+          ...secondSnapshot,
+          status: 'CANCELLED',
+          cancelledAt: new Date(secondCancelledAt),
+        },
+      );
+      assert.equal(
+        await postgres.database.booking.count({
+          where: { eventId: limited.id },
+        }),
+        2,
+      );
       console.log(
-        'Compiled authentication, event, booking, and replenishment workflow passed against isolated PostgreSQL.',
+        'All eleven assessment routes passed in the compiled API against isolated PostgreSQL.',
       );
     } finally {
       lines.close();
