@@ -5,7 +5,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 import { createApp } from '../src/app.ts';
-import { testJwt } from './test-auth.ts';
+import { testClock, testJwt } from './test-auth.ts';
+import { contendForEvent } from './test-event-lock.ts';
 import {
   createEventTestContext,
   eventInput,
@@ -119,7 +120,7 @@ test.each([
   ['active', false],
   ['logically deleted', true],
 ] as const)(
-  'rejects a second cancellation for an %s event without changing the first result',
+  'rejects a second cancellation when the event is %s without changing the first result',
   async (_state, deleted) => {
     const event = await context.createEvent(
       eventInput(randomUUID(), { seatsAvailable: 5 }),
@@ -169,6 +170,92 @@ test.each([
     ]);
   },
 );
+
+test.each([
+  ['at the exact start', 0],
+  ['after the start', 1],
+] as const)(
+  'rejects cancellation %s',
+  async (_boundary, millisecondsAfterStart) => {
+    const event = await context.createEvent(
+      eventInput(randomUUID(), { seatsAvailable: 5, dateTime: eventTime(1) }),
+    );
+    const booking = await book(event.id, 2);
+    const now = new Date(Date.parse(event.dateTime) + millisecondsAfterStart);
+    const api = request(
+      createApp({ database: context.database, jwt: testJwt, clock: () => now }),
+    );
+
+    const response = await api
+      .post(`/api/bookings/${booking.id}/cancel`)
+      .auth(context.customerToken, { type: 'bearer' })
+      .expect(409);
+
+    expect(response.body.error.code).toBe('EVENT_ALREADY_STARTED');
+    await expectStillConfirmed(booking);
+  },
+);
+
+test(
+  'rejects cancellation if the event starts while PostgreSQL holds the event lock',
+  { timeout: 15_000 },
+  async () => {
+    let now = testClock();
+    const api = request(
+      createApp({ database: context.database, jwt: testJwt, clock: () => now }),
+    );
+    const event = await context.createEvent(
+      eventInput(randomUUID(), { seatsAvailable: 5, dateTime: eventTime(1) }),
+    );
+    const booking = await book(event.id, 2);
+
+    const [response] = await contendForEvent(
+      context,
+      event.id,
+      async (queue) => {
+        await queue(
+          api
+            .post(`/api/bookings/${booking.id}/cancel`)
+            .auth(context.customerToken, { type: 'bearer' }),
+        );
+        now = new Date(event.dateTime);
+      },
+    );
+
+    expect(response?.status).toBe(409);
+    expect(response?.body.error.code).toBe('EVENT_ALREADY_STARTED');
+    await expectStillConfirmed(booking);
+  },
+);
+
+test('rejects a confirmed booking associated with a deleted event', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 5 }),
+  );
+  const booking = await book(event.id, 2);
+  // The HTTP deletion guard prevents this state. Exercise an out-of-band change in this schema.
+  await context.database.event.update({
+    where: { id: event.id },
+    data: { deletedAt: testClock() },
+  });
+
+  const response = await cancel(booking.id).expect(409);
+
+  expect(response.body.error.code).toBe('BOOKING_CANCELLATION_NOT_ALLOWED');
+  await expectStillConfirmed(booking);
+});
+
+async function expectStillConfirmed(booking: BookingDetails) {
+  await expectInventory(context, booking.eventId, {
+    capacity: 5,
+    available: 3,
+    confirmed: 2,
+    bookings: 1,
+  });
+  await expect(
+    context.database.booking.findUniqueOrThrow({ where: { id: booking.id } }),
+  ).resolves.toMatchObject({ status: 'CONFIRMED', cancelledAt: null });
+}
 
 async function book(
   eventId: string,
