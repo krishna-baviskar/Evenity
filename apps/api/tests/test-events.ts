@@ -65,6 +65,7 @@ export async function createEventTestContext() {
       api,
       admin,
       adminToken,
+      customerId: customerLogin.body.user.id as string,
       customerToken,
       async createEvent(input: EventCreationInput): Promise<EventDetails> {
         const response = await api
