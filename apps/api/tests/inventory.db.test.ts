@@ -57,3 +57,29 @@ test('adds a seat to a sold-out event while preserving the confirmed booking', a
     context.database.booking.findUniqueOrThrow({ where }),
   ).resolves.toEqual(booking);
 });
+
+test('accepts the capacity boundary and rejects the next addition without changing inventory', async () => {
+  const maximumCapacity = 2_147_483_647;
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: maximumCapacity - 1 }),
+  );
+  await context.api
+    .post(`/api/events/${event.id}/book`)
+    .auth(context.customerToken, { type: 'bearer' })
+    .send({ tickets: 1 })
+    .expect(201);
+  const boundary = await addSeats(event.id, 1).expect(200);
+  expect(boundary.body.event).toMatchObject({
+    totalCapacity: maximumCapacity,
+    seatsAvailable: maximumCapacity - 1,
+  });
+
+  const response = await addSeats(event.id, 1).expect(409);
+  expect(response.body.error.code).toBe('INVENTORY_LIMIT_EXCEEDED');
+  await expectInventory(context, event.id, {
+    capacity: maximumCapacity,
+    available: maximumCapacity - 1,
+    confirmed: 1,
+    bookings: 1,
+  });
+});
