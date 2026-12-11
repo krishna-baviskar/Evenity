@@ -175,3 +175,221 @@ test('uses committed inventory even when discovery showed more seats', async () 
     bookings: 1,
   });
 });
+
+test.each([
+  ['missing tickets', {}],
+  ['zero tickets', { tickets: 0 }],
+  ['negative tickets', { tickets: -1 }],
+  ['a fractional count', { tickets: 1.5 }],
+  ['a string count', { tickets: '1' }],
+  ['a null count', { tickets: null }],
+  ['a count above the integer limit', { tickets: 2_147_483_648 }],
+  ['a user override', { tickets: 1, userId: randomUUID() }],
+  ['a unit price override', { tickets: 1, unitPriceMinor: 0 }],
+  ['a total price override', { tickets: 1, totalPriceMinor: '0' }],
+  ['a currency override', { tickets: 1, currency: 'USD' }],
+  ['a status override', { tickets: 1, status: 'CANCELLED' }],
+  ['a role override', { tickets: 1, role: 'ADMIN' }],
+  ['an inventory override', { tickets: 1, seatsAvailable: 500 }],
+  ['the wrong request field', { quantity: 1 }],
+] as const)('rejects %s without touching inventory', async (_label, body) => {
+  const event = await context.createEvent(eventInput(randomUUID()));
+  const response = await context.api
+    .post(`/api/events/${event.id}/book`)
+    .auth(context.customerToken, { type: 'bearer' })
+    .send(body)
+    .expect(400);
+  expect(response.body.error.code).toBe('INVALID_INPUT');
+  await expectInventory(context, event.id, {
+    capacity: event.totalCapacity,
+    available: event.seatsAvailable,
+    confirmed: 0,
+    bookings: 0,
+  });
+});
+
+test.each([
+  ['malformed', '{"tickets":', 400, 'INVALID_JSON'],
+  [
+    'oversized',
+    JSON.stringify({ tickets: 1, extra: 'x'.repeat(8_192) }),
+    413,
+    'BODY_TOO_LARGE',
+  ],
+] as const)('rejects a %s JSON body', async (_label, body, status, code) => {
+  const event = await context.createEvent(eventInput(randomUUID()));
+  const response = await context.api
+    .post(`/api/events/${event.id}/book`)
+    .auth(context.customerToken, { type: 'bearer' })
+    .type('json')
+    .send(body)
+    .expect(status);
+  expect(response.body.error.code).toBe(code);
+  await expectInventory(context, event.id, {
+    capacity: event.totalCapacity,
+    available: event.seatsAvailable,
+    confirmed: 0,
+    bookings: 0,
+  });
+});
+
+test('rejects a malformed event identifier', async () => {
+  const response = await book('not-a-uuid', 1).expect(400);
+  expect(response.body.error.code).toBe('INVALID_INPUT');
+});
+
+test('rejects an unknown event', async () => {
+  const response = await book(randomUUID(), 1).expect(404);
+  expect(response.body.error.code).toBe('EVENT_NOT_FOUND');
+});
+
+test('rejects a logically deleted event without reserving seats', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 3 }),
+  );
+  await context.api
+    .delete(`/api/events/${event.id}`)
+    .auth(context.adminToken, { type: 'bearer' })
+    .expect(204);
+  const response = await book(event.id, 1).expect(404);
+  expect(response.body.error.code).toBe('EVENT_NOT_FOUND');
+  await expectInventory(context, event.id, {
+    capacity: 3,
+    available: 3,
+    confirmed: 0,
+    bookings: 0,
+  });
+});
+
+test.each(['missing', 'invalid', 'removed account', 'stale role'] as const)(
+  'denies booking with %s authentication',
+  async (credential) => {
+    const event = await context.createEvent(
+      eventInput(randomUUID(), { seatsAvailable: 3 }),
+    );
+    const call = context.api
+      .post(`/api/events/${event.id}/book`)
+      .send({ tickets: 1 });
+    if (credential === 'invalid') call.auth('not-a-jwt', { type: 'bearer' });
+    if (credential === 'removed account' || credential === 'stale role') {
+      const { user, token } = await context.registerCustomer();
+      const where = { id: user.id };
+      if (credential === 'removed account')
+        await context.database.user.delete({ where });
+      else
+        await context.database.user.update({ where, data: { role: 'ADMIN' } });
+      call.auth(token, { type: 'bearer' });
+    }
+
+    const response = await call.expect(401);
+    expect(response.body.error.code).toBe('AUTHENTICATION_REQUIRED');
+    expect(response.headers['www-authenticate']).toBe('Bearer');
+    await expectInventory(context, event.id, {
+      capacity: 3,
+      available: 3,
+      confirmed: 0,
+      bookings: 0,
+    });
+  },
+);
+
+test('lets an authenticated administrator reserve the last ticket for a free event', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 1, ticketPriceMinor: 0 }),
+  );
+  const response = await book(event.id, 1, context.adminToken).expect(201);
+  expect(response.body.booking).toMatchObject({
+    tickets: 1,
+    unitPriceMinor: 0,
+    totalPriceMinor: '0',
+    currency: 'INR',
+  });
+  const stored = await expectInventory(context, event.id, {
+    capacity: 1,
+    available: 0,
+    confirmed: 1,
+    bookings: 1,
+  });
+  expect(stored.bookings[0]).toMatchObject({
+    userId: context.admin.id,
+    unitPriceMinor: 0,
+    totalPriceMinor: 0n,
+  });
+});
+
+test('persists and serializes the largest supported booking total exactly', async () => {
+  const maximum = 2_147_483_647;
+  const event = await context.createEvent(
+    eventInput(randomUUID(), {
+      seatsAvailable: maximum,
+      ticketPriceMinor: maximum,
+    }),
+  );
+  const response = await book(event.id, maximum).expect(201);
+  expect(response.body.booking).toMatchObject({
+    tickets: maximum,
+    unitPriceMinor: maximum,
+    totalPriceMinor: '4611686014132420609',
+  });
+  const stored = await expectInventory(context, event.id, {
+    capacity: maximum,
+    available: 0,
+    confirmed: maximum,
+    bookings: 1,
+  });
+  expect(stored.bookings[0]?.totalPriceMinor).toBe(4_611_686_014_132_420_609n);
+});
+
+test('keeps historical pricing when the current event price changes', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 4 }),
+  );
+  const first = await book(event.id, 2).expect(201);
+  const where = { id: first.body.booking.id as string };
+  const snapshot = await context.database.booking.findUniqueOrThrow({ where });
+  const updated = await context.api
+    .put(`/api/events/${event.id}`)
+    .auth(context.adminToken, { type: 'bearer' })
+    .send({ ticketPriceMinor: 38_000, name: 'Blue Hour Encore' })
+    .expect(200);
+  expect(updated.body.event).toMatchObject({
+    seatsAvailable: 2,
+    totalCapacity: 4,
+    ticketPriceMinor: 38_000,
+  });
+
+  const second = await book(event.id, 1).expect(201);
+  expect(second.body.booking).toMatchObject({
+    unitPriceMinor: 38_000,
+    totalPriceMinor: '38000',
+  });
+  expect(second.body.event.name).toBe('Blue Hour Encore');
+  await expect(
+    context.database.booking.findUniqueOrThrow({ where }),
+  ).resolves.toEqual(snapshot);
+  expect(snapshot).toMatchObject({
+    unitPriceMinor: 35_000,
+    totalPriceMinor: 70_000n,
+  });
+  await expectInventory(context, event.id, {
+    capacity: 4,
+    available: 1,
+    confirmed: 3,
+    bookings: 2,
+  });
+});
+
+test('commits identical valid submissions as distinct reservations', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 2 }),
+  );
+  const first = await book(event.id, 1).expect(201);
+  const second = await book(event.id, 1).expect(201);
+  expect(second.body.booking.id).not.toBe(first.body.booking.id);
+  await expectInventory(context, event.id, {
+    capacity: 2,
+    available: 0,
+    confirmed: 2,
+    bookings: 2,
+  });
+});
