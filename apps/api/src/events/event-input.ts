@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { InvalidRequest } from '../http/errors.ts';
 
 export const maxEventInteger = 2_147_483_647;
+export const seatCountSchema = z.int().min(1).max(maxEventInteger);
 
 const text = z
   .string()
@@ -36,7 +37,7 @@ export const createEventSchema = z.strictObject({
 export type EventCreation = z.output<typeof createEventSchema>;
 
 export const addSeatsSchema = z.strictObject({
-  seats: z.int().min(1).max(maxEventInteger),
+  seats: seatCountSchema,
 });
 
 export const eventIdSchema = z.uuid();
