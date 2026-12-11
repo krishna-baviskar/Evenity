@@ -7,6 +7,7 @@ import {
   findOwnedBookingEvent,
   lockOwnedBooking,
   releaseBooking,
+  sumConfirmedTickets,
 } from './booking-repository.ts';
 import {
   toBookingEventDetails,
@@ -45,8 +46,9 @@ export async function cancelBooking(
 
       const cancelledAt = clock();
       if (event.dateTime <= cancelledAt) throw new EventAlreadyStarted();
-      if (locked.ticketQuantity > event.totalCapacity - event.seatsAvailable) {
-        throw new Error('Cancellation would exceed event capacity.');
+      const confirmedTickets = await sumConfirmedTickets(transaction, eventId);
+      if (confirmedTickets !== event.totalCapacity - event.seatsAvailable) {
+        throw new Error('Event inventory does not match confirmed bookings.');
       }
       const booking = await releaseBooking(
         transaction,

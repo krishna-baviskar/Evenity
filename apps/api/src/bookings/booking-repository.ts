@@ -61,6 +61,17 @@ export async function lockOwnedBooking(
   return booking;
 }
 
+export async function sumConfirmedTickets(
+  transaction: Prisma.TransactionClient,
+  eventId: string,
+) {
+  const { _sum } = await transaction.booking.aggregate({
+    where: { eventId, status: 'CONFIRMED' },
+    _sum: { ticketQuantity: true },
+  });
+  return _sum.ticketQuantity;
+}
+
 export async function releaseBooking(
   transaction: Prisma.TransactionClient,
   ownedBooking: OwnedBooking,
