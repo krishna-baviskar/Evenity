@@ -1,8 +1,20 @@
 # From event publication to a reserved seat
 
-On 12 December 2026, an administrator published **An Evening in Amber** for 18 December at 7:30 pm IST in Lantern Theatre, Mumbai. A customer in a separate Edge session found the same event, booked seat **C-A1** for **₹798.25**, signed in again and reopened the seat from My Bookings. The customer then cancelled the booking. Both accounts saw all 14 seats available again. [Administrator recording](../docs/screenshots/publication/administrator.webm) · [Customer recording](../docs/screenshots/publication/customer.webm)
+## Running local customer dashboard
 
-## One performance across both accounts
+On 12 December 2026, the two existing _Ramayan_ screenings in `evenity_dev` had already started at 1:36 am and 1:38 am IST. The signed-in customer saw the empty programme. The dashboard now keeps the stage artwork and offers **Refresh events**. An empty search offers **Browse all events** to clear its filters. [Empty dashboard](../docs/screenshots/local-programme/empty.png) · [Recovery tests](../apps/web/tests/discovery.test.tsx)
+
+An administrator used the event editor on the running local app to publish **Ramayan (local preview)** in Pune. For this preview, we chose 9 January 2027 at 7:30 pm IST and configured 200 numbered seats at the existing ₹20 ticket price. Publication returned HTTP 201 for event `f9f1e1cd-1d61-4315-acc9-8490160b9fed` (`RAMAYAN-PREVIEW-0109`). The Command Centre selected that ID. A customer in a separate Edge session refreshed Events, saw the screening and followed its booking link. [Customer dashboard](../docs/screenshots/local-programme/dashboard.png) · [Seat selection](../docs/screenshots/local-programme/seats.png)
+
+The customer reserved **C-E5**. PostgreSQL recorded booking `69654a30-abf5-41b8-b842-a3b6a9dc4786` at 2,000 paise. The Command Centre showed 199 available, one reserved and 0.5% occupancy. Cancelling from My Bookings released C-E5 and restored 200 available and 0% occupancy. At 390 px with reduced motion, the customer reopened the released seat and reached review at ₹20.00. The preview remains in the development database for the next customer. [Command Centre during the reservation](../docs/screenshots/local-programme/command-centre.png) · [Mobile dashboard](../docs/screenshots/local-programme/mobile-dashboard.png) · [Mobile seat selection](../docs/screenshots/local-programme/mobile-seats.png)
+
+At 4:22 am IST, a later reservation had brought availability to 199. The event counter and the count of available numbered seats agreed. The verification booking was cancelled and its seat was available.
+
+The first local browser run reached review and exited 1 on a text assertion expecting `₹20`. The corrected check matched the displayed `₹20.00`, reopened the same published UUID and completed the journey with exit 0. The two discovery regression cases first failed as expected (exit 1). All nine discovery and search cases then passed (exit 0). The combined suite passed 382 checks, including 256 against isolated PostgreSQL. The seven WebGL-disabled and five WebGL browser journeys, production build, typecheck, lint and format check each exited 0.
+
+## Isolated publication test
+
+On 12 December 2026, an administrator published **An Evening in Amber** for 18 December at 7:30 pm IST in Lantern Theatre, Mumbai. A customer in a separate Edge session found the same event, booked seat **C-A1** for **₹798.25**, signed in again and reopened the seat from My Bookings. The customer then cancelled the booking. Both accounts saw all 14 seats available again. [Administrator recording](../docs/screenshots/publication/administrator.webm) · [Customer recording](../docs/screenshots/publication/customer.webm)
 
 | Action            | Result for event `AMBER-413FC9CD`                                                                                                                                                                                            | Browser evidence                                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
