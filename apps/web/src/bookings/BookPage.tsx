@@ -101,7 +101,7 @@ function BookingWorkflow({ id }: { id: string }) {
   if (state.stage === 'CONFIRMED') {
     const { receipt, review } = state;
     return (
-      <section className="page-stack receipt">
+      <section className="page-stack receipt" data-scene="ticket-reveal">
         <h1 ref={outcomeHeading} tabIndex={-1}>
           Booking confirmed
         </h1>
@@ -176,7 +176,7 @@ function BookingWorkflow({ id }: { id: string }) {
   const selected = parseWholeNumber(quantity, 1, event.seatsAvailable);
 
   return (
-    <section className="page-stack checkout">
+    <section className="page-stack checkout" data-scene="ticket-counter">
       <Link className="back-link" to="/events">
         ← Back to events
       </Link>

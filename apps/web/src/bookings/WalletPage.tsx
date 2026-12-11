@@ -142,7 +142,7 @@ export default function WalletPage() {
   }
 
   return (
-    <section className="page-stack">
+    <section className="page-stack" data-scene="ticket-wallet">
       <header className="page-heading">
         <h1 ref={heading} tabIndex={-1}>
           My Bookings

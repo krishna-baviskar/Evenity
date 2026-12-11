@@ -84,7 +84,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <section className="auth-panel">
+    <section className="auth-panel" data-scene="sign-up">
       <h1>Create your account</h1>
       <p>Keep your live event tickets together in your Evenity wallet.</p>
       <form onSubmit={submit} noValidate>

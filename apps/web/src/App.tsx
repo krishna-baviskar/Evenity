@@ -11,7 +11,9 @@ import { AuthProvider } from './auth/session.tsx';
 import BookPage from './bookings/BookPage.tsx';
 import WalletPage from './bookings/WalletPage.tsx';
 import EventsPage from './events/EventsPage.tsx';
+import LandingPage from './LandingPage.tsx';
 import { retryRead } from './lib/server-state.ts';
+import { Footer } from './ui/Footer.tsx';
 import { Navigation } from './ui/Navigation.tsx';
 
 function AppRoutes() {
@@ -31,7 +33,7 @@ function AppRoutes() {
       <Navigation />
       <main className="shell main" id="main" tabIndex={-1} ref={main}>
         <Routes>
-          <Route path="/" element={<h1>Go Beyond. Go Live.</h1>} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route element={<RequireSession />}>
@@ -60,6 +62,7 @@ function AppRoutes() {
           />
         </Routes>
       </main>
+      <Footer />
     </>
   );
 }

@@ -82,7 +82,7 @@ export default function LoginPage() {
   const pending = auth.state.stage === 'AUTHENTICATING';
 
   return (
-    <section className="auth-panel">
+    <section className="auth-panel" data-scene="sign-in">
       <h1>Sign in</h1>
       {state?.registered === true && (
         <Notice>Account created. Sign in to continue.</Notice>

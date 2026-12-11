@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
   const { API_PORT = '3000' } = loadEnv(mode, workspaceRoot, 'API_PORT');
 
   return {
+    envDir: workspaceRoot,
     plugins: [react(), tailwindcss()],
     server: {
       host: '127.0.0.1',

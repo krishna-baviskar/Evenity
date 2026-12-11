@@ -1,4 +1,5 @@
 import type { EventDetails } from '@evenity/contracts';
+import { CalendarDays, MapPin } from 'lucide-react';
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -26,14 +27,18 @@ export function EventCard({
   const unavailable = eventAvailability(event, now);
   return (
     <article className="event-card" aria-labelledby={titleId}>
-      <div className="event-card-band">
+      <div className="event-card-band" data-category={event.category}>
         <span className="category">{event.category}</span>
         <span className="event-code">{event.eventCode}</span>
       </div>
       <div className="event-card-body">
         <h2 id={titleId}>{event.name}</h2>
-        <p>{event.venue}</p>
-        <p>
+        <p className="event-line">
+          <MapPin size={15} aria-hidden="true" />
+          {event.venue}
+        </p>
+        <p className="event-line">
+          <CalendarDays size={15} aria-hidden="true" />
           <Time value={event.dateTime} />
         </p>
         <p className="event-availability">

@@ -1,3 +1,4 @@
+import { Ticket } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/session.tsx';
@@ -10,6 +11,9 @@ export function Navigation() {
     <header className="site-header">
       <nav className="shell nav" aria-label="Main navigation">
         <Link className="wordmark" to="/">
+          <span className="brand-mark" aria-hidden="true">
+            <Ticket size={21} />
+          </span>{' '}
           Evenity
         </Link>
         <div className="nav-links">
@@ -33,8 +37,16 @@ export function Navigation() {
             </>
           ) : (
             <>
+              <NavLink to="/events" className="guest-discovery">
+                Events
+              </NavLink>
               <NavLink to="/login">Sign in</NavLink>
-              <NavLink to="/register">Create account</NavLink>
+              <NavLink
+                to="/register"
+                className="button button-secondary button-small"
+              >
+                Create account
+              </NavLink>
             </>
           )}
         </div>

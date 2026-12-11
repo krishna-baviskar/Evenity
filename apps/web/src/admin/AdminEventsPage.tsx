@@ -117,7 +117,7 @@ export default function AdminEventsPage() {
   const change = location.state?.eventChange;
 
   return (
-    <section className="page-stack">
+    <section className="page-stack" data-scene="command-centre">
       <header className="page-heading page-heading-split">
         <div>
           <p className="eyebrow">Event administration</p>
