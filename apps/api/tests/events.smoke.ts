@@ -282,7 +282,12 @@ async function main() {
         body: { tickets: 2 },
         token: secondToken,
       });
-      assert.equal((await excessive.json()).error.code, 'INSUFFICIENT_SEATS');
+      assert.deepEqual(await excessive.json(), {
+        error: {
+          code: 'INSUFFICIENT_SEATS',
+          message: 'The requested tickets exceed the available seats.',
+        },
+      });
       await request('POST', addSeatsPath, 403, {
         body: { seats: 2 },
         token: customerToken,
@@ -337,10 +342,12 @@ async function main() {
       const blockedDeletion = await request('DELETE', limitedPath, 409, {
         token: adminToken,
       });
-      assert.equal(
-        (await blockedDeletion.json()).error.code,
-        'EVENT_HAS_ACTIVE_BOOKINGS',
-      );
+      assert.deepEqual(await blockedDeletion.json(), {
+        error: {
+          code: 'EVENT_HAS_ACTIVE_BOOKINGS',
+          message: 'The event has confirmed bookings.',
+        },
+      });
       console.log(
         'Compiled authentication, event, booking, and replenishment workflow passed against isolated PostgreSQL.',
       );
