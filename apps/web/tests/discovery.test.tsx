@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { screen, within } from '@testing-library/react';
+import { expect, test } from 'vitest';
+
+import { concert } from './event-fixtures.ts';
+import {
+  apiError,
+  customer,
+  fillLogin,
+  mockApi,
+  renderApp,
+} from './render-app.tsx';
+
+test('loads authenticated events and disables booking for sold-out or started events', async () => {
+  const listing = Promise.withResolvers<Response>();
+  const fetch = mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : listing.promise,
+  );
+  const { user } = renderApp('/events');
+  await fillLogin(user);
+  expect(await screen.findByText('Loading events…')).toBeTruthy();
+  listing.resolve(
+    Response.json({
+      events: [
+        concert,
+        {
+          ...concert,
+          id: 'a2ca6b0f-5112-4967-aa0c-6b426b1ad908',
+          name: 'No seats left',
+          seatsAvailable: 0,
+        },
+        {
+          ...concert,
+          id: '37bab517-d6c5-4005-a2f9-7e9760600595',
+          name: '<img> Earlier show',
+          dateTime: '2000-02-01T19:30:00.000Z',
+        },
+      ],
+    }),
+  );
+
+  expect(
+    await screen.findByRole('heading', { name: 'Midnight Circuit' }),
+  ).toBeTruthy();
+  expect(screen.getAllByText('₹1,250.25')).toHaveLength(3);
+  expect(screen.getByText('12 seats available', { exact: true })).toBeTruthy();
+  expect(
+    screen
+      .getByRole('link', { name: 'Book tickets for Midnight Circuit' })
+      .getAttribute('href'),
+  ).toBe('/book/' + concert.id);
+  for (const eventName of ['No seats left', '<img> Earlier show']) {
+    const card = screen.getByRole('article', { name: eventName });
+    const control = within(card).getByRole<HTMLButtonElement>('button', {
+      name: 'Book tickets',
+    });
+    expect(control.disabled).toBe(true);
+  }
+  const [url, options] = fetch.mock.calls[1]!;
+  expect(url).toBe('/api/events');
+  expect(new Headers(options.headers).get('Authorization')).toBe(
+    'Bearer customer-token',
+  );
+});
+
+test('leaves a retry control on read errors and shows the empty list after recovery', async () => {
+  let available = false;
+  mockApi((url) => {
+    if (url.endsWith('/login'))
+      return Response.json({ token: 'customer-token', user: customer });
+    if (!available) throw new TypeError('offline');
+    return Response.json({ events: [] });
+  });
+  const { user } = renderApp('/events');
+  await fillLogin(user);
+  const retry = await screen.findByRole(
+    'button',
+    { name: 'Retry' },
+    { timeout: 3000 },
+  );
+  available = true;
+  await user.click(retry);
+  expect(await screen.findByText('No upcoming events')).toBeTruthy();
+});
+
+test('ends the current session when the server rejects its bearer token', async () => {
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : apiError(401, 'AUTHENTICATION_REQUIRED'),
+  );
+  const { user, router } = renderApp('/events');
+  await fillLogin(user);
+  expect(
+    await screen.findByText('Your session expired. Sign in again to continue.'),
+  ).toBeTruthy();
+  expect(router.state.location.pathname).toBe('/login');
+  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+});
