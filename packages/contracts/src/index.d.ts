@@ -51,6 +51,10 @@ export interface BookingInput {
   tickets: number;
 }
 
+export interface AddSeatsInput {
+  seats: number;
+}
+
 export interface BookingDetails extends BookingInput {
   id: string;
   eventId: string;

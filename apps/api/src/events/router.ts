@@ -8,12 +8,14 @@ import { createBookingRouter } from '../bookings/router.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { InvalidRequest } from '../http/errors.ts';
 import {
+  addSeatsSchema,
   createEventSchema,
   eventSearchSchema,
   parseEventId,
   updateEventSchema,
 } from './event-input.ts';
 import {
+  addEventSeats,
   createEvent,
   deleteEvent,
   findUpcomingEvents,
@@ -32,6 +34,22 @@ export function createEventRouter(
     createAuthentication(tokens.verify, (id) => findUserIdentity(database, id)),
   );
   router.use(createBookingRouter(database, clock));
+  router.post(
+    '/:id/add-seats',
+    adminOnly,
+    parseJson,
+    async (request, response) => {
+      const id = parseEventId(request.params.id);
+      const input = addSeatsSchema.safeParse(request.body);
+      if (!input.success)
+        throw new InvalidRequest('Provide a valid seat count.');
+
+      const body: EventResponse = {
+        event: await addEventSeats(database, id, input.data.seats),
+      };
+      response.json(body);
+    },
+  );
   router.post('/', adminOnly, parseJson, async (request, response) => {
     const input = createEventSchema.safeParse(request.body);
     if (!input.success)

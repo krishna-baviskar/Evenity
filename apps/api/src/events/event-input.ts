@@ -35,6 +35,10 @@ export const createEventSchema = z.strictObject({
 
 export type EventCreation = z.output<typeof createEventSchema>;
 
+export const addSeatsSchema = z.strictObject({
+  seats: z.int().min(1).max(maxEventInteger),
+});
+
 export const eventIdSchema = z.uuid();
 
 export function parseEventId(value: string): string {

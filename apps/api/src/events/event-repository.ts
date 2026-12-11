@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
 import { EventCodeConflict, EventNotFound } from './errors.ts';
 import type { EventCreation, EventSearch, EventUpdate } from './event-input.ts';
+import { withActiveEvent } from './event-lock.ts';
 
 const eventCodeConstraint = z.object({
   driverAdapterError: z.object({
@@ -108,6 +109,24 @@ export async function deleteEvent(
     data: { deletedAt },
   });
   if (count === 0) throw new EventNotFound();
+}
+
+export async function addEventSeats(
+  database: PrismaClient,
+  id: string,
+  seats: number,
+): Promise<EventDetails> {
+  const event = await withActiveEvent(database, id, (transaction) =>
+    transaction.event.update({
+      where: { id },
+      data: {
+        seatsAvailable: { increment: seats },
+        totalCapacity: { increment: seats },
+      },
+      select: eventFields,
+    }),
+  );
+  return toEventDetails(event);
 }
 
 function literalSubstring(text: string) {
