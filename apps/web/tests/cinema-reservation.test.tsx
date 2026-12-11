@@ -72,6 +72,13 @@ test('keeps the cinema mounted through assigned-seat review and the server-confi
   render(<RouterProvider router={router} />);
   await fillLogin(user);
   const hall = await screen.findByRole('region', { name: 'Cinema auditorium' });
+  await user.click(screen.getByRole('button', { name: /^Profile/ }));
+  const profile = within(screen.getByRole('region', { name: 'Profile' }));
+  expect(profile.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+  expect(
+    profile.queryByRole('radiogroup', { name: 'Experience mode' }),
+  ).toBeNull();
+  await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Seat list' }));
   const list = await screen.findByRole('dialog', { name: 'Seat list' });
   expect(

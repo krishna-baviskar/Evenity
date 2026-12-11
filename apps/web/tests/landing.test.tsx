@@ -35,4 +35,10 @@ test('lets visitors understand the booking journey and enter a chosen category a
       '/api/events/search?category=concert',
     ),
   );
+  const navigation = within(
+    screen.getByRole('navigation', { name: 'Main navigation' }),
+  );
+  expect(navigation.getByRole('link', { name: 'My Bookings' })).toBeTruthy();
+  expect(navigation.queryByLabelText('Experience settings')).toBeNull();
+  expect(navigation.queryByLabelText('Experience mode')).toBeNull();
 });

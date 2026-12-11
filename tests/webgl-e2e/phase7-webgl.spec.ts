@@ -72,10 +72,11 @@ test('previews all six 3D venue worlds on the public landing page and adapts cle
       name: /Some moments can't be watched/i,
     }),
   ).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Cinematic' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  const stage = page.locator('.venue-stage-container');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(stage).toHaveAttribute('data-experience-mode', 'performance');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(stage).toHaveAttribute('data-experience-mode', 'cinematic');
 
   await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
   await checkAccessibility(page);

@@ -182,20 +182,13 @@ test('reviews the twelve-row cinema in a single viewport and reserves the inspec
       'Cinematic overview with compact preview',
       await measureOverview(canvas),
     );
-    const profile = page.getByRole('button', {
-      name: 'Profile and experience mode',
-    });
-    await profile.click();
-    await page.getByRole('radio', { name: 'Performance' }).click();
-    await profile.click();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect.poll(() => previewBrightness(preview)).toBeGreaterThan(850);
     console.info(
       'Performance overview with compact preview',
       await measureOverview(canvas),
     );
-    await profile.click();
-    await page.getByRole('radio', { name: 'Cinematic' }).click();
-    await profile.click();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
   let hit = false;
   for (const y of [600, 555, 510, 660, 460, 735]) {

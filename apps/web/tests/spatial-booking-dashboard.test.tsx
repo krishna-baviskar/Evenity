@@ -40,13 +40,12 @@ const cinemaEvent = {
   totalCapacity: 192,
 };
 
-test('renders the 3D immersive landing headline and preview portals when WebGL is available, and switches cleanly to Classic mode', async () => {
+test('opens the immersive landing automatically without a rendering selector', async () => {
   mockApi(() => Response.json({ events: [] }));
   const router = createMemoryRouter(
     [{ path: '*', element: <App webglSupportedOverride={true} /> }],
     { initialEntries: ['/'] },
   );
-  const user = userEvent.setup();
   render(<RouterProvider router={router} />);
 
   expect(
@@ -62,14 +61,9 @@ test('renders the 3D immersive landing headline and preview portals when WebGL i
   expect(screen.getByRole('link', { name: 'Sign In' })).toBeTruthy();
   expect(screen.getByText(/Preview layout/i)).toBeTruthy();
 
-  await user.click(screen.getByRole('radio', { name: /Classic/i }));
-  expect(screen.queryByTestId('r3f-webgl-canvas')).toBeNull();
   expect(
-    screen.getByRole('heading', {
-      level: 1,
-      name: /just book it.*experience it/i,
-    }),
-  ).toBeTruthy();
+    screen.queryByRole('radiogroup', { name: 'Experience mode' }),
+  ).toBeNull();
 });
 
 test('connects the interactive venue dashboard, view quality engine and Smart Seat Finder to authoritative general-admission booking', async () => {

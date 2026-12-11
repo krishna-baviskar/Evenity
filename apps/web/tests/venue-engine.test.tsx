@@ -3,10 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test } from 'vitest';
 
-import {
-  ExperienceModeProvider,
-  ExperienceModeSwitch,
-} from '../src/spatial/experience-mode.tsx';
+import { ExperienceModeProvider } from '../src/spatial/experience-mode.tsx';
 import {
   CINEMA_VENUE_CONFIG,
   createPreviewOccupancy,
@@ -133,7 +130,7 @@ test('enforces seat availability, selection limits and deterministic preview occ
   expect(afterUnselect).toEqual([availableSeats[1]!.id]);
 });
 
-test('falls back cleanly without WebGL, switches experience modes and exposes accessible seat selection', async () => {
+test('automatically exposes accessible seat selection when WebGL is unavailable', async () => {
   const user = userEvent.setup();
   const layout = generateVenueLayout(CINEMA_VENUE_CONFIG);
   const unavailable = new Set<string>([layout.seats[0]!.id]);
@@ -141,7 +138,6 @@ test('falls back cleanly without WebGL, switches experience modes and exposes ac
 
   const { rerender } = render(
     <ExperienceModeProvider webglSupported={false}>
-      <ExperienceModeSwitch />
       <VenueStageSurface
         layout={layout}
         unavailableSeatIds={unavailable}
@@ -159,7 +155,7 @@ test('falls back cleanly without WebGL, switches experience modes and exposes ac
   );
 
   expect(
-    screen.getByRole('radio', { name: /Classic/i, checked: true }),
+    screen.getByRole('region', { name: /architectural layout/i }),
   ).toBeTruthy();
   expect(screen.getByText(/Preview layout/i)).toBeTruthy();
 
@@ -177,7 +173,6 @@ test('falls back cleanly without WebGL, switches experience modes and exposes ac
 
   rerender(
     <ExperienceModeProvider webglSupported={false}>
-      <ExperienceModeSwitch />
       <VenueStageSurface
         layout={layout}
         unavailableSeatIds={unavailable}
