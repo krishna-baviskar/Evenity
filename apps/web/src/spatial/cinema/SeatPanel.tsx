@@ -101,6 +101,10 @@ export function SeatPanel(p: Props) {
           Reservation
         </div>
         <h2>{title}</h2>
+        <p className="cin-capacity">
+          {p.event.seatsAvailable}{' '}
+          {p.event.seatsAvailable === 1 ? 'seat available' : 'seats available'}
+        </p>
         <div className="cin-tabs" role="radiogroup" aria-label="Seat display">
           {modes
             .filter(([id]) => p.assigned || id !== 'availability')

@@ -69,13 +69,14 @@ export function createCinemaLayout(
     });
   }
   const demonstration = !Array.isArray(stored?.blocks) || !stored.blocks.length;
-  const source = demonstration
-    ? geometry.blocks.map((block, i) => ({
-        ...block,
-        seatsPerRow: i === 1 ? 10 : 4,
-        seatNumberStart: [1, 5, 15][i] ?? 1,
-      }))
-    : geometry.blocks;
+  const source =
+    demonstration && base.venueType === 'cinema'
+      ? geometry.blocks.map((block, i) => ({
+          ...block,
+          seatsPerRow: i === 1 ? 10 : 4,
+          seatNumberStart: [1, 5, 15][i] ?? 1,
+        }))
+      : geometry.blocks;
   const bands = arrangeBands(source);
   const rows = Math.max(
     1,

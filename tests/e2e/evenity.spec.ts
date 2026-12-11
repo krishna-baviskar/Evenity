@@ -102,8 +102,9 @@ test('customer registers, searches, books, cancels and verifies the restored sea
   await accessibility(page);
 
   await page.getByLabel('Event name').fill('Neon');
+  await page.getByRole('button', { name: 'More filters' }).click();
   await page.getByLabel('Venue').fill('Orbit');
-  await page.getByLabel('Category').fill('concert');
+  await page.getByLabel('Category', { exact: true }).fill('concert');
   await page.getByLabel('From date').fill('2027-01-15');
   await page.getByLabel('Before date').fill('2027-01-17');
   await page.getByLabel('Minimum price (₹)').fill('1200.25');

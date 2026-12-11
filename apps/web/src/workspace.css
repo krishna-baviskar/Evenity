@@ -548,3 +548,376 @@ body:has(.workspace-nav) .site-footer {
     font-size: 0.76rem;
   }
 }
+.programme {
+  gap: clamp(1rem, 1.6vw, 1.5rem);
+}
+.programme-intro {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(18rem, min(48%, 35rem));
+  gap: 1rem;
+  align-items: start;
+}
+.programme-intro h1 {
+  font-size: clamp(2.6rem, 4vw, 4rem);
+}
+.programme .search-panel {
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: 0.5rem;
+}
+.programme-search {
+  display: grid;
+  align-items: stretch;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.programme-search .field label {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.programme-search .button {
+  width: 2.9rem;
+  padding: 0.5rem;
+}
+.programme .advanced-filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 1rem;
+  margin-top: 0.5rem;
+  background: var(--surface);
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+}
+.programme .advanced-filters[hidden] {
+  display: none;
+}
+.category-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.category-nav button {
+  border-radius: 2rem;
+  background: var(--surface-deep);
+  border: 1px solid var(--border);
+  padding: 0.48rem 1.05rem;
+  color: var(--color-platinum);
+  font-size: 0.87rem;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.category-nav button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--gold-ink);
+  border-color: #ddab63;
+  font-weight: 650;
+}
+.featured-event {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(16rem, 23vw, 25rem);
+  border: 1px solid #735a3f;
+  border-radius: 1.2rem;
+  background: #091114;
+  color: #fbf7ed;
+}
+.featured-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 78%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 56% 50%;
+  z-index: -2;
+}
+.featured-event::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      #091115 9%,
+      #091115f5 25%,
+      #091115a3 46%,
+      #09111508 75%
+    ),
+    linear-gradient(0deg, #060e1280, transparent 35%);
+}
+.featured-content {
+  min-width: 0;
+  width: min(58%, 44rem);
+  padding: clamp(1.5rem, 3.6vw, 3.75rem);
+}
+.featured-content .display-category {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #efbd71;
+}
+.feature-title {
+  color: #fffaf1;
+  margin: 0.4rem 0 1rem;
+  font:
+    500 clamp(2.2rem, 4vw, 4.15rem)/1.03 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.feature-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.3rem;
+  margin-bottom: 1.3rem;
+}
+.feature-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #e6ebed;
+  font-size: 0.85rem;
+}
+.feature-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  color: #fff8ea;
+  background: #071014dc;
+  border-radius: 2rem;
+  padding: 0.25rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.feature-controls .round-control {
+  background: #111a1d;
+  border-color: #967345;
+  color: #f5c77f;
+}
+.programme-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.3rem;
+}
+.programme-heading h2 {
+  font-size: clamp(1.6rem, 2.7vw, 2.45rem);
+}
+.programme-heading h2::after {
+  content: '';
+  display: block;
+  width: 2.7rem;
+  height: 0.15rem;
+  margin-top: 0.5rem;
+  background: var(--color-lavender);
+}
+.refresh-events {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  color: var(--color-lavender);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.programme .event-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.3vw, 1.5rem);
+}
+.programme .event-card {
+  background: var(--surface-deep);
+}
+.programme .event-card-band {
+  align-items: flex-start;
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 2.1;
+  background: #152026;
+}
+.event-card-band img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.programme .category,
+.programme .event-code {
+  padding: 0.16rem 0.52rem;
+  border-radius: 1rem;
+  background: #071014df;
+  font-size: 0.64rem;
+}
+.programme .category {
+  border: 1px solid #dfaf68;
+  text-transform: uppercase;
+  color: #ffcf86;
+}
+.programme .event-card h2 {
+  font-size: clamp(1.12rem, 1.45vw, 1.55rem);
+}
+.programme .event-card-body {
+  gap: 0.32rem;
+  padding: 0.9rem 1rem;
+}
+.programme .event-line {
+  align-items: center;
+  font-size: 0.81rem;
+}
+.programme .event-availability {
+  font-size: 0.78rem;
+}
+.programme .event-card-actions {
+  padding-top: 0.5rem;
+}
+.programme .event-card-actions .button {
+  padding: 0.4rem 0.65rem;
+  min-height: 2.25rem;
+  font-size: 0.79rem;
+}
+.checkout-spatial .checkout-top-bar .page-heading {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1rem;
+}
+.booking-poster {
+  width: clamp(3.2rem, 5vw, 5rem);
+  height: 100%;
+  max-height: 7rem;
+  object-fit: cover;
+  grid-row: span 3;
+  border-radius: 0.6rem;
+}
+.checkout-spatial h1 {
+  font-size: clamp(2rem, 3.25vw, 3.4rem);
+}
+.checkout-spatial .checkout-floating-panel,
+.checkout-spatial .spatial-explorer-shell {
+  border-color: var(--border);
+  background: var(--surface-deep);
+}
+.reservation-steps {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reservation-steps li {
+  flex: 1;
+  padding-top: 0.35rem;
+  border-top: 2px solid var(--border);
+  color: var(--quiet);
+  font-size: 0.73rem;
+}
+.reservation-steps [aria-current='step'] {
+  border-color: var(--color-lavender);
+  color: var(--color-lavender);
+  font-weight: 700;
+}
+.reservation-title {
+  font-size: 1.5rem;
+}
+.checkout-spatial .venue-classic-poster {
+  display: grid;
+  place-items: end center;
+  padding: 0.8rem;
+  aspect-ratio: 3.3;
+  min-height: 6rem;
+  background:
+    linear-gradient(0deg, #061013aa, transparent 60%),
+    url('/cinema/fog-crossing.webp') center / cover;
+}
+.checkout-spatial [data-venue-type='theatre'] .venue-classic-poster {
+  background-image:
+    linear-gradient(0deg, #061013aa, transparent 60%),
+    url('/programme/theatre.jpg');
+}
+.checkout-spatial [data-venue-type='concert'] .venue-classic-poster {
+  background-image:
+    linear-gradient(0deg, #061013aa, transparent 60%),
+    url('/programme/concert.jpg');
+}
+.checkout-spatial [data-venue-type='conference'] .venue-classic-poster {
+  background-image:
+    linear-gradient(0deg, #061013aa, transparent 60%),
+    url('/programme/conference.jpg');
+}
+.checkout-spatial .venue-classic-screen-indicator {
+  background: #0c1419e0;
+  border-color: #9a7c53;
+  color: #f5d8a6;
+}
+.checkout-spatial .spatial-mode-note {
+  color: var(--muted);
+}
+.checkout-spatial .venue-seat-map {
+  max-height: 25rem;
+  overflow-y: auto;
+}
+@media (max-width: 1000px) {
+  .programme .event-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .programme-intro {
+    grid-template-columns: 1fr;
+  }
+  .featured-content {
+    width: 85%;
+    padding: 1.3rem 1.1rem 3.5rem;
+  }
+  .featured-art {
+    width: 100%;
+  }
+  .featured-event::before {
+    background: linear-gradient(90deg, #071013ed 8%, #071013bd 65%, #07101355);
+  }
+  .feature-controls {
+    bottom: 0.5rem;
+    right: 0.5rem;
+  }
+  .category-nav {
+    flex-wrap: nowrap;
+    overflow: auto;
+    padding: 0.3rem;
+  }
+  .category-nav button {
+    flex: none;
+  }
+}
+@media (max-width: 480px) {
+  .programme .event-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.checkout-spatial .venue-hud-overlay {
+  position: relative;
+}
+.checkout-spatial .venue-seat-tooltip {
+  position: absolute;
+  right: 0.4rem;
+  bottom: calc(100% + 0.45rem);
+  z-index: 2;
+  pointer-events: none;
+}
+body:has(.workspace-nav) .main:has(.cinema-room) {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}

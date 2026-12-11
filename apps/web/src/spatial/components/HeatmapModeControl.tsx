@@ -9,9 +9,11 @@ const MODES: ReadonlyArray<{ id: HeatmapMode; label: string }> = [
 export function HeatmapModeControl({
   mode,
   onChange,
+  showAvailability = true,
 }: {
   mode: HeatmapMode;
   onChange(next: HeatmapMode): void;
+  showAvailability?: boolean;
 }) {
   return (
     <div className="heatmap-control">
@@ -20,7 +22,9 @@ export function HeatmapModeControl({
         role="radiogroup"
         aria-label="Seat visualization mode"
       >
-        {MODES.map((item) => {
+        {MODES.filter(
+          (item) => showAvailability || item.id !== 'availability',
+        ).map((item) => {
           const checked = mode === item.id;
           return (
             <button

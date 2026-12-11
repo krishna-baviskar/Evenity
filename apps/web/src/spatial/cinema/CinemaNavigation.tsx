@@ -54,19 +54,17 @@ export function CinemaNavigation({
         <span className="cin-brand-icon">
           <Aperture size={27} strokeWidth={1.7} />
         </span>
-        <span>
-          EVENITY<small>Cinema hall</small>
-        </span>
+        <span>Evenity</span>
       </Link>
       <nav className="cin-destinations cin-glass" aria-label="Main navigation">
         <Link to="/events">
           <Compass />
-          Explore
+          Events
         </Link>
-        <span aria-current="page">Cinema</span>
+        <span aria-current="page">Booking</span>
         <Link to="/bookings">
           <Ticket />
-          My Tickets
+          My Bookings
         </Link>
       </nav>
       <div className="cin-utilities" ref={actions}>
@@ -130,7 +128,7 @@ export function CinemaNavigation({
                   Explore events
                 </Link>
                 <Link className="cin-mobile-destination" to="/bookings">
-                  My Tickets
+                  My Bookings
                 </Link>
                 <p>
                   <Settings2 size={15} /> Experience mode

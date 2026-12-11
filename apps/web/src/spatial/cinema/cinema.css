@@ -40,7 +40,7 @@
   --ink: #edf4f8;
   --sub: #acbcc8;
   --line: #35434f;
-  --accent: #98e0e9;
+  --accent: #f0b96c;
   --rose: #f18dbb;
   --edge: clamp(16px, 1.65vw, 26px);
   --rail: clamp(288px, 22.2vw, 336px);
@@ -59,6 +59,14 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
   color-scheme: dark;
+}
+.cin-capacity {
+  margin: 0 0 0.55rem;
+  color: var(--sub);
+}
+.cinema-room[data-venue='theatre'] {
+  --accent: #f0b96c;
+  --rose: #f2b15f;
 }
 .cinema-room[data-theme='light'] {
   --page: #eff2f3;
@@ -648,7 +656,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(105deg, #a8e7ec, #becaf2);
+  background: linear-gradient(105deg, #f3c783, #e5a653);
   color: #132333 !important;
   font-weight: 650;
   width: 100%;

@@ -30,7 +30,7 @@ export function VenueInfoOverlay({
         </span>
         {isPreviewData && (
           <span className="venue-badge venue-badge-preview">
-            Preview layout · Simulated sample occupancy
+            Preview layout · Example sightlines
           </span>
         )}
       </div>
@@ -46,7 +46,11 @@ export function VenueInfoOverlay({
           </p>
           <div className="venue-seat-tooltip-meta">
             <span>
-              {isSeatUnavailable ? 'Unavailable (Reserved)' : 'Available'}
+              {isPreviewData
+                ? 'Example sightline'
+                : isSeatUnavailable
+                  ? 'Unavailable (Reserved)'
+                  : 'Available'}
             </span>
             {unitPriceMinor !== undefined && (
               <span>{formatInr(unitPriceMinor)}</span>

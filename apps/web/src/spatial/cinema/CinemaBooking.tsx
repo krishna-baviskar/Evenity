@@ -24,6 +24,7 @@ import {
   type BookingState,
 } from '../../bookings/booking-state.ts';
 import { formatInr } from '../../lib/money.ts';
+import { eventArtwork } from '../../events/event-artwork.ts';
 import { parseWholeNumber } from '../../lib/numbers.ts';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { resolveCameraTargetPose } from '../camera-math.ts';
@@ -67,6 +68,7 @@ export function CinemaBooking(p: Props) {
   const mode = useExperienceMode();
   const appearance = useAppearance();
   const assigned = event.bookingMode === 'ASSIGNED_SEATING';
+  const theatre = p.config.venueType === 'theatre';
   const stored = p.seatMap?.venueLayout;
   const inventory = p.seatMap?.seats;
   const layout = useMemo(
@@ -184,13 +186,14 @@ export function CinemaBooking(p: Props) {
   return (
     <div
       className="cinema-room"
+      data-venue={p.config.venueType}
       data-theme={appearance.light ? 'light' : 'dark'}
       data-sheet={sheet}
       data-info={info}
     >
       <section
         className="cin-hall"
-        aria-label="Cinema auditorium"
+        aria-label={theatre ? 'Theatre auditorium' : 'Cinema auditorium'}
         ref={pointer}
         onPointerMove={(e) => {
           const el = pointer.current;
@@ -274,7 +277,7 @@ export function CinemaBooking(p: Props) {
           aria-expanded={info}
         >
           <span className="cin-kicker">
-            <Clapperboard size={15} /> Cinema
+            <Clapperboard size={15} /> {event.category}
           </span>
           {info ? <ChevronUp /> : <ChevronDown />}
         </button>
@@ -282,7 +285,7 @@ export function CinemaBooking(p: Props) {
           {info && (
             <img
               className="cin-artwork"
-              src="/cinema/tidal-crossing.webp"
+              src={eventArtwork(event.category)}
               alt=""
               width={46}
               height={64}
@@ -481,7 +484,11 @@ export function CinemaBooking(p: Props) {
         >
           <label className="cin-list-label">
             Row
-            <select value={row} onChange={(e) => setRow(e.target.value)}>
+            <select
+              aria-label="Row"
+              value={row}
+              onChange={(e) => setRow(e.target.value)}
+            >
               {rows.map((id) => (
                 <option key={id}>{id}</option>
               ))}

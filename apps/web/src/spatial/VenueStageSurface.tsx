@@ -234,11 +234,13 @@ export function VenueStageSurface({
                             : '';
                         const scorePart =
                           score !== undefined ? `, view ${score} of 100` : '';
-                        const statusPart = unavailable
-                          ? ', unavailable'
-                          : selected
-                            ? ', selected'
-                            : ', available';
+                        const statusPart = isPreviewData
+                          ? ', example sightline'
+                          : unavailable
+                            ? ', unavailable'
+                            : selected
+                              ? ', selected'
+                              : ', available';
                         return (
                           <button
                             key={seat.id}

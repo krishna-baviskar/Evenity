@@ -23,6 +23,7 @@ test('combines filters using exact paise and inclusive/exclusive local date boun
   const { user, router } = renderApp('/events');
   await fillLogin(user);
   await screen.findByRole('heading', { name: concert.name });
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
   await user.type(screen.getByLabelText('Event name'), 'Midnight');
   await user.type(screen.getByLabelText('Venue'), 'Orbit');
   await user.type(screen.getByLabelText('Category'), 'concert');
@@ -96,6 +97,7 @@ test('surfaces search failures and rejects inverted price ranges before sending 
   const { user } = renderApp('/events');
   await fillLogin(user);
   const name = await screen.findByLabelText('Event name');
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
   await user.type(name, 'Orbit');
   await user.type(screen.getByLabelText('Minimum price (₹)'), '99');
   const max = screen.getByLabelText('Maximum price (₹)');

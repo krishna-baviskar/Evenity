@@ -98,7 +98,7 @@ export function resolveVenueConfigForEvent(event: {
     if ('venueConfig' in event.venueLayout && event.venueLayout.venueConfig) {
       const parsed = validateVenueConfig(event.venueLayout.venueConfig);
       if (parsed.success) {
-        return parsed.data as VenueConfig;
+        return { ...(parsed.data as VenueConfig), name: event.venue };
       }
     }
 

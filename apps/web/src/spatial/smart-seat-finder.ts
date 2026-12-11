@@ -34,24 +34,6 @@ export interface SeatRecommendation {
   explanation: string;
 }
 
-function seatFitsBudget(
-  seat: GeneratedSeat,
-  baseUnitPriceMinor: number | undefined,
-  maxUnitBudgetMinor: number | undefined,
-): boolean {
-  if (
-    baseUnitPriceMinor === undefined ||
-    maxUnitBudgetMinor === undefined ||
-    maxUnitBudgetMinor <= 0
-  ) {
-    return true;
-  }
-  const estimatedSeatPrice = Math.round(
-    baseUnitPriceMinor * seat.priceMultiplier,
-  );
-  return estimatedSeatPrice <= maxUnitBudgetMinor;
-}
-
 function scoreSingleSeatForPreference(
   seat: GeneratedSeat,
   preference: SeatFinderPreference,
@@ -78,22 +60,20 @@ function scoreSingleSeatForPreference(
       : seat.classId === 'prime'
         ? 72
         : 40;
-  const economyScore = Math.max(0, 140 - seat.priceMultiplier * 55);
 
   switch (preference) {
     case 'best-overall':
+    case 'budget':
     case 'group':
       return viewScore;
     case 'closest':
       return closenessScore * 0.72 + viewScore * 0.28;
     case 'most-centred':
       return horizontal * 0.74 + viewScore * 0.26;
-    case 'budget':
-      return economyScore * 0.68 + viewScore * 0.32;
     case 'premium-comfort':
       return comfortBonus * 0.58 + viewScore * 0.42;
     case 'balanced':
-      return (viewScore / Math.pow(seat.priceMultiplier, 0.45)) * 0.95;
+      return viewScore * 0.75 + comfortBonus * 0.25;
   }
 }
 
@@ -116,11 +96,11 @@ function describeRecommendation(
       : preference === 'most-centred'
         ? 'a centred viewing angle'
         : preference === 'budget'
-          ? 'accessible tier value'
+          ? 'a clear view at the event ticket price'
           : preference === 'premium-comfort'
             ? `${first.classLabel.toLowerCase()} comfort spacing`
             : preference === 'balanced'
-              ? 'balanced sightline quality and tier value'
+              ? 'a balance of sightline and comfort'
               : 'a centred viewing angle and comfortable distance';
 
   if (isSplit) {
@@ -140,6 +120,12 @@ export function recommendSeats(
 ): SeatRecommendation | null {
   const quantity = Math.floor(request.quantity);
   if (quantity <= 0 || layout.seats.length === 0) return null;
+  if (
+    request.baseUnitPriceMinor !== undefined &&
+    request.maxUnitBudgetMinor !== undefined &&
+    request.baseUnitPriceMinor > request.maxUnitBudgetMinor
+  )
+    return null;
 
   const quality =
     request.precomputedQuality ?? evaluateVenueViewQuality(layout);
@@ -148,15 +134,6 @@ export function recommendSeats(
   const blockRows = new Map<string, GeneratedSeat[]>();
   for (const seat of layout.seats) {
     if (request.unavailableIds.has(seat.id)) continue;
-    if (
-      !seatFitsBudget(
-        seat,
-        request.baseUnitPriceMinor,
-        request.maxUnitBudgetMinor,
-      )
-    ) {
-      continue;
-    }
     const key = `${seat.blockId}::${seat.rowLabel}`;
     const list = blockRows.get(key) ?? [];
     list.push(seat);
@@ -216,15 +193,6 @@ export function recommendSeats(
     const byRow = new Map<string, GeneratedSeat[]>();
     for (const seat of layout.seats) {
       if (request.unavailableIds.has(seat.id)) continue;
-      if (
-        !seatFitsBudget(
-          seat,
-          request.baseUnitPriceMinor,
-          request.maxUnitBudgetMinor,
-        )
-      ) {
-        continue;
-      }
       const list = byRow.get(seat.rowLabel) ?? [];
       list.push(seat);
       byRow.set(seat.rowLabel, list);

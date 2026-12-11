@@ -15,8 +15,7 @@ const PREFERENCES: ReadonlyArray<{
   { id: 'best-overall', label: 'Best overall view' },
   { id: 'most-centred', label: 'Most centred' },
   { id: 'closest', label: 'Closest to stage' },
-  { id: 'balanced', label: 'Balanced value' },
-  { id: 'budget', label: 'Budget-friendly' },
+  { id: 'balanced', label: 'View and comfort' },
   { id: 'premium-comfort', label: 'Premium comfort' },
   { id: 'group', label: 'Group seating' },
 ];
@@ -27,6 +26,7 @@ export function SmartSeatFinderPanel({
   unavailableIds,
   qualitySummary,
   baseUnitPriceMinor,
+  preview = false,
   onApplyRecommendation,
 }: {
   layout: GeneratedVenueLayout;
@@ -34,6 +34,7 @@ export function SmartSeatFinderPanel({
   unavailableIds: ReadonlySet<string>;
   qualitySummary: VenueViewQualitySummary;
   baseUnitPriceMinor?: number | undefined;
+  preview?: boolean;
   onApplyRecommendation(recommendation: SeatRecommendation): void;
 }) {
   const [preference, setPreference] =
@@ -68,7 +69,6 @@ export function SmartSeatFinderPanel({
     >
       <div className="smart-finder-header">
         <strong>Smart Seat Finder</strong>
-        <span className="venue-class-pill">Deterministic scoring</span>
       </div>
 
       <div className="field">
@@ -110,7 +110,9 @@ export function SmartSeatFinderPanel({
 
       {lastResult && (
         <p className="smart-finder-explanation" role="status">
-          {lastResult.explanation}
+          {preview
+            ? 'Suggested sightlines: ' + lastResult.seatIds.join(', ')
+            : lastResult.explanation}
         </p>
       )}
       {lastResult === null && (

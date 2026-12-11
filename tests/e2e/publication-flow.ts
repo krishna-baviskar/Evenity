@@ -1,19 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { EventResponse } from '@evenity/contracts';
 import type { Page } from '@playwright/test';
 import { expect, open, signIn, test } from './system.ts';
 
+const evidenceFolder = new URL(
+  '../../docs/screenshots/publication/',
+  import.meta.url,
+);
+
 async function capturePublication(page: Page, name: string) {
   if (process.env.EVENITY_CAPTURE_PUBLICATION !== '1') return;
-  const folder = new URL(
-    '../../docs/screenshots/publication/',
-    import.meta.url,
-  );
-  await mkdir(folder, { recursive: true });
+  await mkdir(evidenceFolder, { recursive: true });
   await page.screenshot({
-    path: fileURLToPath(new URL(name + '.png', folder)),
+    path: fileURLToPath(new URL(name + '.png', evidenceFolder)),
     animations: 'disabled',
   });
 }
@@ -126,20 +127,36 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
             buyer.locator('.venue-canvas-frame canvas').first(),
           ).toBeVisible();
           await buyer
-            .getByRole('button', { name: 'Keyboard seat list' })
+            .getByRole('button', { name: 'Seat list', exact: true })
             .click();
+          await buyer
+            .getByRole('dialog', { name: 'Seat list' })
+            .getByLabel('Row', { exact: true })
+            .selectOption('A');
         }
-        await buyer.getByRole('button', { name: /^Seat C-A1,/ }).click();
+        const assignedSeat = buyer.getByRole('button', { name: /^Seat C-A1,/ });
+        await assignedSeat.click();
+        await expect(assignedSeat).toHaveAttribute('aria-pressed', 'true');
         if (rendering === 'WebGL') {
           await buyer
-            .getByRole('button', { name: 'Hide keyboard seat list' })
+            .getByRole('button', { name: 'Done', exact: true })
             .click();
           await buyer.evaluate(() => window.scrollTo(0, 0));
           await capturePublication(buyer, 'booking');
         }
-        await panel.getByRole('button', { name: 'Review booking' }).click();
-        await expect(panel.getByText('₹798.25').last()).toBeVisible();
-        await panel.getByRole('button', { name: 'Confirm booking' }).click();
+        await panel
+          .getByRole('button', {
+            name: rendering === 'WebGL' ? 'Book 1 seat' : 'Review booking',
+          })
+          .click();
+        const review =
+          rendering === 'WebGL'
+            ? buyer.getByRole('dialog', { name: 'Review your booking' })
+            : panel;
+        await expect(
+          review.getByText('₹798.25', { exact: true }).last(),
+        ).toBeVisible();
+        await review.getByRole('button', { name: 'Confirm booking' }).click();
         await expect(
           buyer.getByRole('heading', { name: 'Booking confirmed' }),
         ).toBeVisible();
@@ -156,6 +173,12 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
             where: { eventId_seatId: { eventId: event.id, seatId: 'C-A1' } },
           });
         expect((await seat()).activeBookingId).toBe(booking.id);
+        const reserved = await system.database.event.findUniqueOrThrow({
+          where: { id: event.id },
+        });
+        expect(reserved.seatsAvailable).toBe(13);
+        if (rendering === 'WebGL')
+          await capturePublication(buyer, 'confirmation');
         await page.getByRole('button', { name: 'Refresh inventory' }).click();
         const row = page.getByRole('row', { name: new RegExp(name) });
         await expect(
@@ -184,6 +207,14 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
           ticket.getByText('Cancelled', { exact: true }),
         ).toBeVisible();
         expect((await seat()).activeBookingId).toBeNull();
+        const restored = await system.database.event.findUniqueOrThrow({
+          where: { id: event.id },
+        });
+        const cancelled = await system.database.booking.findUniqueOrThrow({
+          where: { id: booking.id },
+        });
+        expect(restored.seatsAvailable).toBe(record.totalCapacity);
+        expect(cancelled.status).toBe('CANCELLED');
         await page.reload();
         await signIn(page, system.operator);
         await expect(
@@ -194,6 +225,33 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
             .getByRole('region', { name: 'Upcoming inventory' })
             .getByText('0%'),
         ).toBeVisible();
+        if (
+          rendering === 'WebGL' &&
+          process.env.EVENITY_CAPTURE_PUBLICATION === '1'
+        ) {
+          const evidence = {
+            eventId: record.id,
+            eventCode: record.eventCode,
+            name: record.name,
+            startsAt: record.dateTime,
+            venue: record.venue,
+            bookingMode: record.bookingMode,
+            capacity: record.totalCapacity,
+            availableAtPublication: record.seatsAvailable,
+            bookingId: booking.id,
+            seat: (await seat()).seatId,
+            unitPriceMinor: booking.unitPriceMinor,
+            totalPriceMinor: booking.totalPriceMinor.toString(),
+            currency: booking.currency,
+            availableAfterBooking: reserved.seatsAvailable,
+            availableAfterCancellation: restored.seatsAvailable,
+            finalBookingStatus: cancelled.status,
+          };
+          await writeFile(
+            new URL('verification.json', evidenceFolder),
+            JSON.stringify(evidence, null, 2) + '\n',
+          );
+        }
       } finally {
         await context.close();
       }

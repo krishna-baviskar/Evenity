@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAccountApi } from '../auth/session.tsx';
 import { fetchEventSeatMap } from '../events/api.ts';
 import { eventAvailability } from '../events/availability.ts';
+import { eventArtwork } from '../events/event-artwork.ts';
 import { useEventDetails } from '../events/queries.ts';
 import { formatInr, multiplyPaise } from '../lib/money.ts';
 import { parseWholeNumber } from '../lib/numbers.ts';
@@ -102,8 +103,9 @@ function BookingWorkflow({ id }: { id: string }) {
     );
   if (
     event &&
-    cinema &&
-    venueConfig?.venueType === 'cinema' &&
+    venueConfig &&
+    ((cinema && venueConfig.venueType === 'cinema') ||
+      venueConfig.venueType === 'theatre') &&
     mode !== 'classic'
   ) {
     return (
@@ -238,6 +240,11 @@ function BookingWorkflow({ id }: { id: string }) {
             ← Back to events
           </Link>
           <header className="page-heading">
+            <img
+              className="booking-poster"
+              src={eventArtwork(event.category)}
+              alt=""
+            />
             <p className="eyebrow">
               {event.category} · {event.eventCode}
               {isAssignedSeating ? ' · Assigned seating' : ''}
@@ -263,7 +270,6 @@ function BookingWorkflow({ id }: { id: string }) {
         {inventoryReady ? (
           <VenueBookingExplorer
             config={venueConfig}
-            eventId={event.id}
             eventTitle={event.name}
             bookingMode={
               isAssignedSeating ? 'ASSIGNED_SEATING' : 'GENERAL_ADMISSION'
@@ -301,6 +307,16 @@ function BookingWorkflow({ id }: { id: string }) {
           }
           aria-label="Ticket reservation panel"
         >
+          <ol className="reservation-steps" aria-label="Reservation progress">
+            <li aria-current={!review ? 'step' : undefined}>
+              {isAssignedSeating ? 'Seats' : 'Tickets'}
+            </li>
+            <li aria-current={review ? 'step' : undefined}>Review</li>
+            <li>Confirmation</li>
+          </ol>
+          <h2 className="reservation-title">
+            {isAssignedSeating ? 'Choose your seats' : 'Your reservation'}
+          </h2>
           <dl className="details-grid">
             <div>
               <dt>Price per ticket</dt>

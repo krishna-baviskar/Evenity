@@ -123,7 +123,7 @@ test('connects the interactive venue dashboard, view quality engine and Smart Se
   await user.type(qtyInput, '2');
 
   await user.click(screen.getByRole('button', { name: /Recommend 2 seats/i }));
-  expect(screen.getByText(/adjacent available seats/i)).toBeTruthy();
+  expect(screen.getByText(/Suggested sightlines:/i)).toBeTruthy();
 
   // Toggle View quality heatmap
   await user.click(screen.getByRole('radio', { name: /View quality/i }));

@@ -43,7 +43,12 @@ test('selects persisted events and calculates occupancy across upcoming capacity
     name: 'Upcoming inventory',
   });
   expect(within(summary).getByText('8%')).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: 'Select Matinee' }));
+  await user.click(
+    within(screen.getByRole('group', { name: 'Event selection' })).getByRole(
+      'button',
+      { name: /Matinee/ },
+    ),
+  );
   const panel = screen.getByRole('complementary', { name: 'Selected event' });
   expect(within(panel).getByRole('heading', { name: 'Matinee' })).toBeTruthy();
   expect(

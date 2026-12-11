@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { z } from 'zod';
 
@@ -22,6 +22,10 @@ export function SearchForm({
   apply(values: FilterValues): void;
 }) {
   const signature = new URLSearchParams(values).toString();
+  const [advanced, setAdvanced] = useState(
+    Object.keys(values).some((key) => key !== 'name') ||
+      Object.keys(urlErrors).length > 0,
+  );
   const [draftError, setDraftError] = useState<{
     signature: string;
     fields: FilterErrors;
@@ -35,6 +39,7 @@ export function SearchForm({
     const filters = readFilters(new FormData(form));
     const parsed = searchFilters.safeParse(filters);
     if (!parsed.success) {
+      setAdvanced(true);
       setDraftError({
         signature,
         fields: z.flattenError(parsed.error).fieldErrors,
@@ -53,87 +58,106 @@ export function SearchForm({
       onSubmit={submit}
       noValidate
     >
-      <div key={signature} className="filter-grid">
-        <Input
-          name="name"
-          label="Event name"
-          type="search"
-          placeholder="Search by name"
-          defaultValue={values.name}
-          error={errors.name?.[0]}
-        />
-        <Input
-          name="venue"
-          label="Venue"
-          placeholder="City or venue"
-          defaultValue={values.venue}
-          error={errors.venue?.[0]}
-        />
-        <Input
-          name="category"
-          label="Category"
-          placeholder="Concert, sports…"
-          list="search-categories"
-          defaultValue={values.category}
-          error={errors.category?.[0]}
-        />
-        <datalist id="search-categories">
-          <option value="concert" />
-          <option value="sports" />
-          <option value="conference" />
-          <option value="theatre" />
-        </datalist>
-        <Input
-          name="startDate"
-          label="From date"
-          type="date"
-          defaultValue={values.startDate}
-          hint={'Inclusive · ' + timeZone}
-          error={errors.startDate?.[0]}
-        />
-        <Input
-          name="endDate"
-          label="Before date"
-          type="date"
-          defaultValue={values.endDate}
-          hint={'Exclusive · ' + timeZone}
-          error={errors.endDate?.[0]}
-        />
-        <Input
-          name="minPrice"
-          label="Minimum price (₹)"
-          inputMode="decimal"
-          placeholder="0.00"
-          defaultValue={values.minPrice}
-          error={errors.minPrice?.[0]}
-        />
-        <Input
-          name="maxPrice"
-          label="Maximum price (₹)"
-          inputMode="decimal"
-          placeholder="Any price"
-          defaultValue={values.maxPrice}
-          error={errors.maxPrice?.[0]}
-        />
+      <div key={signature}>
+        <div className="programme-search">
+          <Input
+            name="name"
+            label="Event name"
+            type="search"
+            placeholder="Search events by name"
+            defaultValue={values.name}
+            error={errors.name?.[0]}
+          />
+          <Button
+            type="submit"
+            aria-label="Search events"
+            title="Search events"
+          >
+            <Search size={18} />
+          </Button>
+          <Button
+            className="button-secondary"
+            aria-expanded={advanced}
+            aria-label="More filters"
+            title="More filters"
+            onClick={() => setAdvanced(!advanced)}
+          >
+            <SlidersHorizontal size={18} />
+          </Button>
+        </div>
+        <div className="advanced-filters filter-grid" hidden={!advanced}>
+          <Input
+            name="venue"
+            label="Venue"
+            placeholder="City or venue"
+            defaultValue={values.venue}
+            error={errors.venue?.[0]}
+          />
+          <Input
+            name="category"
+            label="Category"
+            placeholder="Concert, sports…"
+            list="search-categories"
+            defaultValue={values.category}
+            error={errors.category?.[0]}
+          />
+          <datalist id="search-categories">
+            <option value="concert" />
+            <option value="sports" />
+            <option value="conference" />
+            <option value="theatre" />
+          </datalist>
+          <Input
+            name="startDate"
+            label="From date"
+            type="date"
+            defaultValue={values.startDate}
+            hint={'Inclusive · ' + timeZone}
+            error={errors.startDate?.[0]}
+          />
+          <Input
+            name="endDate"
+            label="Before date"
+            type="date"
+            defaultValue={values.endDate}
+            hint={'Exclusive · ' + timeZone}
+            error={errors.endDate?.[0]}
+          />
+          <Input
+            name="minPrice"
+            label="Minimum price (₹)"
+            inputMode="decimal"
+            placeholder="0.00"
+            defaultValue={values.minPrice}
+            error={errors.minPrice?.[0]}
+          />
+          <Input
+            name="maxPrice"
+            label="Maximum price (₹)"
+            inputMode="decimal"
+            placeholder="Any price"
+            defaultValue={values.maxPrice}
+            error={errors.maxPrice?.[0]}
+          />
+        </div>
       </div>
       {Object.keys(errors).length > 0 && (
         <ErrorMessage>Check the highlighted search filters.</ErrorMessage>
       )}
-      <div className="actions">
-        <Button type="submit">
-          <Search size={17} aria-hidden="true" /> Search events
-        </Button>
-        <Button
-          className="button-secondary"
-          onClick={(event) => {
-            event.currentTarget.form?.reset();
-            setDraftError(undefined);
-            apply({});
-          }}
-        >
-          Clear filters
-        </Button>
-      </div>
+      {(advanced || signature) && (
+        <div className="actions">
+          <Button
+            className="button-secondary"
+            onClick={(event) => {
+              event.currentTarget.form?.reset();
+              setDraftError(undefined);
+              apply({});
+            }}
+          >
+            Clear filters
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

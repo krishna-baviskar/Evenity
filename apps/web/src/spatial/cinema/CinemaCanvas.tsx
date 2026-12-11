@@ -1,5 +1,5 @@
 import { Canvas, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html, useTexture } from '@react-three/drei';
 import { Component, Suspense, useEffect, type ReactNode } from 'react';
 import { ACESFilmicToneMapping, PMREMGenerator, SRGBColorSpace } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -62,7 +62,7 @@ function ContextEvents({ lost }: { lost(): void }) {
     canvas.tabIndex = 0;
     canvas.setAttribute(
       'aria-label',
-      'Interactive cinema. Drag to look around, or use the seat list to inspect seats.',
+      'Interactive auditorium. Drag to look around, or use the seat list to inspect seats.',
     );
     const report = (e: Event) => {
       e.preventDefault();
@@ -89,6 +89,29 @@ function ReflectedLight() {
     };
   }, [gl, scene]);
   return null;
+}
+
+function TheatreStage({ layout }: Pick<Props, 'layout'>) {
+  const { focalGeometry: focal } = layout.config;
+  const scenery = useTexture('/programme/theatre.jpg');
+  scenery.colorSpace = SRGBColorSpace;
+  const height = Math.min(focal.height, focal.width / 2.25);
+  return (
+    <group position={[focal.position[0], 0, focal.position[2]]}>
+      <mesh position={[0, height / 2 + 0.48, 0]}>
+        <planeGeometry args={[focal.width, height]} />
+        <meshBasicMaterial map={scenery} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0.2, 0.6]}>
+        <boxGeometry args={[focal.width * 1.06, 0.52, 2.4]} />
+        <meshStandardMaterial color="#503624" metalness={0.2} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.35, 1.82]}>
+        <boxGeometry args={[focal.width, 0.04, 0.06]} />
+        <meshBasicMaterial color="#e2a35d" />
+      </mesh>
+    </group>
+  );
 }
 
 export default function CinemaCanvas(p: Props) {
@@ -147,10 +170,14 @@ export default function CinemaCanvas(p: Props) {
           {p.mode === 'cinematic' && <ReflectedLight />}
           <CinemaInterior layout={p.layout} light={light} />
           <Suspense fallback={null}>
-            <ProjectionScreen
-              focal={f}
-              still={p.reducedMotion || p.reservationOpen}
-            />
+            {config.venueType === 'theatre' ? (
+              <TheatreStage layout={p.layout} />
+            ) : (
+              <ProjectionScreen
+                focal={f}
+                still={p.reducedMotion || p.reservationOpen}
+              />
+            )}
           </Suspense>
           <CinemaSeats
             seats={p.layout.seats}

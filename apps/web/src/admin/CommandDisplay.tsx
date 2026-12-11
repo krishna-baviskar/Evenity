@@ -58,7 +58,6 @@ export function CommandDisplay({
     <button
       className={'display-card display-' + position}
       key={event.id}
-      aria-label={'Select ' + event.name}
       aria-pressed={selected?.id === event.id}
       onClick={() => select(event.id)}
     >

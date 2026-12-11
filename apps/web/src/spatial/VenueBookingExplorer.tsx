@@ -7,7 +7,6 @@ import { SmartSeatFinderPanel } from './components/SmartSeatFinderPanel.tsx';
 import { useExperienceMode } from './experience-mode.tsx';
 import {
   CINEMA_VENUE_CONFIG,
-  createPreviewOccupancy,
   generateVenueLayout,
   toggleSeatSelection,
   type GeneratedSeat,
@@ -22,7 +21,6 @@ export type BookingSeatingMode = 'GENERAL_ADMISSION' | 'ASSIGNED_SEATING';
 
 export function VenueBookingExplorer({
   config = CINEMA_VENUE_CONFIG,
-  eventId,
   eventTitle,
   bookingMode = 'GENERAL_ADMISSION',
   ticketQuantity,
@@ -32,7 +30,6 @@ export function VenueBookingExplorer({
   onChangeSelectedSeats,
 }: {
   config?: VenueConfig | undefined;
-  eventId: string;
   eventTitle: string;
   bookingMode?: BookingSeatingMode | undefined;
   ticketQuantity: number;
@@ -53,13 +50,13 @@ export function VenueBookingExplorer({
   const unavailableIds = useMemo(
     () =>
       isPreviewInventory
-        ? createPreviewOccupancy(layout.seats, eventId).unavailableIds
+        ? new Set<string>()
         : new Set(
             layout.seats
               .filter((seat) => !availableSeatIds?.has(seat.id))
               .map((seat) => seat.id),
           ),
-    [availableSeatIds, eventId, isPreviewInventory, layout.seats],
+    [availableSeatIds, isPreviewInventory, layout.seats],
   );
 
   const [cameraMode, setCameraMode] = useState<CameraMode>('overview');
@@ -264,7 +261,11 @@ export function VenueBookingExplorer({
         )}
 
         <div className="spatial-analysis-grid">
-          <HeatmapModeControl mode={heatmapMode} onChange={setHeatmapMode} />
+          <HeatmapModeControl
+            mode={heatmapMode}
+            onChange={setHeatmapMode}
+            showAvailability={!isPreviewInventory}
+          />
 
           <SmartSeatFinderPanel
             layout={layout}
@@ -272,6 +273,7 @@ export function VenueBookingExplorer({
             unavailableIds={unavailableIds}
             qualitySummary={qualitySummary}
             baseUnitPriceMinor={unitPriceMinor}
+            preview={isPreviewInventory}
             onApplyRecommendation={(recommendation) => {
               onChangeSelectedSeats(recommendation.seatIds);
               const firstSeat = layout.seatsById.get(
