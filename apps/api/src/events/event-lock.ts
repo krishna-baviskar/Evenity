@@ -10,6 +10,7 @@ interface LockedEvent {
   ticketPriceMinor: number;
   seatsAvailable: number;
   totalCapacity: number;
+  deletedAt: Date | null;
 }
 
 export function withActiveEvent<T>(
@@ -21,7 +22,7 @@ export function withActiveEvent<T>(
   ) => Promise<T>,
 ): Promise<T> {
   return withEventTransaction(database, async (transaction) => {
-    const event = await lockActiveEvent(transaction, id);
+    const event = await lockEvent(transaction, id);
     if (!event) throw new EventNotFound();
     return operation(transaction, event);
   });
@@ -40,16 +41,18 @@ export function withEventTransaction<T>(
   );
 }
 
-export async function lockActiveEvent(
+export async function lockEvent(
   transaction: Prisma.TransactionClient,
   id: string,
+  { includeDeleted = false }: { includeDeleted?: boolean } = {},
 ) {
   const [event] = await transaction.$queryRaw<LockedEvent[]>`
     SELECT "code" AS "eventCode", "name", "venue", "category",
            "starts_at" AS "dateTime", "ticket_price_minor" AS "ticketPriceMinor",
-           "available_seats" AS "seatsAvailable", "total_capacity" AS "totalCapacity"
+           "available_seats" AS "seatsAvailable", "total_capacity" AS "totalCapacity",
+           "deleted_at" AS "deletedAt"
     FROM "events"
-    WHERE "id" = ${id}::uuid AND "deleted_at" IS NULL
+    WHERE "id" = ${id}::uuid AND (${includeDeleted} OR "deleted_at" IS NULL)
     FOR UPDATE
   `;
   return event;

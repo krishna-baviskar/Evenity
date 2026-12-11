@@ -10,6 +10,7 @@ import {
   RateLimitExceeded,
 } from '../auth/errors.ts';
 import {
+  BookingAlreadyCancelled,
   BookingNotFound,
   EventAlreadyStarted,
   InsufficientSeats,
@@ -92,6 +93,16 @@ export const handleApiError: ErrorRequestHandler = (
 
   if (error instanceof BookingNotFound) {
     sendApiError(response, 404, 'BOOKING_NOT_FOUND', 'Booking not found.');
+    return;
+  }
+
+  if (error instanceof BookingAlreadyCancelled) {
+    sendApiError(
+      response,
+      409,
+      'BOOKING_ALREADY_CANCELLED',
+      'The booking has already been cancelled.',
+    );
     return;
   }
 

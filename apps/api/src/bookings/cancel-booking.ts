@@ -1,18 +1,18 @@
 import type { BookingCancellationResponse } from '@evenity/contracts';
 
 import type { Clock } from '../auth/tokens.ts';
-import { lockActiveEvent, withEventTransaction } from '../events/event-lock.ts';
+import { lockEvent, withEventTransaction } from '../events/event-lock.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import {
   findOwnedBookingEvent,
-  lockConfirmedBooking,
+  lockOwnedBooking,
   releaseBooking,
 } from './booking-repository.ts';
 import {
   toBookingEventDetails,
   toBookingLifecycleDetails,
 } from './booking-view.ts';
-import { BookingNotFound } from './errors.ts';
+import { BookingAlreadyCancelled, BookingNotFound } from './errors.ts';
 
 export async function cancelBooking(
   database: PrismaClient,
@@ -27,12 +27,16 @@ export async function cancelBooking(
       if (!reference) throw new BookingNotFound();
 
       const { eventId } = reference;
-      const event = await lockActiveEvent(transaction, eventId);
+      const event = await lockEvent(transaction, eventId, {
+        includeDeleted: true,
+      });
       if (!event) throw new BookingNotFound();
 
       const ownedBooking = { id, userId, eventId };
-      const locked = await lockConfirmedBooking(transaction, ownedBooking);
+      const locked = await lockOwnedBooking(transaction, ownedBooking);
       if (!locked) throw new BookingNotFound();
+      if (locked.status === 'CANCELLED') throw new BookingAlreadyCancelled();
+      if (event.deletedAt) throw new BookingNotFound();
 
       const cancelledAt = clock();
       if (locked.ticketQuantity > event.totalCapacity - event.seatsAvailable) {

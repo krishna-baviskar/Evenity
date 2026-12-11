@@ -1,4 +1,8 @@
-import type { Prisma, PrismaClient } from '../generated/prisma/client.ts';
+import type {
+  Booking,
+  Prisma,
+  PrismaClient,
+} from '../generated/prisma/client.ts';
 
 const bookingDetailsSelect = {
   id: true,
@@ -41,15 +45,17 @@ export function findOwnedBookingEvent(
 
 type OwnedBooking = { id: string; eventId: string; userId: string };
 
-export async function lockConfirmedBooking(
+export async function lockOwnedBooking(
   transaction: Prisma.TransactionClient,
   { id, eventId, userId }: OwnedBooking,
 ) {
-  const [booking] = await transaction.$queryRaw<{ ticketQuantity: number }[]>`
-    SELECT "ticket_quantity" AS "ticketQuantity"
+  const [booking] = await transaction.$queryRaw<
+    Pick<Booking, 'ticketQuantity' | 'status'>[]
+  >`
+    SELECT "ticket_quantity" AS "ticketQuantity", "status"
     FROM "bookings"
     WHERE "id" = ${id}::uuid AND "event_id" = ${eventId}::uuid
-      AND "user_id" = ${userId}::uuid AND "status" = 'CONFIRMED'
+      AND "user_id" = ${userId}::uuid
     FOR UPDATE
   `;
   return booking;
