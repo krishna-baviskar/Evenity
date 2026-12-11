@@ -99,10 +99,7 @@ export function PostBookingExperience3D({
             </Suspense>
           ) : (
             <div className="venue-classic-poster">
-              <p>
-                Classic mode active — your verified reservation details appear
-                on the ticket card below.
-              </p>
+              <p>Your ticket shows your reservation details.</p>
             </div>
           )}
           <p className="post-booking-caption">

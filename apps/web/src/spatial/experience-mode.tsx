@@ -11,7 +11,6 @@ export type ExperienceMode = 'cinematic' | 'performance' | 'classic';
 
 export interface ExperienceModeContextValue {
   mode: ExperienceMode;
-  setMode(mode: ExperienceMode): void;
   webglAvailable: boolean;
   reducedMotion: boolean;
   intenseLighting: boolean;
@@ -55,20 +54,15 @@ const ExperienceContext = createContext<ExperienceModeContextValue | null>(
 export function ExperienceModeProvider({
   children,
   webglSupported,
-  initialMode,
 }: {
   children: ReactNode;
   webglSupported?: boolean;
-  initialMode?: ExperienceMode;
 }) {
   const [detectedWebgl, setDetectedWebgl] = useState<boolean>(() =>
     webglSupported !== undefined ? webglSupported : detectWebglSupport(),
   );
   const [reducedMotion, setReducedMotion] =
     useState<boolean>(detectReducedMotion);
-  const [userMode, setUserMode] = useState<ExperienceMode | undefined>(
-    initialMode,
-  );
   const [intenseLighting, setIntenseLighting] = useState<boolean>(
     () => !detectReducedMotion(),
   );
@@ -95,27 +89,20 @@ export function ExperienceModeProvider({
     return () => query.removeEventListener('change', onChange);
   }, []);
 
-  const resolvedMode: ExperienceMode = !detectedWebgl
-    ? 'classic'
-    : (userMode ?? (reducedMotion ? 'performance' : 'cinematic'));
-
   const value = useMemo<ExperienceModeContextValue>(
     () => ({
-      mode: resolvedMode,
-      setMode: (nextMode) => {
-        if (!detectedWebgl && nextMode !== 'classic') return;
-        setUserMode(nextMode);
-      },
+      mode: !detectedWebgl
+        ? 'classic'
+        : reducedMotion
+          ? 'performance'
+          : 'cinematic',
       webglAvailable: detectedWebgl,
       reducedMotion,
       intenseLighting: intenseLighting && !reducedMotion,
       setIntenseLighting,
-      notifyContextLost: () => {
-        setDetectedWebgl(false);
-        setUserMode('classic');
-      },
+      notifyContextLost: () => setDetectedWebgl(false),
     }),
-    [detectedWebgl, intenseLighting, reducedMotion, resolvedMode],
+    [detectedWebgl, intenseLighting, reducedMotion],
   );
 
   return (
@@ -130,74 +117,10 @@ export function useExperienceMode(): ExperienceModeContextValue {
   if (context) return context;
   return {
     mode: 'classic',
-    setMode: () => undefined,
     webglAvailable: false,
     reducedMotion: detectReducedMotion(),
     intenseLighting: false,
     setIntenseLighting: () => undefined,
     notifyContextLost: () => undefined,
   };
-}
-
-const MODE_OPTIONS: Array<{
-  id: ExperienceMode;
-  label: string;
-  hint: string;
-}> = [
-  {
-    id: 'cinematic',
-    label: 'Cinematic',
-    hint: 'Full 3D venue, reflections and lighting',
-  },
-  {
-    id: 'performance',
-    label: 'Performance',
-    hint: 'Streamlined 3D lighting and effects',
-  },
-  {
-    id: 'classic',
-    label: 'Classic',
-    hint: 'Accessible layout without WebGL',
-  },
-];
-
-export function ExperienceModeSwitch({
-  compact = false,
-}: {
-  compact?: boolean;
-}) {
-  const { mode, setMode, webglAvailable } = useExperienceMode();
-
-  return (
-    <div
-      className={compact ? 'mode-switch mode-switch-compact' : 'mode-switch'}
-      role="radiogroup"
-      aria-label="Experience mode"
-    >
-      {MODE_OPTIONS.map((option) => {
-        const disabled = !webglAvailable && option.id !== 'classic';
-        const checked = mode === option.id;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            disabled={disabled}
-            title={
-              disabled ? `${option.label} requires WebGL support` : option.hint
-            }
-            className={
-              checked
-                ? 'mode-switch-option mode-switch-option-active'
-                : 'mode-switch-option'
-            }
-            onClick={() => setMode(option.id)}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
 }

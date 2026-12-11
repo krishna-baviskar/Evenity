@@ -1,8 +1,7 @@
-import { Moon, Settings2, Sun, Ticket } from 'lucide-react';
+import { Moon, Sun, Ticket } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/session.tsx';
-import { ExperienceModeSwitch } from '../spatial/experience-mode.tsx';
 import { Button } from './forms.tsx';
 import { useAppearance } from './Appearance.tsx';
 
@@ -30,7 +29,6 @@ export function Navigation() {
           Evenity
         </Link>
         <div className="nav-links">
-          {!workspace && <ExperienceModeSwitch compact />}
           {session ? (
             <>
               {!adminWorkspace && (
@@ -43,32 +41,20 @@ export function Navigation() {
                 <NavLink to="/admin">Command centre</NavLink>
               )}
               {workspace && (
-                <div className="workspace-tools">
-                  <button
-                    className="nav-icon"
-                    aria-label={
-                      appearance.light
-                        ? 'Switch to dark theme'
-                        : 'Switch to light theme'
-                    }
-                    title={appearance.light ? 'Dark theme' : 'Light theme'}
-                    onClick={() =>
-                      appearance.choose(appearance.light ? 'dark' : 'light')
-                    }
-                  >
-                    {appearance.light ? <Moon /> : <Sun />}
-                  </button>
-                  <details className="workspace-settings">
-                    <summary
-                      className="nav-icon"
-                      aria-label="Experience settings"
-                      title="Experience settings"
-                    >
-                      <Settings2 />
-                    </summary>
-                    <ExperienceModeSwitch compact />
-                  </details>
-                </div>
+                <button
+                  className="nav-icon"
+                  aria-label={
+                    appearance.light
+                      ? 'Switch to dark theme'
+                      : 'Switch to light theme'
+                  }
+                  title={appearance.light ? 'Dark theme' : 'Light theme'}
+                  onClick={() =>
+                    appearance.choose(appearance.light ? 'dark' : 'light')
+                  }
+                >
+                  {appearance.light ? <Moon /> : <Sun />}
+                </button>
               )}
               <span className="account-name" title={session.user.name}>
                 {workspace

@@ -1,6 +1,6 @@
 # Universal Interactive 3D Venue Design
 
-Evenity transforms event discovery and reservation into an interactive real-time 3D architectural experience built on **Three.js**, **React Three Fiber**, **Drei**, and **React Three Postprocessing**, while preserving full accessible Classic operation when WebGL is disabled or reduced motion is requested.
+Evenity renders interactive venues with **Three.js**, **React Three Fiber**, **Drei**, and **React Three Postprocessing**. The browser’s reduced-motion preference automatically selects a lighter 3D presentation. When WebGL is unavailable or its context is lost, customers can book through the accessible 2D layout.
 
 ## Authenticated cinema
 

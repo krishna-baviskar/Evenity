@@ -94,9 +94,7 @@ body:has(.workspace-nav) .site-footer {
   border-color: var(--color-lavender);
   text-decoration: none;
 }
-.workspace-tools {
-  display: flex;
-  gap: 0.3rem;
+.workspace-nav .nav-icon {
   margin-left: clamp(0.25rem, 6vw, 7rem);
 }
 .nav-icon,
@@ -113,20 +111,6 @@ body:has(.workspace-nav) .site-footer {
 }
 .nav-icon svg {
   width: 1.1rem;
-}
-.workspace-settings {
-  position: relative;
-}
-.workspace-settings summary {
-  list-style: none;
-}
-.workspace-settings .mode-switch {
-  position: absolute;
-  right: 0;
-  z-index: 12;
-  top: 2.8rem;
-  min-width: max-content;
-  background: var(--surface);
 }
 .workspace-nav .account-name {
   display: grid;
@@ -507,7 +491,7 @@ body:has(.workspace-nav) .site-footer {
   .operations-console {
     max-height: 10rem;
   }
-  .workspace-tools {
+  .workspace-nav .nav-icon {
     margin-left: 0.25rem;
   }
 }

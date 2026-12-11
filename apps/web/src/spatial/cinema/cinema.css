@@ -255,8 +255,7 @@
   margin: 2px 6px 8px;
 }
 .cin-menu > button,
-.cin-menu > a,
-.cin-menu > p {
+.cin-menu > a {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -268,9 +267,6 @@
 .cin-destinations a:hover {
   background: var(--soft);
   border-radius: 8px;
-}
-.cin-menu .mode-switch {
-  margin: 4px 0 10px;
 }
 .cin-event,
 .cin-preview,

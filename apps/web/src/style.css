@@ -930,44 +930,6 @@
   }
 
   /* Phase 7 · Universal Interactive 3D Venue Experience */
-  .mode-switch {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.22rem;
-    border: 1px solid #3c3452;
-    border-radius: 0.72rem;
-    background: #100f1a;
-  }
-  .mode-switch-compact {
-    padding: 0.16rem;
-  }
-  .mode-switch-option {
-    min-height: 2rem;
-    padding: 0.28rem 0.65rem;
-    border-radius: 0.52rem;
-    border: 1px solid transparent;
-    background: transparent;
-    color: #d3cbe2;
-    font-size: 0.8rem;
-    font-weight: 640;
-    cursor: pointer;
-  }
-  .mode-switch-option:hover:not(:disabled) {
-    color: var(--color-platinum);
-    background: #221c35;
-  }
-  .mode-switch-option-active {
-    background: #2f1d52;
-    border-color: #9f7aea;
-    color: var(--color-platinum);
-  }
-  .mode-switch-option:disabled {
-    color: #8c829d;
-    cursor: not-allowed;
-  }
-
   .immersive-hero {
     border: 1px solid #362c4d;
     border-radius: 1.5rem;

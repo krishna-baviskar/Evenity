@@ -33,7 +33,6 @@ export function HallCamera({
   useLayoutEffect(() => {
     const orbit = new OrbitControls(lens, gl.domElement);
     orbit.enablePan = false;
-    orbit.enableDamping = !reduced;
     orbit.dampingFactor = 0.12;
     orbit.minDistance = 2.3;
     orbit.maxDistance = config.dimensions.depth * 0.99;
@@ -47,7 +46,7 @@ export function HallCamera({
       orbit.dispose();
       controls.current = null;
     };
-  }, [lens, gl, config.dimensions.depth, reduced]);
+  }, [lens, gl, config.dimensions.depth]);
   useLayoutEffect(() => {
     const room = gl.domElement.closest('.cinema-room');
     if (!room) return;
@@ -100,7 +99,7 @@ export function HallCamera({
       baseYaw: Math.atan2(direction.x, -direction.z),
       basePitch: Math.atan2(direction.y, Math.hypot(direction.x, direction.z)),
     };
-    if (reduced || !prev) {
+    if (!prev) {
       lens.position.set(...dest.position);
       orbit.target.set(...dest.target);
       lens.lookAt(orbit.target);
@@ -108,7 +107,7 @@ export function HallCamera({
       flight.current = null;
       orbit.enabled = !seated;
     } else flight.current = { from, to: dest, t: 0 };
-  }, [pose, seated, reset, reduced, lens]);
+  }, [pose, seated, reset, lens]);
   useEffect(() => {
     if (!seated) return;
     const el = gl.domElement;
@@ -163,9 +162,10 @@ export function HallCamera({
   useFrame((_, dt) => {
     const orbit = controls.current;
     if (!orbit) return;
+    orbit.enableDamping = !reduced;
     const motion = flight.current;
     if (motion) {
-      motion.t = Math.min(1, motion.t + dt / 0.94);
+      motion.t = reduced ? 1 : Math.min(1, motion.t + dt / 0.94);
       const p = interpolateCameraPose(motion.from, motion.to, motion.t);
       lens.position.set(...p.position);
       orbit.target.set(...p.target);

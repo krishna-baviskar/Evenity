@@ -7,7 +7,6 @@ import {
   LogOut,
   Moon,
   Search,
-  Settings2,
   Sun,
   Ticket,
 } from 'lucide-react';
@@ -16,7 +15,6 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import type { useAppearance } from '../../ui/Appearance.tsx';
 import { useAuth } from '../../auth/session.tsx';
-import { ExperienceModeSwitch } from '../experience-mode.tsx';
 
 export function CinemaNavigation({
   appearance,
@@ -87,8 +85,8 @@ export function CinemaNavigation({
         </button>
         <button
           className="cin-account"
-          aria-label="Profile and experience mode"
-          title="Profile and experience mode"
+          aria-label="Profile"
+          title="Profile"
           aria-expanded={menu === 'account'}
           onClick={() => setMenu(menu === 'account' ? null : 'account')}
         >
@@ -130,10 +128,6 @@ export function CinemaNavigation({
                 <Link className="cin-mobile-destination" to="/bookings">
                   My Bookings
                 </Link>
-                <p>
-                  <Settings2 size={15} /> Experience mode
-                </p>
-                <ExperienceModeSwitch compact />
                 {session?.user.role === 'ADMIN' && (
                   <Link to="/admin">Command centre</Link>
                 )}
