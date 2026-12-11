@@ -120,6 +120,57 @@ test('leaves a retry control on read errors and shows the empty list after recov
   expect(await screen.findByText('No upcoming events')).toBeTruthy();
 });
 
+test('customers can refresh the empty programme and book the newly published event', async () => {
+  let published = false;
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : Response.json({ events: published ? [concert] : [] }),
+  );
+  const { user } = renderApp('/events');
+  await fillLogin(user);
+  const programme = await screen.findByRole('region', {
+    name: 'No upcoming events',
+  });
+  expect(screen.queryByRole('link', { name: /Book tickets/i })).toBeNull();
+
+  published = true;
+  await user.click(
+    within(programme).getByRole('button', { name: 'Refresh events' }),
+  );
+  const featured = await screen.findByRole('region', {
+    name: 'Featured events',
+  });
+  expect(
+    within(featured)
+      .getByRole('link', { name: 'Book tickets' })
+      .getAttribute('href'),
+  ).toBe('/book/' + concert.id);
+});
+
+test('customers can browse the published programme directly from an empty search', async () => {
+  mockApi((url) => {
+    if (url.endsWith('/login'))
+      return Response.json({ token: 'customer-token', user: customer });
+    return Response.json({ events: url.includes('/search?') ? [] : [concert] });
+  });
+  const { user, router } = renderApp('/events?name=missing&category=cinema');
+  await fillLogin(user);
+  const results = await screen.findByRole('region', {
+    name: 'No matching events',
+  });
+  expect(screen.queryByRole('link', { name: /Book tickets/i })).toBeNull();
+  await user.click(
+    within(results).getByRole('link', { name: 'Browse all events' }),
+  );
+  expect(router.state.location.search).toBe('');
+  expect(
+    await screen.findByRole('link', {
+      name: 'Book tickets for ' + concert.name,
+    }),
+  ).toBeTruthy();
+});
+
 test('ends the current session when the server rejects its bearer token', async () => {
   mockApi((url) =>
     url.endsWith('/login')
