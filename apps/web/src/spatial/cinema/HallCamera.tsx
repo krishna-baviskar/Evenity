@@ -58,11 +58,13 @@ export function HallCamera({
         h = size.height,
         right = panel.getBoundingClientRect(),
         left = event.getBoundingClientRect();
-      const mobile = w <= 760;
-      const centerX = mobile
+      const bottomSheet = right.width >= w - 1;
+      const centerX = bottomSheet
         ? w / 2
         : (Math.min(left.right, w * 0.24) * 0.52 + right.left) * 0.5;
-      const centerY = mobile ? (left.bottom + right.top) * 0.46 : h * 0.49;
+      const centerY = bottomSheet
+        ? left.bottom + (right.top - left.bottom) * 0.35
+        : h * 0.49;
       central.current = { x: w / 2 - centerX, y: h / 2 - centerY, w, h };
       lens.setViewOffset(w, h, central.current.x, central.current.y, w, h);
       lens.updateProjectionMatrix();
