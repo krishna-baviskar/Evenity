@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { fireEvent, screen, within } from '@testing-library/react';
+import { expect, test } from 'vitest';
+
+import { concert } from './event-fixtures.ts';
+import {
+  admin,
+  apiError,
+  fillLogin,
+  mockApi,
+  renderApp,
+} from './render-app.tsx';
+
+const signedIn = () => Response.json({ user: admin, token: 'admin-token' });
+
+test('creates a real event with exact price and handles a duplicate code', async () => {
+  let saves = 0;
+  let events = [concert];
+  const fetch = mockApi((url, options) => {
+    if (url.endsWith('/login')) return signedIn();
+    if (options.method === 'POST') {
+      if (saves++ === 0) return apiError(409, 'EVENT_CODE_CONFLICT');
+      const created = {
+        ...concert,
+        id: 'ce4d2cbe-591b-4b5d-8510-352e9f000037',
+        ...JSON.parse(String(options.body)),
+        totalCapacity: 8,
+      };
+      events = [...events, created];
+      return Response.json({ event: created }, { status: 201 });
+    }
+    return Response.json({ events });
+  });
+  const { user } = renderApp('/admin');
+  await fillLogin(user, admin.email);
+  await user.click(await screen.findByRole('link', { name: 'Create event' }));
+  await screen.findByRole('heading', { name: 'Create event' });
+  await user.type(screen.getByLabelText('Event code'), 'night-001');
+  await user.type(screen.getByLabelText('Event name'), 'Studio Live');
+  await user.type(screen.getByLabelText('Venue'), 'Hall West');
+  await user.type(screen.getByLabelText('Category'), 'Conference');
+  fireEvent.change(screen.getByLabelText('Event date and time'), {
+    target: { value: '2099-02-10T19:30' },
+  });
+  await user.type(screen.getByLabelText('Ticket price (₹)'), '999.49');
+  await user.type(screen.getByLabelText('Available seats'), '8');
+  const publish = screen.getByRole('button', { name: 'Publish event' });
+  await user.click(publish);
+  expect(
+    await screen.findByText('This event code is already in use.'),
+  ).toBeTruthy();
+  const code = screen.getByLabelText('Event code');
+  expect(document.activeElement).toBe(code);
+  await user.clear(code);
+  await user.type(code, 'studio-001');
+  await user.click(publish);
+  expect(await screen.findByText('Studio Live was created.')).toBeTruthy();
+  expect(await screen.findByRole('row', { name: /Studio Live/ })).toBeTruthy();
+  const writes = fetch.mock.calls
+    .filter(([, options]) => options.method === 'POST')
+    .slice(1);
+  expect(writes).toHaveLength(2);
+  expect(JSON.parse(String(writes[1]?.[1].body))).toEqual({
+    eventCode: 'STUDIO-001',
+    name: 'Studio Live',
+    venue: 'Hall West',
+    category: 'conference',
+    dateTime: new Date('2099-02-10T19:30').toISOString(),
+    ticketPriceMinor: 99949,
+    seatsAvailable: 8,
+  });
+});
+
+test('preloads edit data and only sends changed event fields', async () => {
+  let event = concert;
+  const fetch = mockApi((url, options) => {
+    if (url.endsWith('/login')) return signedIn();
+    if (options.method === 'PUT') {
+      event = { ...event, ...JSON.parse(String(options.body)) };
+      return Response.json({ event });
+    }
+    return Response.json({ events: [event] });
+  });
+  const { user } = renderApp('/admin');
+  await fillLogin(user, admin.email);
+  const row = await screen.findByRole('row', { name: /Midnight Circuit/ });
+  await user.click(within(row).getByRole('link', { name: 'Edit' }));
+  await screen.findByRole('heading', { name: 'Edit event' });
+  expect(screen.queryByLabelText('Available seats')).toBeNull();
+  const name = screen.getByLabelText('Event name') as HTMLInputElement;
+  expect(name.value).toBe(concert.name);
+  await user.clear(name);
+  await user.type(name, 'Midnight Circuit Live');
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
+  expect(
+    await screen.findByText('Midnight Circuit Live was updated.'),
+  ).toBeTruthy();
+  const write = fetch.mock.calls.find(
+    ([, options]) => options.method === 'PUT',
+  );
+  expect(write?.[0]).toBe('/api/events/' + concert.id);
+  expect(JSON.parse(String(write?.[1].body))).toEqual({
+    name: 'Midnight Circuit Live',
+  });
+});
