@@ -1,13 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
-import { eventAvailability } from '../events/EventCard.tsx';
+import { eventAvailability } from '../events/availability.ts';
 import { useEventDetails } from '../events/queries.ts';
 import { formatInr, multiplyPaise } from '../lib/money.ts';
 import { parseWholeNumber } from '../lib/numbers.ts';
-import { refreshQueries } from '../lib/server-state.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
 import {
   EmptyState,
@@ -17,14 +15,9 @@ import {
   Skeleton,
 } from '../ui/feedback.tsx';
 import { Button, focusField, QuantitySelector } from '../ui/forms.tsx';
-import { bookEvent } from './api.ts';
-import {
-  bookingMessage,
-  bookingRejection,
-  type BookingState,
-} from './booking-state.ts';
-import { readFreshHistory } from './queries.ts';
+import { bookingMessage } from './booking-state.ts';
 import { TicketCard } from './TicketCard.tsx';
+import { useBookingWorkflow } from './useBookingWorkflow.ts';
 
 export default function BookPage() {
   const { eventId } = useParams();
@@ -33,70 +26,18 @@ export default function BookPage() {
 
 function BookingWorkflow({ id }: { id: string }) {
   const api = useAccountApi();
-  const client = useQueryClient();
   const details = useEventDetails(api, id);
   const event = details.data;
   const now = useStartClock(event ? [event.dateTime] : []);
   const [quantity, setQuantity] = useState('1');
   const [quantityError, setQuantityError] = useState<string>();
-  const [state, setState] = useState<BookingState>({ stage: 'IDLE' });
-  const locked = useRef(false);
+  const { state, selectQuantity, reviewQuantity, confirm } =
+    useBookingWorkflow(api);
   const outcomeHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     outcomeHeading.current?.focus();
   }, [state.stage]);
-
-  async function submit() {
-    if (
-      locked.current ||
-      state.stage !== 'REVIEWING' ||
-      !event ||
-      details.isError
-    )
-      return;
-    if (
-      eventAvailability(event, Date.now()) ||
-      state.review.tickets > event.seatsAvailable
-    ) {
-      setState({
-        stage:
-          Date.parse(event.dateTime) <= Date.now()
-            ? 'EVENT_ALREADY_STARTED'
-            : 'INSUFFICIENT_SEATS',
-      });
-      void refreshQueries(client, api, 'events');
-      return;
-    }
-
-    locked.current = true;
-    const review = state.review;
-    setState({ stage: 'SUBMITTING', review });
-    try {
-      const receipt = await api.call((token) =>
-        bookEvent(token, event.id, { tickets: review.tickets }),
-      );
-      if (!api.isCurrent()) return;
-      setState({ stage: 'CONFIRMED', receipt, review });
-      void refreshQueries(client, api, 'bookings');
-    } catch (error) {
-      if (!api.isCurrent()) return;
-      const rejection = bookingRejection(error);
-      setState(rejection);
-      void refreshQueries(client, api, 'events');
-      if (rejection.stage !== 'OUTCOME_UNCERTAIN') {
-        locked.current = false;
-        return;
-      }
-
-      try {
-        await readFreshHistory(client, api);
-        if (api.isCurrent()) setState({ ...rejection, history: 'REFRESHED' });
-      } catch {
-        if (api.isCurrent()) setState({ ...rejection, history: 'UNAVAILABLE' });
-      }
-    }
-  }
 
   if (state.stage === 'CONFIRMED') {
     const { receipt, review } = state;
@@ -217,7 +158,7 @@ function BookingWorkflow({ id }: { id: string }) {
             className="form-stack"
             onSubmit={(formEvent) => {
               formEvent.preventDefault();
-              void submit();
+              if (!details.isError) void confirm(event);
             }}
           >
             <h2 ref={pending ? undefined : outcomeHeading} tabIndex={-1}>
@@ -243,7 +184,7 @@ function BookingWorkflow({ id }: { id: string }) {
               <Button
                 className="button-secondary"
                 disabled={pending}
-                onClick={() => setState({ stage: 'SELECTING_QUANTITY' })}
+                onClick={selectQuantity}
               >
                 Change quantity
               </Button>
@@ -269,13 +210,7 @@ function BookingWorkflow({ id }: { id: string }) {
                 return;
               }
               setQuantityError(undefined);
-              setState({
-                stage: 'REVIEWING',
-                review: {
-                  tickets: count,
-                  estimateMinor: multiplyPaise(event.ticketPriceMinor, count),
-                },
-              });
+              reviewQuantity(count, event.ticketPriceMinor);
             }}
           >
             <QuantitySelector
@@ -286,7 +221,7 @@ function BookingWorkflow({ id }: { id: string }) {
               onChange={(value) => {
                 setQuantity(value);
                 setQuantityError(undefined);
-                setState({ stage: 'SELECTING_QUANTITY' });
+                selectQuantity();
               }}
             />
             <p className="estimate">

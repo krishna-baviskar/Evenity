@@ -6,15 +6,7 @@ import { Link } from 'react-router-dom';
 import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
 import { Button } from '../ui/forms.tsx';
-
-export function eventAvailability(
-  event: Pick<EventDetails, 'dateTime' | 'seatsAvailable'>,
-  now: number,
-) {
-  if (Date.parse(event.dateTime) <= now) return 'Event started';
-  if (event.seatsAvailable === 0) return 'Sold out';
-  return null;
-}
+import { eventAvailability } from './availability.ts';
 
 export function EventCard({
   event,
