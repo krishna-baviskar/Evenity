@@ -115,21 +115,24 @@ export function SeatPanel(p: Props) {
               </button>
             ))}
         </div>
-        {p.heatmap === 'class' && (
+        {p.heatmap === 'class' && p.inventoryReady && (
           <div className="cin-class-list">
-            {p.layout.config.seatingClasses.map((cls) => {
-              const seats = p.layout.seats.filter((s) => s.classId === cls.id);
-              if (!seats.length) return null;
+            {Array.from(
+              new Map(p.layout.seats.map((s) => [s.classLabel, s.classId])),
+            ).map(([label, id]) => {
+              const seats = p.layout.seats.filter(
+                (s) => s.classLabel === label,
+              );
               const rows = [...new Set(seats.map((s) => s.rowLabel))];
               const free = seats.filter((s) => !p.unavailable.has(s.id)).length;
               return (
-                <div className="cin-class-row" key={cls.id}>
+                <div className="cin-class-row" key={label}>
                   <span
                     className="cin-class-mark"
-                    style={{ background: classColors[cls.id] }}
+                    style={{ background: classColors[id] }}
                   />
                   <div>
-                    <strong>{cls.label}</strong>
+                    <strong>{label}</strong>
                     <small>
                       {rows.length === 1
                         ? 'Row ' + rows[0]

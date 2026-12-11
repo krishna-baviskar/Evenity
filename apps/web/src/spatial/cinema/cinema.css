@@ -307,6 +307,30 @@
   font-size: clamp(20px, 1.8vw, 27px);
   line-height: 1.17;
 }
+.cin-event-main {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.cin-artwork {
+  width: 46px;
+  height: 64px;
+  object-fit: cover;
+  object-position: 54% 50%;
+  border-radius: 5px;
+  box-shadow: 0 1px 6px #0004;
+}
+.cin-menu > .cin-mobile-destination {
+  display: none;
+}
+@media (max-width: 760px) {
+  .cin-menu > .cin-mobile-destination {
+    display: block;
+  }
+  .cin-artwork {
+    display: none;
+  }
+}
 .cin-event p,
 .cin-date {
   display: flex;
@@ -357,12 +381,19 @@
 .cin-preview-head .cin-kicker {
   color: var(--ink);
 }
-.cin-preview canvas {
+.cin-preview.cin-glass {
+  background: transparent;
+}
+.cin-preview-head,
+.cin-preview-caption,
+.cin-preview > p {
+  background: var(--panel);
+}
+.cin-preview-image {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 16/9;
-  background: #202b36;
 }
 .cin-preview-caption {
   display: flex;
@@ -375,8 +406,9 @@
   margin-left: auto;
   color: var(--sub);
 }
-.cin-preview-large {
+.cin-preview.cin-preview-large {
   width: min(43vw, 600px);
+  bottom: calc(var(--edge) + 58px);
   z-index: 2;
 }
 .cin-tools {
@@ -679,6 +711,18 @@
 .cin-tooltip small {
   display: block;
 }
+.cin-seat-marker {
+  display: block;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border: 1px solid #ec9dbe;
+  border-radius: 8px;
+  background: #241b25ed;
+  color: #f8d7e6;
+  font:
+    600 11px 'Cinema Inter',
+    sans-serif;
+}
 .cinema-room .dialog {
   width: min(400px, calc(100% - 32px));
   padding: 24px;
@@ -854,7 +898,7 @@
     gap: 6px;
     font-size: 12px;
     color: var(--sub);
-    min-height: 36px;
+    min-height: 40px;
     flex-shrink: 0;
   }
   .cin-sheet-toggle svg {
@@ -882,22 +926,24 @@
     font-size: 24px;
   }
   .cin-preview {
-    width: 126px;
-    bottom: 193px;
+    width: 164px;
+    bottom: 202px;
   }
-  .cin-preview-large {
+  .cin-preview.cin-preview-large {
     width: min(75vw, 400px);
+    bottom: 202px;
   }
   .cin-preview-head {
     padding: 1px 4px;
   }
   .cin-preview-head .cin-kicker {
-    font-size: 8px;
-    gap: 3px;
+    white-space: nowrap;
+    font-size: 10px;
+    gap: 4px;
   }
   .cin-preview-head button {
-    width: 25px;
-    height: 27px;
+    width: 37px;
+    height: 38px;
   }
   .cin-preview-caption {
     padding: 4px 6px;
@@ -905,13 +951,13 @@
     gap: 3px;
   }
   .cin-tools {
-    bottom: 148px;
+    bottom: 154px;
     left: 50%;
     max-width: calc(100% - 16px);
     padding: 2px 5px;
   }
   .cin-tools button {
-    height: 36px;
+    height: 40px;
     padding: 0 7px;
   }
   .cin-orbit {

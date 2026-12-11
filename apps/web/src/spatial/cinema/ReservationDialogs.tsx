@@ -116,7 +116,12 @@ export function ReservationDialogs({
       >
         <dl className="cin-facts">
           <div>
-            <dt>{booking.seatIds?.length ? 'Reserved seats' : 'Tickets'}</dt>
+            <dt>
+              {booking.seatIds?.length
+                ? booking.tickets +
+                  (booking.tickets === 1 ? ' reserved seat' : ' reserved seats')
+                : 'Tickets'}
+            </dt>
             <dd>{booking.seatIds?.join(', ') ?? booking.tickets}</dd>
           </div>
           <div>
@@ -179,12 +184,13 @@ export function ReservationDialogs({
     >
       <dl className="cin-facts">
         <div>
-          <dt>{review.seatIds ? 'Your seats' : 'Admission'}</dt>
+          <dt>{review.seatIds ? 'Assigned seats' : 'Admission'}</dt>
           <dd>{review.seatIds?.join(', ') ?? 'General admission'}</dd>
         </div>
         <div>
           <dt>
-            {review.tickets} × {formatInr(event.ticketPriceMinor)}
+            {review.tickets} ×{' '}
+            {formatInr(review.estimateMinor / BigInt(review.tickets))}
           </dt>
           <dd>
             {review.tickets === 1 ? '1 ticket' : review.tickets + ' tickets'}
@@ -195,6 +201,7 @@ export function ReservationDialogs({
           <dd>{formatInr(review.estimateMinor)}</dd>
         </div>
       </dl>
+      <small>Availability and price are checked when you confirm.</small>
       <button
         className="cin-primary"
         disabled={pending || blocked}

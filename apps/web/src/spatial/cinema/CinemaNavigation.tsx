@@ -86,7 +86,7 @@ export function CinemaNavigation({
   const ThemeIcon = appearance.light ? Sun : Moon;
   return (
     <header className="cin-nav">
-      <Link className="cin-brand" to="/events" aria-label="Evenity Explore">
+      <Link className="cin-brand" to="/events">
         <span className="cin-brand-icon">
           <Aperture size={27} strokeWidth={1.7} />
         </span>
@@ -162,6 +162,12 @@ export function CinemaNavigation({
             ) : (
               <>
                 <h2>{session?.user.name}</h2>
+                <Link className="cin-mobile-destination" to="/events">
+                  Explore events
+                </Link>
+                <Link className="cin-mobile-destination" to="/bookings">
+                  My Tickets
+                </Link>
                 <p>
                   <Settings2 size={15} /> Experience mode
                 </p>

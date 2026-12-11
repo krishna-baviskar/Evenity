@@ -29,18 +29,18 @@ import { Dialog } from '../../ui/Dialog.tsx';
 import { resolveCameraTargetPose } from '../camera-math.ts';
 import { useExperienceMode } from '../experience-mode.tsx';
 import {
-  generateVenueLayout,
   type GeneratedSeat,
   type HeatmapMode,
   type VenueConfig,
 } from '../venue-engine.ts';
 import { evaluateVenueViewQuality } from '../view-quality.ts';
+import { createCinemaLayout } from './cinema-layout.ts';
 import { CinemaNavigation, useCinemaAppearance } from './CinemaNavigation.tsx';
 import { ReservationDialogs, Schedule } from './ReservationDialogs.tsx';
 import { SeatPanel } from './SeatPanel.tsx';
 import './cinema.css';
 
-const VenueCanvas = lazy(() => import('../VenueWebglCanvas.tsx'));
+const VenueCanvas = lazy(() => import('./CinemaCanvas.tsx'));
 
 interface Props {
   event: EventDetails;
@@ -65,7 +65,12 @@ export function CinemaBooking(p: Props) {
   const mode = useExperienceMode();
   const appearance = useCinemaAppearance();
   const assigned = event.bookingMode === 'ASSIGNED_SEATING';
-  const layout = useMemo(() => generateVenueLayout(p.config), [p.config]);
+  const stored = p.seatMap?.venueLayout;
+  const inventory = p.seatMap?.seats;
+  const layout = useMemo(
+    () => createCinemaLayout(p.config, stored, inventory),
+    [p.config, stored, inventory],
+  );
   const quality = useMemo(() => evaluateVenueViewQuality(layout), [layout]);
   const available = useMemo(
     () =>
@@ -88,7 +93,7 @@ export function CinemaBooking(p: Props) {
   const [reset, setReset] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(true);
   const [expandedPreview, setExpandedPreview] = useState(false);
-  const [previewCanvas, setPreviewCanvas] = useState<HTMLCanvasElement | null>(
+  const [previewWindow, setPreviewWindow] = useState<HTMLDivElement | null>(
     null,
   );
   const [showList, setShowList] = useState(false);
@@ -107,11 +112,16 @@ export function CinemaBooking(p: Props) {
       .filter((s) => s.rowLabel === mid)
       .sort((a, b) => Math.abs(a.position[0]) - Math.abs(b.position[0]))[0];
   }, [layout, rows]);
-  const focus =
-    hovered ??
-    layout.seatsById.get(inspected ?? '') ??
-    layout.seatsById.get(p.selectedSeats.at(-1) ?? '') ??
-    defaultSeat;
+  const hasLayout =
+    !assigned ||
+    (p.seatMap?.eventId === event.id &&
+      p.seatMap.bookingMode === 'ASSIGNED_SEATING');
+  const focus = !hasLayout
+    ? undefined
+    : (hovered ??
+      layout.seatsById.get(inspected ?? '') ??
+      layout.seatsById.get(p.selectedSeats.at(-1) ?? '') ??
+      defaultSeat);
   const pose = useMemo(
     () =>
       resolveCameraTargetPose(layout, {
@@ -206,31 +216,35 @@ export function CinemaBooking(p: Props) {
             </p>
           }
         >
-          <VenueCanvas
-            layout={layout}
-            eventTitle={event.name}
-            mode={mode.mode}
-            reducedMotion={mode.reducedMotion}
-            intenseLighting={false}
-            notifyContextLost={mode.notifyContextLost}
-            unavailableSeatIds={unavailable}
-            selectedSeatIds={p.selectedSeats}
-            hoveredSeatId={hovered?.id}
-            heatmapMode={heatmap}
-            qualityScores={quality.scoresBySeatId}
-            firstPersonMode={Boolean(seated)}
-            dimmedForShow={showtime}
-            showCrowdAmbience={false}
-            onHoverSeat={setHovered}
-            onSelectSeat={toggle}
-            onHoverZone={() => {}}
-            cameraPose={pose}
-            cameraMode={seated ? 'seat' : 'overview'}
-            resetNonce={reset}
-            previewPose={previewPose}
-            previewCanvas={previewCanvas}
-            previewVisible={previewOpen && !locked}
-          />
+          {hasLayout ? (
+            <VenueCanvas
+              layout={layout}
+              mode={mode.mode}
+              reducedMotion={mode.reducedMotion}
+              light={appearance.light}
+              notifyContextLost={mode.notifyContextLost}
+              unavailableSeatIds={unavailable}
+              selectedSeatIds={p.selectedSeats}
+              hoveredSeatId={hovered?.id}
+              heatmapMode={heatmap}
+              qualityScores={quality.scoresBySeatId}
+              showtime={showtime}
+              onHoverSeat={setHovered}
+              onSelectSeat={toggle}
+              cameraPose={pose}
+              seated={Boolean(seated)}
+              resetNonce={reset}
+              previewPose={previewPose}
+              previewWindow={previewWindow}
+              expandedPreview={expandedPreview}
+              previewVisible={previewOpen && !locked}
+              reservationOpen={locked}
+            />
+          ) : (
+            <p className="cin-loading" role="status">
+              {mapNotice}
+            </p>
+          )}
         </Suspense>
         {hovered && !locked && !showList && (
           <div className="cin-tooltip" role="tooltip">
@@ -266,13 +280,28 @@ export function CinemaBooking(p: Props) {
           </span>
           {info ? <ChevronUp /> : <ChevronDown />}
         </button>
-        <h1>{event.name}</h1>
+        <div className="cin-event-main">
+          {info && (
+            <img
+              className="cin-artwork"
+              src="/cinema/tidal-crossing.webp"
+              alt=""
+              width={46}
+              height={64}
+            />
+          )}
+          <div>
+            <h1>{event.name}</h1>
+            {info && (
+              <p>
+                <MapPin size={14} />
+                {event.venue}
+              </p>
+            )}
+          </div>
+        </div>
         {info && (
           <>
-            <p>
-              <MapPin size={14} />
-              {event.venue}
-            </p>
             <div className="cin-date">
               <CalendarDays size={15} />
               <Schedule value={event.dateTime} />
@@ -294,7 +323,7 @@ export function CinemaBooking(p: Props) {
           <div>
             {previewOpen && (
               <button
-                title="Expand preview"
+                title={expandedPreview ? 'Reduce preview' : 'Expand preview'}
                 aria-label={
                   expandedPreview ? 'Reduce preview' : 'Expand preview'
                 }
@@ -315,14 +344,18 @@ export function CinemaBooking(p: Props) {
         {previewOpen && (
           <>
             {focus ? (
-              <canvas
-                ref={setPreviewCanvas}
-                width={256}
-                height={144}
+              <div
+                className="cin-preview-image"
+                role="img"
+                ref={setPreviewWindow}
                 aria-label="Live view from seat camera"
               />
             ) : (
-              <p>Inspect a seat to preview its view.</p>
+              <p>
+                {hasLayout
+                  ? 'Inspect a seat to preview its view.'
+                  : 'The seat preview needs the event seat map.'}
+              </p>
             )}
             {focus && (
               <div className="cin-preview-caption">
@@ -366,6 +399,7 @@ export function CinemaBooking(p: Props) {
         <button
           title="Seat list"
           aria-label="Seat list"
+          disabled={!hasLayout}
           onClick={() => {
             setHovered(undefined);
             setRow(focus?.rowLabel ?? rows[0] ?? '');
