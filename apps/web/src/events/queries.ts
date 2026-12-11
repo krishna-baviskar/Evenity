@@ -6,23 +6,39 @@ import type { AccountApi } from '../auth/session.tsx';
 import { eventKey } from '../lib/server-state.ts';
 import { listEvents, searchEvents } from './api.ts';
 
-export function discoveryEvents(api: AccountApi, filters?: EventSearchInput) {
+function eventCollection(
+  api: AccountApi,
+  scope: 'upcoming' | 'managed',
+  filters?: EventSearchInput,
+) {
   const key = eventKey(api.accountId);
   return queryOptions({
-    queryKey: filters ? [...key, 'search', filters] : [...key, 'upcoming'],
+    queryKey: filters ? [...key, 'search', filters] : [...key, scope],
     queryFn: ({ signal }) =>
       api.call((token) =>
         filters
           ? searchEvents(token, filters, signal)
-          : listEvents(token, signal),
+          : listEvents(token, signal, scope),
       ),
   });
 }
 
-export function useEventDetails(api: AccountApi, id: string) {
+export function discoveryEvents(api: AccountApi, filters?: EventSearchInput) {
+  return eventCollection(api, 'upcoming', filters);
+}
+
+export function managedEvents(api: AccountApi) {
+  return eventCollection(api, 'managed');
+}
+
+export function useEventDetails(
+  api: AccountApi,
+  id: string,
+  scope: 'upcoming' | 'managed' = 'upcoming',
+) {
   const normalized = id.toLowerCase();
   return useQuery({
-    ...discoveryEvents(api),
+    ...(scope === 'managed' ? managedEvents(api) : discoveryEvents(api)),
     enabled: z.uuid().safeParse(id).success,
     select: ({ events }) =>
       events.find((event) => event.id === normalized) ?? null,

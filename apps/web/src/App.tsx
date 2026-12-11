@@ -10,6 +10,7 @@ import LandingPage from './LandingPage.tsx';
 import { retryRead } from './lib/server-state.ts';
 import { ExperienceModeProvider } from './spatial/experience-mode.tsx';
 import { Footer } from './ui/Footer.tsx';
+import { AppearanceProvider } from './ui/Appearance.tsx';
 import { Navigation } from './ui/Navigation.tsx';
 import { RouteBoundary } from './ui/RouteBoundary.tsx';
 import { Skeleton } from './ui/feedback.tsx';
@@ -97,7 +98,9 @@ export function App({
             ? { webglSupported: webglSupportedOverride }
             : {})}
         >
-          <AppRoutes />
+          <AppearanceProvider>
+            <AppRoutes />
+          </AppearanceProvider>
         </ExperienceModeProvider>
       </AuthProvider>
     </QueryClientProvider>

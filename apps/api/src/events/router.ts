@@ -18,6 +18,7 @@ import {
   addEventSeats,
   createEvent,
   deleteEvent,
+  findManagedEvents,
   findUpcomingEvents,
   updateEvent,
 } from './event-repository.ts';
@@ -91,6 +92,12 @@ export function createEventRouter(
   router.get('/', async (_request, response) => {
     const body: EventListResponse = {
       events: await findUpcomingEvents(database, clock()),
+    };
+    response.json(body);
+  });
+  router.get('/managed', adminOnly, async (_request, response) => {
+    const body: EventListResponse = {
+      events: await findManagedEvents(database),
     };
     response.json(body);
   });

@@ -116,6 +116,17 @@ export async function findUpcomingEvents(
   return events.map(toEventDetails);
 }
 
+export async function findManagedEvents(
+  database: PrismaClient,
+): Promise<EventDetails[]> {
+  const events = await database.event.findMany({
+    where: { deletedAt: null },
+    orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
+    select: eventFields,
+  });
+  return events.map(toEventDetails);
+}
+
 export async function updateEvent(
   database: PrismaClient,
   id: string,

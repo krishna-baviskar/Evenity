@@ -1,0 +1,3 @@
+Category illustrations are detail crops from the supplied Evenity Events design reference.
+The operations console and architectural lighting are detail crops from the supplied Evenity Command Center design reference.
+Evenity uses these as venue illustrations. Event listings and inventory are rendered from the application API.

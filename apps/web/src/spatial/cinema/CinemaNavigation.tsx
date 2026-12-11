@@ -14,50 +14,14 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import type { useAppearance } from '../../ui/Appearance.tsx';
 import { useAuth } from '../../auth/session.tsx';
 import { ExperienceModeSwitch } from '../experience-mode.tsx';
-
-type Theme = 'dark' | 'light' | 'system';
-const preferenceKey = 'evenity.internal.appearance';
-
-export function useCinemaAppearance() {
-  const [preference, setPreference] = useState<Theme>(() => {
-    try {
-      const saved = localStorage.getItem(preferenceKey);
-      if (saved === 'light' || saved === 'system') return saved;
-    } catch {
-      /* Storage is optional. */
-    }
-    return 'dark';
-  });
-  const [systemLight, setSystemLight] = useState(
-    () => window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false,
-  );
-  useEffect(() => {
-    const query = window.matchMedia?.('(prefers-color-scheme: light)');
-    const change = () => setSystemLight(Boolean(query?.matches));
-    query?.addEventListener('change', change);
-    return () => query?.removeEventListener('change', change);
-  }, []);
-  function choose(theme: Theme) {
-    setPreference(theme);
-    try {
-      localStorage.setItem(preferenceKey, theme);
-    } catch {
-      /* Use the in-memory preference. */
-    }
-  }
-  return {
-    preference,
-    choose,
-    light: preference === 'system' ? systemLight : preference === 'light',
-  };
-}
 
 export function CinemaNavigation({
   appearance,
 }: {
-  appearance: ReturnType<typeof useCinemaAppearance>;
+  appearance: ReturnType<typeof useAppearance>;
 }) {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();

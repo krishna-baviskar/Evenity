@@ -47,8 +47,14 @@ const seatMapSchema = z.object({
 export function listEvents(
   token: string,
   signal: AbortSignal,
+  scope: 'upcoming' | 'managed' = 'upcoming',
 ): Promise<EventListResponse> {
-  return request('/events', 200, listResponse, { token, signal });
+  return request(
+    scope === 'managed' ? '/events/managed' : '/events',
+    200,
+    listResponse,
+    { token, signal },
+  );
 }
 
 export function searchEvents(

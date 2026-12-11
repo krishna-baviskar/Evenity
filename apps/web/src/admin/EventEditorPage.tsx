@@ -18,7 +18,7 @@ import {
   AdminVenueBuilder,
   type buildCustomVenueConfiguration,
 } from '../spatial/AdminVenueBuilder.tsx';
-import { timeZone, toLocalInput } from '../lib/time.tsx';
+import { localToUtc, Time, timeZone, toLocalInput } from '../lib/time.tsx';
 import {
   EmptyState,
   ErrorMessage,
@@ -57,7 +57,7 @@ export default function EventEditorPage() {
 
 function ExistingEvent({ id }: { id: string }) {
   const api = useAccountApi();
-  const result = useEventDetails(api, id);
+  const result = useEventDetails(api, id, 'managed');
 
   if (result.isFetching && !result.isFetchedAfterMount)
     return <Skeleton message="Loading event details…" />;
@@ -72,8 +72,8 @@ function ExistingEvent({ id }: { id: string }) {
     return (
       <section className="page-stack">
         <h1>Event unavailable</h1>
-        <EmptyState title="This event is outside upcoming discovery">
-          It may have already started or been removed.{' '}
+        <EmptyState title="This event is unavailable">
+          It may have been removed.{' '}
           <Link to="/admin/events">Back to event management</Link>
         </EmptyState>
       </section>
@@ -86,6 +86,7 @@ function EventEditor({ event }: { event?: EventDetails }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [original] = useState(event);
+  const [schedule, setSchedule] = useState(original?.dateTime);
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -140,14 +141,13 @@ function EventEditor({ event }: { event?: EventDetails }) {
       await refreshQueries(client, api, 'bookings');
       if (!api.isCurrent()) return;
       if (mounted.current)
-        navigate('/admin/events', {
+        navigate('/admin/events?event=' + result.event.id, {
           replace: true,
           state: {
             eventChange: {
               id: result.event.id,
               name: result.event.name,
               type: original ? 'updated' : 'created',
-              upcoming: Date.parse(result.event.dateTime) > Date.now(),
             },
           },
         });
@@ -223,6 +223,9 @@ function EventEditor({ event }: { event?: EventDetails }) {
             required
             hint={'Local time · ' + timeZone}
             defaultValue={original && toLocalInput(original.dateTime)}
+            onChange={(change) =>
+              setSchedule(localToUtc(change.currentTarget.value))
+            }
             error={fields.dateTime?.[0]}
           />
           <Input
@@ -241,16 +244,22 @@ function EventEditor({ event }: { event?: EventDetails }) {
               value={assigned ? String(venueDraft.generatedSeats) : capacity}
               readOnly={assigned}
               onChange={(change) => setCapacity(change.currentTarget.value)}
-              hint={
-                assigned
-                  ? 'Calculated from your assigned seating layout.'
-                  : undefined
-              }
+              {...(assigned && {
+                hint: 'Calculated from your assigned seating layout.',
+              })}
               required
               error={fields.seatsAvailable?.[0]}
             />
           )}
         </div>
+        {schedule && (
+          <p className="schedule-summary">
+            <Time value={schedule} /> ·{' '}
+            {Date.parse(schedule) > Date.now()
+              ? 'Upcoming in customer discovery'
+              : 'Historical event in Command centre'}
+          </p>
+        )}
         {error && <ErrorMessage>{error}</ErrorMessage>}
         {notice && <Notice>{notice}</Notice>}
         <div className="actions">

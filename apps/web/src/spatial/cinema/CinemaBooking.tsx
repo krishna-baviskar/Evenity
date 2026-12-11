@@ -35,7 +35,8 @@ import {
 } from '../venue-engine.ts';
 import { evaluateVenueViewQuality } from '../view-quality.ts';
 import { createCinemaLayout } from './cinema-layout.ts';
-import { CinemaNavigation, useCinemaAppearance } from './CinemaNavigation.tsx';
+import { CinemaNavigation } from './CinemaNavigation.tsx';
+import { useAppearance } from '../../ui/Appearance.tsx';
 import { ReservationDialogs, Schedule } from './ReservationDialogs.tsx';
 import { SeatPanel } from './SeatPanel.tsx';
 import './cinema.css';
@@ -64,7 +65,7 @@ interface Props {
 export function CinemaBooking(p: Props) {
   const { event, state } = p;
   const mode = useExperienceMode();
-  const appearance = useCinemaAppearance();
+  const appearance = useAppearance();
   const assigned = event.bookingMode === 'ASSIGNED_SEATING';
   const stored = p.seatMap?.venueLayout;
   const inventory = p.seatMap?.seats;
