@@ -12,6 +12,7 @@ import {
   eventTime,
   type EventTestContext,
 } from './test-events.ts';
+import { expectInventory } from './test-inventory.ts';
 
 let context: EventTestContext;
 
@@ -134,4 +135,43 @@ test('confirms a booking for the caller and reserves its tickets', async () => {
   await expect(
     context.database.event.findUniqueOrThrow({ where: { id: event.id } }),
   ).resolves.toMatchObject({ seatsAvailable: 3, totalCapacity: 5 });
+});
+
+test.each([0, 1])(
+  'rejects requests above the current availability of %i',
+  async (seatsAvailable) => {
+    const event = await context.createEvent(
+      eventInput(randomUUID(), { seatsAvailable }),
+    );
+
+    const response = await book(event.id, 2).expect(409);
+    expect(response.body.error.code).toBe('INSUFFICIENT_SEATS');
+    await expectInventory(context, event.id, {
+      capacity: seatsAvailable,
+      available: seatsAvailable,
+      confirmed: 0,
+      bookings: 0,
+    });
+  },
+);
+
+test('uses committed inventory even when discovery showed more seats', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 2 }),
+  );
+  const discovery = await context.api
+    .get('/api/events')
+    .auth(context.customerToken, { type: 'bearer' })
+    .expect(200);
+  expect(discovery.body.events).toContainEqual(event);
+  await book(event.id, 1, context.adminToken).expect(201);
+
+  const response = await book(event.id, 2).expect(409);
+  expect(response.body.error.code).toBe('INSUFFICIENT_SEATS');
+  await expectInventory(context, event.id, {
+    capacity: 2,
+    available: 1,
+    confirmed: 1,
+    bookings: 1,
+  });
 });
