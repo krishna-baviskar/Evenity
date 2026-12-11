@@ -43,7 +43,7 @@ function BookingWorkflow({ id }: { id: string }) {
     queryKey: [...eventKey(api.accountId), 'seats', id] as const,
     queryFn: ({ signal }) =>
       api.call((token) => fetchEventSeatMap(token, id, signal)),
-    enabled: Boolean(event?.bookingMode),
+    enabled: Boolean(event && (event.bookingMode || mode !== 'classic')),
   });
 
   const now = useStartClock(event ? [event.dateTime] : []);
@@ -111,6 +111,7 @@ function BookingWorkflow({ id }: { id: string }) {
         event={event}
         config={venueConfig}
         seatMap={seatMap.data}
+        layoutLoading={seatMap.isLoading}
         mapFailed={isAssignedSeating && seatMap.isError}
         eventFailed={details.isError}
         retry={() => {

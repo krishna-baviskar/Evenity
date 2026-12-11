@@ -46,6 +46,7 @@ interface Props {
   event: EventDetails;
   config: VenueConfig;
   seatMap: EventSeatMapResponse | undefined;
+  layoutLoading: boolean;
   mapFailed: boolean;
   eventFailed: boolean;
   retry(): void;
@@ -112,10 +113,10 @@ export function CinemaBooking(p: Props) {
       .filter((s) => s.rowLabel === mid)
       .sort((a, b) => Math.abs(a.position[0]) - Math.abs(b.position[0]))[0];
   }, [layout, rows]);
-  const hasLayout =
-    !assigned ||
-    (p.seatMap?.eventId === event.id &&
-      p.seatMap.bookingMode === 'ASSIGNED_SEATING');
+  const hasAssignedMap =
+    p.seatMap?.eventId === event.id &&
+    p.seatMap.bookingMode === 'ASSIGNED_SEATING';
+  const hasLayout = assigned ? hasAssignedMap : !p.layoutLoading;
   const focus = !hasLayout
     ? undefined
     : (hovered ??
@@ -137,11 +138,7 @@ export function CinemaBooking(p: Props) {
     [layout, focus],
   );
   const count = parseWholeNumber(p.quantity, 1, event.seatsAvailable);
-  const ready =
-    !assigned ||
-    (p.seatMap?.eventId === event.id &&
-      p.seatMap.bookingMode === 'ASSIGNED_SEATING' &&
-      !p.mapFailed);
+  const ready = !assigned || (hasAssignedMap && !p.mapFailed);
   const blocked = !ready || p.eventFailed || Boolean(p.unavailable);
   const locked = [
     'CONFIRMED',
@@ -242,7 +239,7 @@ export function CinemaBooking(p: Props) {
             />
           ) : (
             <p className="cin-loading" role="status">
-              {mapNotice}
+              {mapNotice ?? 'Loading the venue layout…'}
             </p>
           )}
         </Suspense>
@@ -354,7 +351,7 @@ export function CinemaBooking(p: Props) {
               <p>
                 {hasLayout
                   ? 'Inspect a seat to preview its view.'
-                  : 'The seat preview needs the event seat map.'}
+                  : (mapNotice ?? 'Loading the venue layout…')}
               </p>
             )}
             {focus && (
@@ -454,7 +451,7 @@ export function CinemaBooking(p: Props) {
             : undefined)
         }
         retry={p.mapFailed || p.eventFailed ? p.retry : undefined}
-        inventoryReady={ready}
+        inventoryReady={ready && hasLayout}
         review={() => {
           if (
             count &&

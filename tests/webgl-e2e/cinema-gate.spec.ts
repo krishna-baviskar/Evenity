@@ -411,7 +411,7 @@ test('previews a configured general-admission cinema and books only the ticket q
       where: { id: await receipt.locator('code').innerText() },
       select: {
         eventId: true,
-        tickets: true,
+        ticketQuantity: true,
         totalPriceMinor: true,
         status: true,
         bookingSeats: true,
@@ -420,7 +420,7 @@ test('previews a configured general-admission cinema and books only the ticket q
     }),
   ).toEqual({
     eventId: event.id,
-    tickets: 2,
+    ticketQuantity: 2,
     totalPriceMinor: 70000n,
     status: 'CONFIRMED',
     bookingSeats: [],
