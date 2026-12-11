@@ -14,6 +14,46 @@ import {
 
 const signedIn = () => Response.json({ user: admin, token: 'admin-token' });
 
+test('selects persisted events and calculates occupancy across upcoming capacity, excluding past performances', async () => {
+  const next = {
+    ...concert,
+    id: '3d4596e1-6a09-4c7b-97d7-4c61b3fd611a',
+    name: 'Matinee',
+    totalCapacity: 80,
+    seatsAvailable: 80,
+  };
+  const past = {
+    ...concert,
+    id: '2ecc2eae-7187-49ad-8296-fb221d4a132a',
+    name: 'Past performance',
+    dateTime: '2000-03-01T00:00:00.000Z',
+  };
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? signedIn()
+      : Response.json({
+          events: url.endsWith('/managed')
+            ? [concert, next, past]
+            : [concert, next],
+        }),
+  );
+  const { user } = renderApp('/admin');
+  await fillLogin(user, admin.email);
+  const summary = await screen.findByRole('region', {
+    name: 'Upcoming inventory',
+  });
+  expect(within(summary).getByText('8%')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Select Matinee' }));
+  const panel = screen.getByRole('complementary', { name: 'Selected event' });
+  expect(within(panel).getByRole('heading', { name: 'Matinee' })).toBeTruthy();
+  expect(
+    within(panel)
+      .getByRole('link', { name: 'Edit event' })
+      .getAttribute('href'),
+  ).toBe('/admin/events/' + next.id + '/edit');
+  expect(screen.getByRole('row', { name: /Past performance/ })).toBeTruthy();
+});
+
 test('previews a seat delta, handles a concurrent capacity conflict, and refreshes committed inventory', async () => {
   let event = concert;
   let calls = 0;
