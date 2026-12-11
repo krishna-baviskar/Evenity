@@ -270,14 +270,29 @@ test('reviews the twelve-row cinema in a single viewport and reserves the inspec
     [768, 1024],
     [430, 932],
     [390, 844],
-  ]) {
-    await page.setViewportSize({ width: width!, height: height! });
+  ] as const) {
+    await page.setViewportSize({ width, height });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
     await expect(
       page.getByRole('button', { name: 'Book 1 seat' }),
     ).toBeInViewport();
+    if (width < height) {
+      await expect
+        .soft(
+          page.getByRole('button', { name: 'Open reservation' }),
+          `The hall has a collapsed booking sheet at ${width} × ${height}`,
+        )
+        .toBeInViewport({ ratio: 1 });
+      await expect
+        .soft(
+          page.getByRole('button', { name: 'Hide preview' }),
+          `The complete preview control is reachable at ${width} × ${height}`,
+        )
+        .toBeInViewport({ ratio: 1 });
+    }
+    if (width === 768) await capture(page, '12-tablet-hall');
   }
   await capture(page, '11-mobile-hall');
   await page.getByRole('button', { name: 'Open reservation' }).click();
