@@ -74,15 +74,17 @@ export async function createEventTestContext() {
       customerId: customerLogin.body.user.id as string,
       customerToken,
       async registerCustomer() {
+        // Give each fixture its own rate-limit window while sharing the suite's schema.
+        const customerApi = request(createAuthTestApp(postgres.database));
         const credentials = {
           email: `events.${randomUUID()}@example.test`,
           password: randomBytes(24).toString('base64url'),
         };
-        await api
+        await customerApi
           .post('/api/auth/register')
           .send({ name: 'Event Customer', ...credentials })
           .expect(201);
-        const login = await api
+        const login = await customerApi
           .post('/api/auth/login')
           .send(credentials)
           .expect(200);
