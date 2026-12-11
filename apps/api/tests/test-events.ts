@@ -1,4 +1,10 @@
-import type { EventCreationInput, EventDetails } from '@evenity/contracts';
+import { randomBytes, randomUUID } from 'node:crypto';
+
+import type {
+  EventCreationInput,
+  EventDetails,
+  LoginResponse,
+} from '@evenity/contracts';
 import { Client } from 'pg';
 import request from 'supertest';
 
@@ -67,6 +73,21 @@ export async function createEventTestContext() {
       adminToken,
       customerId: customerLogin.body.user.id as string,
       customerToken,
+      async registerCustomer() {
+        const credentials = {
+          email: `events.${randomUUID()}@example.test`,
+          password: randomBytes(24).toString('base64url'),
+        };
+        await api
+          .post('/api/auth/register')
+          .send({ name: 'Event Customer', ...credentials })
+          .expect(201);
+        const login = await api
+          .post('/api/auth/login')
+          .send(credentials)
+          .expect(200);
+        return login.body as LoginResponse;
+      },
       async createEvent(input: EventCreationInput): Promise<EventDetails> {
         const response = await api
           .post('/api/events')
@@ -78,6 +99,8 @@ export async function createEventTestContext() {
       async connect() {
         const connection = new Client({
           connectionString: postgres.connectionString,
+          connectionTimeoutMillis: 5_000,
+          query_timeout: 8_000,
         });
         const schema = new URL(postgres.connectionString).searchParams.get(
           'schema',
