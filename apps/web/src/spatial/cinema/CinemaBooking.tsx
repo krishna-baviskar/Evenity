@@ -540,7 +540,6 @@ export function CinemaBooking(p: Props) {
       <ReservationDialogs
         state={state}
         event={event}
-        config={p.config}
         blocked={blocked || Boolean(checked?.some((id) => !available.has(id)))}
         edit={p.edit}
         confirm={p.confirm}

@@ -20,6 +20,10 @@ async function capturePublication(page: Page, name: string) {
 }
 
 export function verifyPublication(rendering: 'WebGL' | 'accessible') {
+  const captureRun =
+    rendering === 'WebGL' && process.env.EVENITY_CAPTURE_PUBLICATION === '1';
+  const videoSize = { width: 1280, height: 800 };
+  if (captureRun) test.use({ video: { mode: 'on', size: videoSize } });
   test.describe(rendering, () => {
     test('publishes, discovers and reserves the same performance in separate sessions', async ({
       page,
@@ -29,6 +33,12 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
       const context = await browser.newContext({
         timezoneId: 'Asia/Kolkata',
         viewport: { width: 1440, height: 900 },
+        ...(captureRun && {
+          recordVideo: {
+            dir: test.info().outputPath('customer-video'),
+            size: videoSize,
+          },
+        }),
       });
       try {
         const buyer = await context.newPage();
@@ -98,6 +108,7 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         });
         await expect(selected.getByRole('heading', { name })).toBeVisible();
         await expect(selected.getByText(code)).toBeVisible();
+        if (captureRun) await capturePublication(page, 'published');
         const refresh = buyer.getByRole('button', { name: 'Refresh events' });
         await expect(refresh).toBeVisible();
         await refresh.click();
@@ -143,6 +154,10 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
             .click();
           await buyer.evaluate(() => window.scrollTo(0, 0));
           await capturePublication(buyer, 'booking');
+          await buyer.getByRole('button', { name: 'View from seat' }).click();
+          const hall = buyer.getByRole('button', { name: 'Back to hall' });
+          await expect(hall).toBeVisible();
+          await hall.click();
         }
         await panel
           .getByRole('button', {
@@ -199,6 +214,15 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         const ticket = buyer.getByRole('article', { name, exact: true });
         await expect(ticket.getByText(booking.id)).toBeVisible();
         await expect(ticket.getByText(/C-A1/).first()).toBeVisible();
+        if (captureRun) await capturePublication(buyer, 'wallet');
+        await ticket.getByRole('button', { name: 'Experience in 3D' }).click();
+        const seatView = buyer.getByTestId('post-booking-3d-showcase');
+        await expect(
+          seatView.getByRole('button', { name: 'Seat C-A1 view' }),
+        ).toBeVisible();
+        await expect(
+          seatView.locator('.venue-stage-container'),
+        ).toHaveAttribute('data-venue-type', 'theatre');
         await ticket.getByRole('button', { name: 'Cancel booking' }).click();
         await buyer
           .getByRole('button', { name: 'Confirm cancellation' })
@@ -206,6 +230,7 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         await expect(
           ticket.getByText('Cancelled', { exact: true }),
         ).toBeVisible();
+        await expect(seatView).toHaveCount(0);
         expect((await seat()).activeBookingId).toBeNull();
         const restored = await system.database.event.findUniqueOrThrow({
           where: { id: event.id },
@@ -215,6 +240,12 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         });
         expect(restored.seatsAvailable).toBe(record.totalCapacity);
         expect(cancelled.status).toBe('CANCELLED');
+        await buyer.getByRole('link', { name: 'Events', exact: true }).click();
+        await expect(
+          buyer
+            .getByRole('article', { name, exact: true })
+            .getByText('14 seats available'),
+        ).toBeVisible();
         await page.reload();
         await signIn(page, system.operator);
         await expect(
@@ -225,10 +256,22 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
             .getByRole('region', { name: 'Upcoming inventory' })
             .getByText('0%'),
         ).toBeVisible();
-        if (
-          rendering === 'WebGL' &&
-          process.env.EVENITY_CAPTURE_PUBLICATION === '1'
-        ) {
+        if (captureRun) {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await capturePublication(page, 'restored');
+          const adminVideo = page.video();
+          const buyerVideo = buyer.video();
+          if (!adminVideo || !buyerVideo)
+            throw new Error('Both publication sessions must be recorded.');
+          await Promise.all([page.close(), buyer.close()]);
+          await Promise.all([
+            adminVideo.saveAs(
+              fileURLToPath(new URL('administrator.webm', evidenceFolder)),
+            ),
+            buyerVideo.saveAs(
+              fileURLToPath(new URL('customer.webm', evidenceFolder)),
+            ),
+          ]);
           const evidence = {
             eventId: record.id,
             eventCode: record.eventCode,

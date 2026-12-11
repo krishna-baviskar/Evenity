@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import type { AccountApi } from '../auth/session.tsx';
 import { eventKey } from '../lib/server-state.ts';
-import { listEvents, searchEvents } from './api.ts';
+import { fetchEventSeatMap, listEvents, searchEvents } from './api.ts';
 
 function eventCollection(
   api: AccountApi,
@@ -29,6 +29,15 @@ export function discoveryEvents(api: AccountApi, filters?: EventSearchInput) {
 
 export function managedEvents(api: AccountApi) {
   return eventCollection(api, 'managed');
+}
+
+export function useEventSeatMap(api: AccountApi, id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...eventKey(api.accountId), 'seats', id],
+    queryFn: ({ signal }) =>
+      api.call((token) => fetchEventSeatMap(token, id, signal)),
+    enabled,
+  });
 }
 
 export function useEventDetails(

@@ -1,15 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
-import { fetchEventSeatMap } from '../events/api.ts';
 import { eventAvailability } from '../events/availability.ts';
 import { eventArtwork } from '../events/event-artwork.ts';
-import { useEventDetails } from '../events/queries.ts';
+import { useEventDetails, useEventSeatMap } from '../events/queries.ts';
 import { formatInr, multiplyPaise } from '../lib/money.ts';
 import { parseWholeNumber } from '../lib/numbers.ts';
-import { eventKey } from '../lib/server-state.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
 import { PostBookingExperience3D } from '../spatial/PostBookingExperience3D.tsx';
 import { useExperienceMode } from '../spatial/experience-mode.tsx';
@@ -30,7 +27,8 @@ import { useBookingWorkflow } from './useBookingWorkflow.ts';
 
 export default function BookPage() {
   const { eventId } = useParams();
-  return <BookingWorkflow key={eventId} id={eventId ?? ''} />;
+  const id = eventId?.toLowerCase() ?? '';
+  return <BookingWorkflow key={id} id={id} />;
 }
 
 function BookingWorkflow({ id }: { id: string }) {
@@ -40,12 +38,11 @@ function BookingWorkflow({ id }: { id: string }) {
   const event = details.data;
   const isAssignedSeating = event?.bookingMode === 'ASSIGNED_SEATING';
 
-  const seatMap = useQuery({
-    queryKey: [...eventKey(api.accountId), 'seats', id] as const,
-    queryFn: ({ signal }) =>
-      api.call((token) => fetchEventSeatMap(token, id, signal)),
-    enabled: Boolean(event && (event.bookingMode || mode !== 'classic')),
-  });
+  const seatMap = useEventSeatMap(
+    api,
+    id,
+    Boolean(event && (event.bookingMode || mode !== 'classic')),
+  );
 
   const now = useStartClock(event ? [event.dateTime] : []);
   const [quantity, setQuantity] = useState('1');
@@ -159,7 +156,6 @@ function BookingWorkflow({ id }: { id: string }) {
           booking={receipt.booking}
           event={receipt.event}
           category={event?.category}
-          venueConfigOverride={venueConfig}
         />
         <TicketCard booking={receipt.booking} event={receipt.event} />
         <div className="actions">

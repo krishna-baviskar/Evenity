@@ -50,6 +50,8 @@ test(
   'delivers 3D architectural auth entrance, post-booking 3D ticket reveal, and live booked-seat showtime experience',
   { timeout: 15_000 },
   async () => {
+    const bookedSeatIds = ['G4', 'G5'];
+    let confirmed = false;
     mockApi((url) => {
       if (url.endsWith('/login')) {
         return Response.json({ user: customer, token: 'customer-token' });
@@ -78,12 +80,13 @@ test(
               rowLabel: 'G',
               seatNumber: index + 1,
               seatClass: 'prime',
-              available: true,
+              available: !confirmed || !bookedSeatIds.includes(seatId),
             }),
           ),
         });
       }
       if (url.endsWith('/book')) {
+        confirmed = true;
         return Response.json(
           {
             booking: {
@@ -92,7 +95,7 @@ test(
               tickets: 2,
               unitPriceMinor: 50000,
               totalPriceMinor: '100000',
-              seatIds: ['G4', 'G5'],
+              seatIds: bookedSeatIds,
             },
             event: {
               name: assignedCinemaEvent.name,
@@ -110,7 +113,7 @@ test(
               ...historyEntry,
               eventId: assignedCinemaEvent.id,
               tickets: 2,
-              seatIds: ['G4', 'G5'],
+              seatIds: bookedSeatIds,
               event: {
                 eventCode: assignedCinemaEvent.eventCode,
                 name: assignedCinemaEvent.name,
@@ -166,8 +169,9 @@ test(
         name: /Experience from your booked seat/i,
       }),
     );
-    expect(screen.getByRole('button', { name: /Seat G5 view/i })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: /Seat G5 view/i }));
+    await user.click(
+      await screen.findByRole('button', { name: /Seat G5 view/i }),
+    );
     expect(screen.getByRole('button', { name: /House lights/i })).toBeTruthy();
 
     // Also available from My Bookings wallet

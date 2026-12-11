@@ -7,7 +7,6 @@ import type { BookingState } from '../../bookings/booking-state.ts';
 import { formatInr } from '../../lib/money.ts';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { PostBookingExperience3D } from '../PostBookingExperience3D.tsx';
-import type { VenueConfig } from '../venue-engine.ts';
 
 const day = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short',
@@ -33,14 +32,12 @@ export function Schedule({ value }: { value: string }) {
 export function ReservationDialogs({
   state,
   event,
-  config,
   blocked,
   edit,
   confirm,
 }: {
   state: BookingState;
   event: EventDetails;
-  config: VenueConfig;
   blocked: boolean;
   edit(): void;
   confirm(): void;
@@ -83,7 +80,6 @@ export function ReservationDialogs({
             booking={booking}
             event={bookedEvent}
             category={event.category}
-            venueConfigOverride={config}
           />
           <Link className="cin-primary" to="/bookings">
             View My Bookings

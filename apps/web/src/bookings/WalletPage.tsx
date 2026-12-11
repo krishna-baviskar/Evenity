@@ -44,7 +44,7 @@ export default function WalletPage() {
   const history = useQuery(options);
   const [view, setView] = useState('all');
   const [selected, setSelected] = useState<BookingHistoryEntry>();
-  const [immersiveTicket, setImmersiveTicket] = useState<BookingHistoryEntry>();
+  const [immersiveId, setImmersiveId] = useState<string>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
   const locked = useRef(false);
@@ -52,6 +52,9 @@ export default function WalletPage() {
 
   const tickets = history.data?.bookings ?? [];
   const now = useStartClock(tickets.map((ticket) => ticket.event.dateTime));
+  const immersiveTicket = tickets.find(
+    (ticket) => ticket.id === immersiveId && eligible(ticket, now),
+  );
   const visible = tickets.filter((ticket) => {
     if (view === 'upcoming') return eligible(ticket, now);
     if (view === 'past') return Date.parse(ticket.event.dateTime) <= now;
@@ -192,15 +195,15 @@ export default function WalletPage() {
                 <strong>3D Experience · {immersiveTicket.event.name}</strong>
                 <Button
                   className="button-secondary button-small"
-                  onClick={() => setImmersiveTicket(undefined)}
+                  onClick={() => setImmersiveId(undefined)}
                 >
                   Close 3D view
                 </Button>
               </div>
               <PostBookingExperience3D
+                key={immersiveTicket.id}
                 booking={immersiveTicket}
                 event={immersiveTicket.event}
-                category={immersiveTicket.event.category}
                 initialTab="live-seat-3d"
               />
             </div>
@@ -219,8 +222,8 @@ export default function WalletPage() {
                       <Button
                         className="button-secondary"
                         onClick={() =>
-                          setImmersiveTicket((current) =>
-                            current?.id === ticket.id ? undefined : ticket,
+                          setImmersiveId((current) =>
+                            current === ticket.id ? undefined : ticket.id,
                           )
                         }
                       >
