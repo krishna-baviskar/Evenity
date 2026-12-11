@@ -9,7 +9,7 @@ import {
   InsufficientPermissions,
   RateLimitExceeded,
 } from '../auth/errors.ts';
-import { EventAlreadyStarted } from '../bookings/errors.ts';
+import { EventAlreadyStarted, InsufficientSeats } from '../bookings/errors.ts';
 import { EventCodeConflict, EventNotFound } from '../events/errors.ts';
 
 export class InvalidRequest extends Error {}
@@ -87,6 +87,16 @@ export const handleApiError: ErrorRequestHandler = (
       409,
       'EVENT_ALREADY_STARTED',
       'The event has already started.',
+    );
+    return;
+  }
+
+  if (error instanceof InsufficientSeats) {
+    sendApiError(
+      response,
+      409,
+      'INSUFFICIENT_SEATS',
+      'The requested tickets exceed the available seats.',
     );
     return;
   }
