@@ -83,3 +83,27 @@ test('accepts the capacity boundary and rejects the next addition without changi
     bookings: 1,
   });
 });
+
+test('rejects deletion while confirmed bookings exist and preserves the active event', async () => {
+  const event = await context.createEvent(
+    eventInput(randomUUID(), { seatsAvailable: 4 }),
+  );
+  await context.api
+    .post(`/api/events/${event.id}/book`)
+    .auth(context.customerToken, { type: 'bearer' })
+    .send({ tickets: 2 })
+    .expect(201);
+
+  const response = await context.api
+    .delete(`/api/events/${event.id}`)
+    .auth(context.adminToken, { type: 'bearer' })
+    .expect(409);
+  expect(response.body.error.code).toBe('EVENT_HAS_ACTIVE_BOOKINGS');
+  const stored = await expectInventory(context, event.id, {
+    capacity: 4,
+    available: 2,
+    confirmed: 2,
+    bookings: 1,
+  });
+  expect(stored.deletedAt).toBeNull();
+});
