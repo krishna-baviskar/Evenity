@@ -1,0 +1,202 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import type { EventResponse } from '@evenity/contracts';
+import type { Page } from '@playwright/test';
+import { expect, open, signIn, test } from './system.ts';
+
+async function capturePublication(page: Page, name: string) {
+  if (process.env.EVENITY_CAPTURE_PUBLICATION !== '1') return;
+  const folder = new URL(
+    '../../docs/screenshots/publication/',
+    import.meta.url,
+  );
+  await mkdir(folder, { recursive: true });
+  await page.screenshot({
+    path: fileURLToPath(new URL(name + '.png', folder)),
+    animations: 'disabled',
+  });
+}
+
+export function verifyPublication(rendering: 'WebGL' | 'accessible') {
+  test.describe(rendering, () => {
+    test('publishes, discovers and reserves the same performance in separate sessions', async ({
+      page,
+      browser,
+      system,
+    }) => {
+      const context = await browser.newContext({
+        timezoneId: 'Asia/Kolkata',
+        viewport: { width: 1440, height: 900 },
+      });
+      try {
+        const buyer = await context.newPage();
+        await system.register(system.customer);
+        await open(buyer, system, '/events');
+        await signIn(buyer, system.customer);
+        await expect(buyer.getByRole('article').first()).toBeVisible();
+        await open(page, system, '/admin');
+        await signIn(page, system.operator);
+        await page.getByRole('link', { name: 'Create event' }).click();
+        const name = 'An Evening in Amber';
+        const code = 'AMBER-' + randomUUID().slice(0, 8).toUpperCase();
+        const schedule = await page.evaluate(() => {
+          const day = new Date(Date.now() + 7 * 86400000)
+            .toISOString()
+            .slice(0, 10);
+          return { local: day + 'T19:30', utc: day + 'T14:00:00.000Z' };
+        });
+        await page.getByLabel('Event name').fill(name);
+        await page.getByLabel('Event code').fill(code);
+        await page
+          .getByLabel('Venue', { exact: true })
+          .fill('Lantern Theatre, Mumbai');
+        await page.getByLabel('Category').fill('theatre');
+        await page.getByLabel('Event date and time').fill(schedule.local);
+        await page.getByLabel('Ticket price (₹)').fill('798.25');
+        await page
+          .getByRole('button', { name: 'Open 3D Venue Builder' })
+          .click();
+        await page
+          .getByLabel('Venue architecture type')
+          .selectOption('theatre');
+        await page
+          .getByLabel('Seating reservation mode')
+          .selectOption('ASSIGNED_SEATING');
+        await page.getByLabel('Row labels (comma-separated)').fill('A, B');
+        await page.getByLabel('Centre seats per row').fill('3');
+        const created = page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname === '/api/events' &&
+            response.request().method() === 'POST',
+        );
+        await page.getByRole('button', { name: 'Publish event' }).click();
+        const response = await created;
+        expect(response.status()).toBe(201);
+        const { event } = (await response.json()) as EventResponse;
+        const record = await system.database.event.findUniqueOrThrow({
+          where: { eventCode: code },
+        });
+        expect(record).toMatchObject({
+          id: event.id,
+          name,
+          dateTime: new Date(schedule.utc),
+          bookingMode: 'ASSIGNED_SEATING',
+          totalCapacity: 14,
+          seatsAvailable: 14,
+          ticketPriceMinor: 79825,
+          deletedAt: null,
+        });
+        expect(
+          await system.database.eventSeat.count({
+            where: { eventId: event.id },
+          }),
+        ).toBe(14);
+        const selected = page.getByRole('complementary', {
+          name: 'Selected event',
+        });
+        await expect(selected.getByRole('heading', { name })).toBeVisible();
+        await expect(selected.getByText(code)).toBeVisible();
+        const refresh = buyer.getByRole('button', { name: 'Refresh events' });
+        await expect(refresh).toBeVisible();
+        await refresh.click();
+        const featured = buyer.getByRole('region', { name: 'Featured events' });
+        await expect(featured.getByText(name, { exact: true })).toBeVisible();
+        await expect(
+          buyer.getByRole('link', { name: /Command centre/i }),
+        ).toHaveCount(0);
+        if (rendering === 'WebGL') await capturePublication(buyer, 'discovery');
+        await buyer.getByLabel('Event name').fill(name);
+        await buyer.getByRole('button', { name: 'Search events' }).click();
+        await expect(buyer.getByRole('article')).toHaveCount(1);
+        const bookingLink = featured.getByRole('link', {
+          name: 'Book tickets',
+        });
+        await expect(bookingLink).toHaveAttribute('href', '/book/' + event.id);
+        await bookingLink.click();
+        await expect(
+          buyer.getByRole('heading', { name, exact: true }),
+        ).toBeVisible();
+        const panel = buyer.getByRole('complementary', {
+          name: 'Ticket reservation panel',
+        });
+        await expect(panel.getByText('14 seats available')).toBeVisible();
+        if (rendering === 'WebGL') {
+          await expect(
+            buyer.locator('.venue-canvas-frame canvas').first(),
+          ).toBeVisible();
+          await buyer
+            .getByRole('button', { name: 'Keyboard seat list' })
+            .click();
+        }
+        await buyer.getByRole('button', { name: /^Seat C-A1,/ }).click();
+        if (rendering === 'WebGL') {
+          await buyer
+            .getByRole('button', { name: 'Hide keyboard seat list' })
+            .click();
+          await buyer.evaluate(() => window.scrollTo(0, 0));
+          await capturePublication(buyer, 'booking');
+        }
+        await panel.getByRole('button', { name: 'Review booking' }).click();
+        await expect(panel.getByText('₹798.25').last()).toBeVisible();
+        await panel.getByRole('button', { name: 'Confirm booking' }).click();
+        await expect(
+          buyer.getByRole('heading', { name: 'Booking confirmed' }),
+        ).toBeVisible();
+        const booking = await system.database.booking.findFirstOrThrow({
+          where: { eventId: event.id },
+        });
+        expect(booking).toMatchObject({
+          status: 'CONFIRMED',
+          ticketQuantity: 1,
+          totalPriceMinor: 79825n,
+        });
+        const seat = () =>
+          system.database.eventSeat.findUniqueOrThrow({
+            where: { eventId_seatId: { eventId: event.id, seatId: 'C-A1' } },
+          });
+        expect((await seat()).activeBookingId).toBe(booking.id);
+        await page.getByRole('button', { name: 'Refresh inventory' }).click();
+        const row = page.getByRole('row', { name: new RegExp(name) });
+        await expect(
+          row.getByRole('cell', { name: '13', exact: true }),
+        ).toBeVisible();
+        await expect(
+          page
+            .getByRole('region', { name: 'Upcoming inventory' })
+            .getByText('2%'),
+        ).toBeVisible();
+        if (rendering === 'WebGL') {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await capturePublication(page, 'command-centre');
+        }
+        await buyer.getByRole('link', { name: 'View My Bookings' }).click();
+        await buyer.reload();
+        await signIn(buyer, system.customer);
+        const ticket = buyer.getByRole('article', { name, exact: true });
+        await expect(ticket.getByText(booking.id)).toBeVisible();
+        await expect(ticket.getByText(/C-A1/).first()).toBeVisible();
+        await ticket.getByRole('button', { name: 'Cancel booking' }).click();
+        await buyer
+          .getByRole('button', { name: 'Confirm cancellation' })
+          .click();
+        await expect(
+          ticket.getByText('Cancelled', { exact: true }),
+        ).toBeVisible();
+        expect((await seat()).activeBookingId).toBeNull();
+        await page.reload();
+        await signIn(page, system.operator);
+        await expect(
+          row.getByRole('cell', { name: '14', exact: true }),
+        ).toHaveCount(2);
+        await expect(
+          page
+            .getByRole('region', { name: 'Upcoming inventory' })
+            .getByText('0%'),
+        ).toBeVisible();
+      } finally {
+        await context.close();
+      }
+    });
+  });
+}

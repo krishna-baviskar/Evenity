@@ -146,17 +146,22 @@ test('recommends contiguous group seats without crossing aisles, enforces budget
   expect(permittedSplit!.seatIds).toEqual(['G4', 'G5']);
   expect(permittedSplit!.isSplit).toBe(true);
 
-  // Budget filter excludes Prime (1.25x) and Recliner (1.6x) tiers when max budget equals base Classic price
+  // PostgreSQL records the same event ticket price for every assigned seat.
+  const unavailableExceptRecliners = new Set(
+    cinema.seats
+      .filter((seat) => seat.classId !== 'recliner')
+      .map((seat) => seat.id),
+  );
   const budgetPick = recommendSeats(cinema, {
     preference: 'budget',
     quantity: 2,
-    unavailableIds: new Set(),
+    unavailableIds: unavailableExceptRecliners,
     baseUnitPriceMinor: 40000,
     maxUnitBudgetMinor: 42000,
   });
   expect(budgetPick).not.toBeNull();
   for (const id of budgetPick!.seatIds) {
-    expect(cinema.seatsById.get(id)!.classId).toBe('classic');
+    expect(cinema.seatsById.get(id)!.classId).toBe('recliner');
   }
 });
 

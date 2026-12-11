@@ -12,6 +12,40 @@ import {
   renderApp,
 } from './render-app.tsx';
 
+test('the featured carousel links each administrator-created event to its own booking route', async () => {
+  const second = {
+    ...concert,
+    id: 'c8daed80-340f-4ae3-ae41-d48a86815d6e',
+    category: 'new genre',
+    name: 'Second performance',
+  };
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : Response.json({ events: [concert, second] }),
+  );
+  const { user } = renderApp('/events');
+  await fillLogin(user);
+  const feature = await screen.findByRole('region', {
+    name: 'Featured events',
+  });
+  expect(
+    within(feature)
+      .getByRole('link', { name: 'Book tickets' })
+      .getAttribute('href'),
+  ).toBe('/book/' + concert.id);
+  await user.click(
+    within(feature).getByRole('button', { name: 'Next featured event' }),
+  );
+  expect(within(feature).getByText(second.name)).toBeTruthy();
+  expect(
+    within(feature)
+      .getByRole('link', { name: 'Book tickets' })
+      .getAttribute('href'),
+  ).toBe('/book/' + second.id);
+  expect(screen.getByRole('button', { name: 'new genre' })).toBeTruthy();
+});
+
 test('loads authenticated events and disables booking for sold-out or started events', async () => {
   const listing = deferred<Response>();
   const fetch = mockApi((url) =>
