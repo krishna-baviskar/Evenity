@@ -1,3 +1,4 @@
 Category illustrations are detail crops from the supplied Evenity Events design reference.
+The cinema auditorium illustration is a detail crop from the supplied Evenity booking design reference.
 The operations console and architectural lighting are detail crops from the supplied Evenity Command Center design reference.
 Evenity uses these as venue illustrations. Event listings and inventory are rendered from the application API.

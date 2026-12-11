@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 
 import { useAccountApi } from '../auth/session.tsx';
 import { useStartClock } from '../lib/time.tsx';
-import { EmptyState, LoadError, Skeleton } from '../ui/feedback.tsx';
+import { LoadError, Skeleton } from '../ui/feedback.tsx';
 import { EventCard } from './EventCard.tsx';
 import { FeaturedEvents } from './FeaturedEvents.tsx';
 import { SearchForm } from './SearchForm.tsx';
@@ -35,6 +35,22 @@ export default function EventsPage() {
   ];
   const now = useStartClock(
     events.data?.events.map((event) => event.dateTime) ?? [],
+  );
+  const empty =
+    parsed.success && events.isSuccess && !events.data.events.length;
+  const refreshButton = (
+    <button
+      type="button"
+      className={empty ? 'button' : 'refresh-events'}
+      disabled={events.isFetching || !parsed.success}
+      onClick={() => {
+        void catalogue.refetch();
+        if (searching) void matches.refetch();
+      }}
+    >
+      <RefreshCw size={16} aria-hidden="true" />
+      <span>Refresh events</span>
+    </button>
   );
 
   return (
@@ -90,22 +106,12 @@ export default function EventsPage() {
       {parsed.success && events.isSuccess && events.data.events.length > 0 && (
         <FeaturedEvents events={events.data.events} now={now} />
       )}
-      <div className="programme-heading">
-        <h2>Upcoming events</h2>
-        <button
-          className="refresh-events"
-          aria-label="Refresh events"
-          title="Refresh events"
-          disabled={events.isFetching || !parsed.success}
-          onClick={() => {
-            void catalogue.refetch();
-            if (searching) void matches.refetch();
-          }}
-        >
-          <RefreshCw size={16} />
-          <span>Refresh events</span>
-        </button>
-      </div>
+      {!empty && (
+        <div className="programme-heading">
+          <h2>Upcoming events</h2>
+          {refreshButton}
+        </div>
+      )}
       {!parsed.success ? null : events.isPending ? (
         <Skeleton
           message={searching ? 'Searching events…' : 'Loading events…'}
@@ -126,13 +132,30 @@ export default function EventsPage() {
           ))}
         </div>
       ) : (
-        <EmptyState
-          title={searching ? 'No matching events' : 'No upcoming events'}
+        <section
+          className="featured-event programme-empty"
+          aria-labelledby="empty-programme-title"
         >
-          {searching
-            ? 'Adjust your filters to broaden the search.'
-            : 'Check back for new events.'}
-        </EmptyState>
+          <img className="featured-art" src="/programme/theatre.jpg" alt="" />
+          <div className="featured-content">
+            <h2 className="feature-title" id="empty-programme-title">
+              {searching ? 'No matching events' : 'No upcoming events'}
+            </h2>
+            <p>
+              {searching
+                ? 'Try another name or date, or browse the full programme.'
+                : 'Check for new dates as organisers publish their next performances.'}
+            </p>
+            <div className="actions">
+              {refreshButton}
+              {searching && (
+                <Link className="button button-secondary" to="/events">
+                  Browse all events
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
       )}
     </section>
   );

@@ -672,6 +672,11 @@ body:has(.workspace-nav) .site-footer {
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 }
+.programme-empty .featured-content > p {
+  max-width: 32rem;
+  margin: 0 0 1.3rem;
+  color: #e6ebed;
+}
 .feature-meta {
   display: flex;
   flex-wrap: wrap;
@@ -841,6 +846,11 @@ body:has(.workspace-nav) .site-footer {
     linear-gradient(0deg, #061013aa, transparent 60%),
     url('/cinema/fog-crossing.webp') center / cover;
 }
+.checkout-spatial [data-venue-type='cinema'] .venue-classic-poster {
+  background-image:
+    linear-gradient(0deg, #061013aa, transparent 60%),
+    url('/programme/cinema.jpg');
+}
 .checkout-spatial [data-venue-type='theatre'] .venue-classic-poster {
   background-image:
     linear-gradient(0deg, #061013aa, transparent 60%),
@@ -867,6 +877,15 @@ body:has(.workspace-nav) .site-footer {
 .checkout-spatial .venue-seat-map {
   max-height: 25rem;
   overflow-y: auto;
+}
+@media (min-width: 701px) {
+  .programme .event-card:only-child {
+    grid-column: 1 / -1;
+    grid-template: auto / minmax(14rem, 34%) 1fr;
+  }
+  .programme .event-card:only-child .event-card-band {
+    aspect-ratio: auto;
+  }
 }
 @media (max-width: 1000px) {
   .programme .event-grid {
