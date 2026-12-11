@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { BookingDetails } from '@evenity/contracts';
 import request from 'supertest';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 
 import { createApp } from '../src/app.ts';
 import { testClock, testJwt } from './test-auth.ts';
@@ -244,6 +244,41 @@ test('rejects a confirmed booking associated with a deleted event', async () => 
   expect(response.body.error.code).toBe('BOOKING_CANCELLATION_NOT_ALLOWED');
   await expectStillConfirmed(booking);
 });
+
+test.each([2, 4])(
+  'rejects inconsistent inventory with %i seats available',
+  async (seatsAvailable) => {
+    const event = await context.createEvent(
+      eventInput(randomUUID(), { seatsAvailable: 5 }),
+    );
+    const booking = await book(event.id, 2);
+    await context.database.event.update({
+      where: { id: event.id },
+      data: { seatsAvailable },
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const response = await cancel(booking.id).expect(500);
+      expect(response.body).toEqual({
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'An unexpected error occurred.',
+        },
+      });
+      expect(response.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+      await expect(
+        context.database.booking.findUniqueOrThrow({
+          where: { id: booking.id },
+        }),
+      ).resolves.toMatchObject({ status: 'CONFIRMED', cancelledAt: null });
+      await expect(
+        context.database.event.findUniqueOrThrow({ where: { id: event.id } }),
+      ).resolves.toMatchObject({ totalCapacity: 5, seatsAvailable });
+    } finally {
+      log.mockRestore();
+    }
+  },
+);
 
 async function expectStillConfirmed(booking: BookingDetails) {
   await expectInventory(context, booking.eventId, {
