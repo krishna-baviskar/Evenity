@@ -86,3 +86,8 @@ export interface BookingHistoryEntry extends BookingLifecycleDetails {
 export interface BookingHistoryResponse {
   bookings: BookingHistoryEntry[];
 }
+
+export interface BookingCancellationResponse {
+  booking: BookingLifecycleDetails;
+  event: BookingEventDetails;
+}

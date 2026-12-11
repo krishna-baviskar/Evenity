@@ -55,7 +55,7 @@ export function createApp(options?: AppOptions) {
       createAuthentication(tokens.verify, (id) =>
         findUserIdentity(options.database, id),
       ),
-      createPersonalBookingRouter(options.database),
+      createPersonalBookingRouter(options.database, options.clock),
     );
   }
   app.use(handleApiError);

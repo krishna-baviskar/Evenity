@@ -28,6 +28,52 @@ export function findPersonalBookings(database: PrismaClient, userId: string) {
   });
 }
 
+export function findOwnedBookingEvent(
+  transaction: Prisma.TransactionClient,
+  id: string,
+  userId: string,
+) {
+  return transaction.booking.findUnique({
+    where: { id, userId },
+    select: { eventId: true },
+  });
+}
+
+type OwnedBooking = { id: string; eventId: string; userId: string };
+
+export async function lockConfirmedBooking(
+  transaction: Prisma.TransactionClient,
+  { id, eventId, userId }: OwnedBooking,
+) {
+  const [booking] = await transaction.$queryRaw<{ ticketQuantity: number }[]>`
+    SELECT "ticket_quantity" AS "ticketQuantity"
+    FROM "bookings"
+    WHERE "id" = ${id}::uuid AND "event_id" = ${eventId}::uuid
+      AND "user_id" = ${userId}::uuid AND "status" = 'CONFIRMED'
+    FOR UPDATE
+  `;
+  return booking;
+}
+
+export async function releaseBooking(
+  transaction: Prisma.TransactionClient,
+  ownedBooking: OwnedBooking,
+  ticketQuantity: number,
+  cancelledAt: Date,
+) {
+  const booking = await transaction.booking.update({
+    where: { ...ownedBooking, status: 'CONFIRMED' },
+    data: { status: 'CANCELLED', cancelledAt },
+    select: bookingDetailsSelect,
+  });
+  await transaction.event.update({
+    where: { id: ownedBooking.eventId },
+    data: { seatsAvailable: { increment: ticketQuantity } },
+    select: { id: true },
+  });
+  return booking;
+}
+
 type NewBooking = Pick<
   Prisma.BookingUncheckedCreateInput,
   | 'eventId'

@@ -9,7 +9,11 @@ import {
   InsufficientPermissions,
   RateLimitExceeded,
 } from '../auth/errors.ts';
-import { EventAlreadyStarted, InsufficientSeats } from '../bookings/errors.ts';
+import {
+  BookingNotFound,
+  EventAlreadyStarted,
+  InsufficientSeats,
+} from '../bookings/errors.ts';
 import {
   EventCodeConflict,
   EventHasActiveBookings,
@@ -83,6 +87,11 @@ export const handleApiError: ErrorRequestHandler = (
 
   if (error instanceof EventNotFound) {
     sendApiError(response, 404, 'EVENT_NOT_FOUND', 'Event not found.');
+    return;
+  }
+
+  if (error instanceof BookingNotFound) {
+    sendApiError(response, 404, 'BOOKING_NOT_FOUND', 'Booking not found.');
     return;
   }
 

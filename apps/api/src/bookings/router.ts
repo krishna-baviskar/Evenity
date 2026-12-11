@@ -7,12 +7,17 @@ import { parseEventId } from '../events/event-input.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { InvalidRequest } from '../http/errors.ts';
 import { bookEvent } from './book-event.ts';
-import { bookingInput } from './booking-input.ts';
+import {
+  bookingInput,
+  cancellationInput,
+  parseBookingId,
+} from './booking-input.ts';
 import { findPersonalBookings } from './booking-repository.ts';
 import {
   toBookingEventDetails,
   toBookingLifecycleDetails,
 } from './booking-view.ts';
+import { cancelBooking } from './cancel-booking.ts';
 
 export function createBookingRouter(database: PrismaClient, clock: Clock) {
   const router = Router();
@@ -39,7 +44,10 @@ export function createBookingRouter(database: PrismaClient, clock: Clock) {
   return router;
 }
 
-export function createPersonalBookingRouter(database: PrismaClient) {
+export function createPersonalBookingRouter(
+  database: PrismaClient,
+  clock: Clock = () => new Date(),
+) {
   const router = Router();
   router.get('/me', async (request, response) => {
     if (!request.auth) throw new AuthenticationRequired();
@@ -52,5 +60,21 @@ export function createPersonalBookingRouter(database: PrismaClient) {
     };
     response.json(body);
   });
+  router.post(
+    '/:id/cancel',
+    json({ limit: '8kb' }),
+    async (request, response) => {
+      if (!request.auth) throw new AuthenticationRequired();
+      const id = parseBookingId(request.params.id);
+      const unparsedBody =
+        request.body === undefined &&
+        (request.get('transfer-encoding') !== undefined ||
+          Number(request.get('content-length')) > 0);
+      if (unparsedBody || !cancellationInput.safeParse(request.body).success) {
+        throw new InvalidRequest('Send no body or an empty JSON object.');
+      }
+      response.json(await cancelBooking(database, id, request.auth.id, clock));
+    },
+  );
   return router;
 }
