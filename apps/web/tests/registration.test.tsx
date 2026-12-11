@@ -8,7 +8,9 @@ afterEach(() => vi.unstubAllGlobals());
 test('registers a customer through the SPA and directs them to sign in', async () => {
   window.history.replaceState(null, '', '/register');
   document.body.innerHTML = '<div id="root"></div>';
-  const request = vi.fn(async (_url: string, _options: RequestInit) =>
+  const request = vi.fn<
+    (url: string, options: RequestInit) => Promise<Response>
+  >(async () =>
     Response.json(
       {
         user: {

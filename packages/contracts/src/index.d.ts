@@ -9,6 +9,15 @@ export interface PublicUser {
   role: 'CUSTOMER' | 'ADMIN';
 }
 
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface RegistrationInput extends LoginInput {
+  name: string;
+}
+
 export interface RegistrationResponse {
   user: PublicUser;
 }
