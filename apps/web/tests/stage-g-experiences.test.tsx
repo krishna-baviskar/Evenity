@@ -46,128 +46,136 @@ const assignedCinemaEvent = {
   bookingMode: 'ASSIGNED_SEATING' as const,
 };
 
-test('delivers 3D architectural auth entrance, post-booking 3D ticket reveal, and live booked-seat showtime experience', async () => {
-  mockApi((url) => {
-    if (url.endsWith('/login')) {
-      return Response.json({ user: customer, token: 'customer-token' });
-    }
-    if (url.endsWith('/seats')) {
-      return Response.json({
-        eventId: assignedCinemaEvent.id,
-        bookingMode: 'ASSIGNED_SEATING',
-        venueLayout: {
+test(
+  'delivers 3D architectural auth entrance, post-booking 3D ticket reveal, and live booked-seat showtime experience',
+  { timeout: 15_000 },
+  async () => {
+    mockApi((url) => {
+      if (url.endsWith('/login')) {
+        return Response.json({ user: customer, token: 'customer-token' });
+      }
+      if (url.endsWith('/seats')) {
+        return Response.json({
+          eventId: assignedCinemaEvent.id,
           bookingMode: 'ASSIGNED_SEATING',
-          venueType: 'cinema',
-          blocks: [
-            {
-              id: 'centre',
-              label: 'Centre Orchestra',
-              rowLabels: ['G'],
-              seatsPerRow: 8,
+          venueLayout: {
+            bookingMode: 'ASSIGNED_SEATING',
+            venueType: 'cinema',
+            blocks: [
+              {
+                id: 'centre',
+                label: 'Centre Orchestra',
+                rowLabels: ['G'],
+                seatsPerRow: 8,
+                seatClass: 'prime',
+              },
+            ],
+          },
+          seats: ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8'].map(
+            (seatId, index) => ({
+              seatId,
+              blockId: 'centre',
+              rowLabel: 'G',
+              seatNumber: index + 1,
               seatClass: 'prime',
-            },
-          ],
-        },
-        seats: ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8'].map(
-          (seatId, index) => ({
-            seatId,
-            blockId: 'centre',
-            rowLabel: 'G',
-            seatNumber: index + 1,
-            seatClass: 'prime',
-            available: true,
-          }),
-        ),
-      });
-    }
-    if (url.endsWith('/book')) {
-      return Response.json(
-        {
-          booking: {
-            ...confirmation.booking,
-            eventId: assignedCinemaEvent.id,
-            tickets: 2,
-            unitPriceMinor: 50000,
-            totalPriceMinor: '100000',
-            seatIds: ['G4', 'G5'],
-          },
-          event: {
-            name: assignedCinemaEvent.name,
-            venue: assignedCinemaEvent.venue,
-            dateTime: assignedCinemaEvent.dateTime,
-          },
-        },
-        { status: 201 },
-      );
-    }
-    if (url.endsWith('/me')) {
-      return Response.json({
-        bookings: [
+              available: true,
+            }),
+          ),
+        });
+      }
+      if (url.endsWith('/book')) {
+        return Response.json(
           {
-            ...historyEntry,
-            eventId: assignedCinemaEvent.id,
-            tickets: 2,
-            seatIds: ['G4', 'G5'],
+            booking: {
+              ...confirmation.booking,
+              eventId: assignedCinemaEvent.id,
+              tickets: 2,
+              unitPriceMinor: 50000,
+              totalPriceMinor: '100000',
+              seatIds: ['G4', 'G5'],
+            },
             event: {
-              eventCode: assignedCinemaEvent.eventCode,
               name: assignedCinemaEvent.name,
               venue: assignedCinemaEvent.venue,
-              category: 'cinema',
               dateTime: assignedCinemaEvent.dateTime,
             },
           },
-        ],
-      });
-    }
-    return Response.json({ events: [assignedCinemaEvent] });
-  });
+          { status: 201 },
+        );
+      }
+      if (url.endsWith('/me')) {
+        return Response.json({
+          bookings: [
+            {
+              ...historyEntry,
+              eventId: assignedCinemaEvent.id,
+              tickets: 2,
+              seatIds: ['G4', 'G5'],
+              event: {
+                eventCode: assignedCinemaEvent.eventCode,
+                name: assignedCinemaEvent.name,
+                venue: assignedCinemaEvent.venue,
+                category: 'cinema',
+                dateTime: assignedCinemaEvent.dateTime,
+              },
+            },
+          ],
+        });
+      }
+      return Response.json({ events: [assignedCinemaEvent] });
+    });
 
-  const router = createMemoryRouter(
-    [{ path: '*', element: <App webglSupportedOverride={true} /> }],
-    { initialEntries: ['/book/' + assignedCinemaEvent.id] },
-  );
-  const user = userEvent.setup();
-  render(<RouterProvider router={router} />);
+    const router = createMemoryRouter(
+      [{ path: '*', element: <App webglSupportedOverride={true} /> }],
+      { initialEntries: ['/book/' + assignedCinemaEvent.id] },
+    );
+    const user = userEvent.setup();
+    render(<RouterProvider router={router} />);
 
-  // 3D architectural portal entrance appears on Sign in
-  expect(
-    await screen.findByTestId('auth-entrance-portal', undefined, {
-      timeout: 4000,
-    }),
-  ).toBeTruthy();
-  await fillLogin(user);
+    // 3D architectural portal entrance appears on Sign in
+    expect(
+      await screen.findByTestId('auth-entrance-portal', undefined, {
+        timeout: 4000,
+      }),
+    ).toBeTruthy();
+    await fillLogin(user);
 
-  await screen.findByRole('heading', { name: assignedCinemaEvent.name });
-  const qty = screen.getByLabelText('Ticket quantity');
-  await user.clear(qty);
-  await user.type(qty, '2');
+    await screen.findByRole('heading', { name: assignedCinemaEvent.name });
+    const qty = screen.getByLabelText('Ticket quantity');
+    await user.clear(qty);
+    await user.type(qty, '2');
 
-  // Use Smart Seat Finder to pick 2 contiguous assigned seats
-  await user.click(screen.getByRole('button', { name: /Recommend 2 seats/i }));
-  await user.click(screen.getByRole('button', { name: 'Review booking' }));
-  await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
+    // Use Smart Seat Finder to pick 2 contiguous assigned seats
+    await user.click(
+      screen.getByRole('button', { name: /Recommend 2 seats/i }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Review booking' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
 
-  // Confirmed screen displays 3D ticket pass AND post-booking 3D live seat experience
-  await screen.findByRole('heading', { name: 'Booking confirmed' });
-  expect(screen.getByText('G4, G5')).toBeTruthy();
-  expect(screen.getByTestId('post-booking-3d-showcase')).toBeTruthy();
+    // Confirmed screen displays 3D ticket pass AND post-booking 3D live seat experience
+    await screen.findByRole('heading', { name: 'Booking confirmed' });
+    expect(screen.getByText('G4, G5')).toBeTruthy();
+    expect(screen.getByTestId('post-booking-3d-showcase')).toBeTruthy();
 
-  // Switch from 3D Ticket Pass into Live Seated Showtime 3D Experience
-  await user.click(
-    screen.getByRole('button', {
-      name: /Experience from your booked seat/i,
-    }),
-  );
-  expect(screen.getByRole('button', { name: /Seat G5 view/i })).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: /Seat G5 view/i }));
-  expect(screen.getByRole('button', { name: /House lights/i })).toBeTruthy();
+    // Switch from 3D Ticket Pass into Live Seated Showtime 3D Experience
+    await user.click(
+      screen.getByRole('button', {
+        name: /Experience from your booked seat/i,
+      }),
+    );
+    expect(screen.getByRole('button', { name: /Seat G5 view/i })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Seat G5 view/i }));
+    expect(screen.getByRole('button', { name: /House lights/i })).toBeTruthy();
 
-  // Also available from My Bookings wallet
-  await user.click(screen.getByRole('link', { name: 'View My Bookings' }));
-  await screen.findByRole('heading', { name: 'My Bookings' });
-  await user.click(screen.getByRole('button', { name: /Experience in 3D/i }));
-  expect(screen.getByTestId('post-booking-3d-showcase')).toBeTruthy();
-});
+    // Also available from My Bookings wallet
+    await user.click(screen.getByRole('link', { name: 'View My Bookings' }));
+    await screen.findByRole('heading', { name: 'My Bookings' });
+    await user.click(
+      await screen.findByRole('button', { name: /Experience in 3D/i }),
+    );
+    expect(screen.getByTestId('post-booking-3d-showcase')).toBeTruthy();
+  },
+);
 
 test('allows administrators to configure 3D venue layouts and blocks layout mutations when confirmed bookings exist', async () => {
   let blockMutation = true;

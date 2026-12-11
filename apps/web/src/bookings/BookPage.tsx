@@ -10,6 +10,7 @@ import { formatInr, multiplyPaise } from '../lib/money.ts';
 import { parseWholeNumber } from '../lib/numbers.ts';
 import { eventKey } from '../lib/server-state.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
+import { PostBookingExperience3D } from '../spatial/PostBookingExperience3D.tsx';
 import { resolveVenueConfigForEvent } from '../spatial/venue-resolver.ts';
 import { VenueBookingExplorer } from '../spatial/VenueBookingExplorer.tsx';
 import {
@@ -87,7 +88,10 @@ function BookingWorkflow({ id }: { id: string }) {
   if (state.stage === 'CONFIRMED') {
     const { receipt, review } = state;
     return (
-      <section className="page-stack receipt" data-scene="ticket-reveal">
+      <section
+        className="page-stack receipt receipt-spatial"
+        data-scene="ticket-reveal"
+      >
         <h1 ref={outcomeHeading} tabIndex={-1}>
           Booking confirmed
         </h1>
@@ -99,6 +103,12 @@ function BookingWorkflow({ id }: { id: string }) {
             booking-time amount.
           </p>
         )}
+        <PostBookingExperience3D
+          booking={receipt.booking}
+          event={receipt.event}
+          category={event?.category}
+          venueConfigOverride={venueConfig}
+        />
         <TicketCard booking={receipt.booking} event={receipt.event} />
         <div className="actions">
           <Link className="button" to="/bookings">

@@ -3,6 +3,7 @@ import type {
   EventDetails,
   EventResponse,
   EventUpdateInput,
+  EventVenueConfigurationInput,
 } from '@evenity/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -14,6 +15,7 @@ import { useEventDetails } from '../events/queries.ts';
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
 import { asRupeeInput } from '../lib/money.ts';
 import { refreshQueries } from '../lib/server-state.ts';
+import { AdminVenueBuilder } from '../spatial/AdminVenueBuilder.tsx';
 import { timeZone, toLocalInput } from '../lib/time.tsx';
 import {
   EmptyState,
@@ -23,7 +25,7 @@ import {
   Skeleton,
 } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
-import { createEvent, updateEvent } from './api.ts';
+import { configureEventVenue, createEvent, updateEvent } from './api.ts';
 import {
   changedEventFields,
   editableEvent,
@@ -86,6 +88,10 @@ function EventEditor({ event }: { event?: EventDetails }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
+  const [pendingVenuePayload, setPendingVenuePayload] = useState<
+    EventVenueConfigurationInput | undefined
+  >();
+  const formRef = useRef<HTMLFormElement>(null);
   const locked = useRef(false);
   const mounted = useRef(false);
   useEffect(() => {
@@ -125,6 +131,12 @@ function EventEditor({ event }: { event?: EventDetails }) {
     try {
       const result = await api.call(write);
       if (!api.isCurrent()) return;
+      if (!original && pendingVenuePayload) {
+        await api.call((token) =>
+          configureEventVenue(token, result.event.id, pendingVenuePayload),
+        );
+        if (!api.isCurrent()) return;
+      }
       void refreshQueries(client, api, 'bookings');
       if (mounted.current)
         navigate('/admin/events', {
@@ -171,7 +183,12 @@ function EventEditor({ event }: { event?: EventDetails }) {
             : 'Publish an event to the Evenity discovery list.'}
         </p>
       </header>
-      <form className="form-panel form-stack" noValidate onSubmit={submit}>
+      <form
+        ref={formRef}
+        className="form-panel form-stack"
+        noValidate
+        onSubmit={submit}
+      >
         <div className="editor-grid">
           <Input
             name="name"
@@ -246,6 +263,19 @@ function EventEditor({ event }: { event?: EventDetails }) {
           </Link>
         </div>
       </form>
+      <AdminVenueBuilder
+        existingEventId={original?.id}
+        initialCategory={original?.category}
+        onPendingPayloadChange={setPendingVenuePayload}
+        onConfiguredCapacityChange={(seats) => {
+          if (!original && formRef.current) {
+            const seatsField = formRef.current.elements.namedItem(
+              'seatsAvailable',
+            ) as HTMLInputElement | null;
+            if (seatsField) seatsField.value = String(seats);
+          }
+        }}
+      />
     </section>
   );
 }

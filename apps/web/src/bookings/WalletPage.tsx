@@ -7,6 +7,7 @@ import { useAccountApi } from '../auth/session.tsx';
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
 import { refreshQueries } from '../lib/server-state.ts';
 import { useStartClock } from '../lib/time.tsx';
+import { PostBookingExperience3D } from '../spatial/PostBookingExperience3D.tsx';
 import { ConfirmationDialog } from '../ui/Dialog.tsx';
 import {
   EmptyState,
@@ -43,6 +44,7 @@ export default function WalletPage() {
   const history = useQuery(options);
   const [view, setView] = useState('all');
   const [selected, setSelected] = useState<BookingHistoryEntry>();
+  const [immersiveTicket, setImmersiveTicket] = useState<BookingHistoryEntry>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
   const locked = useRef(false);
@@ -184,6 +186,25 @@ export default function WalletPage() {
               {history.isFetching ? 'Refreshing…' : 'Refresh bookings'}
             </Button>
           </div>
+          {immersiveTicket && (
+            <div className="wallet-immersive-panel">
+              <div className="wallet-immersive-head">
+                <strong>3D Experience · {immersiveTicket.event.name}</strong>
+                <Button
+                  className="button-secondary button-small"
+                  onClick={() => setImmersiveTicket(undefined)}
+                >
+                  Close 3D view
+                </Button>
+              </div>
+              <PostBookingExperience3D
+                booking={immersiveTicket}
+                event={immersiveTicket.event}
+                category={immersiveTicket.event.category}
+                initialTab="live-seat-3d"
+              />
+            </div>
+          )}
           {visible.length ? (
             <div className="wallet-grid">
               {visible.map((ticket) => (
@@ -194,12 +215,24 @@ export default function WalletPage() {
                   cancelledAt={ticket.cancelledAt}
                 >
                   {eligible(ticket, now) && (
-                    <Button
-                      className="button-secondary"
-                      onClick={() => setSelected(ticket)}
-                    >
-                      Cancel booking
-                    </Button>
+                    <div className="actions">
+                      <Button
+                        className="button-secondary"
+                        onClick={() =>
+                          setImmersiveTicket((current) =>
+                            current?.id === ticket.id ? undefined : ticket,
+                          )
+                        }
+                      >
+                        Experience in 3D
+                      </Button>
+                      <Button
+                        className="button-secondary"
+                        onClick={() => setSelected(ticket)}
+                      >
+                        Cancel booking
+                      </Button>
+                    </div>
                   )}
                 </TicketCard>
               ))}
