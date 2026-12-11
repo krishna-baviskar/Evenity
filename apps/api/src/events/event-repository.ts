@@ -2,8 +2,17 @@ import type { EventDetails } from '@evenity/contracts';
 import { z } from 'zod';
 
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
-import { EventCodeConflict, EventNotFound } from './errors.ts';
-import type { EventCreation, EventSearch, EventUpdate } from './event-input.ts';
+import {
+  EventCodeConflict,
+  EventNotFound,
+  InventoryLimitExceeded,
+} from './errors.ts';
+import {
+  maxEventInteger,
+  type EventCreation,
+  type EventSearch,
+  type EventUpdate,
+} from './event-input.ts';
 import { withActiveEvent } from './event-lock.ts';
 
 const eventCodeConstraint = z.object({
@@ -116,16 +125,20 @@ export async function addEventSeats(
   id: string,
   seats: number,
 ): Promise<EventDetails> {
-  const event = await withActiveEvent(database, id, (transaction) =>
-    transaction.event.update({
+  const event = await withActiveEvent(database, id, (transaction, current) => {
+    if (seats > maxEventInteger - current.totalCapacity) {
+      throw new InventoryLimitExceeded();
+    }
+
+    return transaction.event.update({
       where: { id },
       data: {
         seatsAvailable: { increment: seats },
         totalCapacity: { increment: seats },
       },
       select: eventFields,
-    }),
-  );
+    });
+  });
   return toEventDetails(event);
 }
 

@@ -10,7 +10,11 @@ import {
   RateLimitExceeded,
 } from '../auth/errors.ts';
 import { EventAlreadyStarted, InsufficientSeats } from '../bookings/errors.ts';
-import { EventCodeConflict, EventNotFound } from '../events/errors.ts';
+import {
+  EventCodeConflict,
+  EventNotFound,
+  InventoryLimitExceeded,
+} from '../events/errors.ts';
 
 export class InvalidRequest extends Error {}
 
@@ -97,6 +101,16 @@ export const handleApiError: ErrorRequestHandler = (
       409,
       'INSUFFICIENT_SEATS',
       'The requested tickets exceed the available seats.',
+    );
+    return;
+  }
+
+  if (error instanceof InventoryLimitExceeded) {
+    sendApiError(
+      response,
+      409,
+      'INVENTORY_LIMIT_EXCEEDED',
+      'The seat addition exceeds the event capacity limit.',
     );
     return;
   }
