@@ -27,7 +27,7 @@ export function VenueBookingExplorer({
   bookingMode = 'GENERAL_ADMISSION',
   ticketQuantity,
   unitPriceMinor,
-  authoritativeUnavailableIds,
+  availableSeatIds,
   selectedSeatIds,
   onChangeSelectedSeats,
 }: {
@@ -37,7 +37,7 @@ export function VenueBookingExplorer({
   bookingMode?: BookingSeatingMode | undefined;
   ticketQuantity: number;
   unitPriceMinor: number;
-  authoritativeUnavailableIds?: ReadonlySet<string> | undefined;
+  availableSeatIds?: ReadonlySet<string> | undefined;
   selectedSeatIds: readonly string[];
   onChangeSelectedSeats(seatIds: string[]): void;
 }) {
@@ -49,17 +49,18 @@ export function VenueBookingExplorer({
     [layout],
   );
 
-  const previewOccupancy = useMemo(
-    () => createPreviewOccupancy(layout.seats, eventId),
-    [eventId, layout.seats],
+  const isPreviewInventory = bookingMode === 'GENERAL_ADMISSION';
+  const unavailableIds = useMemo(
+    () =>
+      isPreviewInventory
+        ? createPreviewOccupancy(layout.seats, eventId).unavailableIds
+        : new Set(
+            layout.seats
+              .filter((seat) => !availableSeatIds?.has(seat.id))
+              .map((seat) => seat.id),
+          ),
+    [availableSeatIds, eventId, isPreviewInventory, layout.seats],
   );
-
-  const isPreviewInventory =
-    bookingMode === 'GENERAL_ADMISSION' || !authoritativeUnavailableIds;
-  const unavailableIds =
-    bookingMode === 'ASSIGNED_SEATING' && authoritativeUnavailableIds
-      ? authoritativeUnavailableIds
-      : previewOccupancy.unavailableIds;
 
   const [cameraMode, setCameraMode] = useState<CameraMode>('overview');
   const [sectionId, setSectionId] = useState<string | undefined>(

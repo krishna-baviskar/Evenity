@@ -19,12 +19,12 @@ test('Classic assigned seating waits for real inventory and recovers after a fai
     bookingMode: 'ASSIGNED_SEATING',
   };
   const first = deferred<Response>();
-  let attempts = 0;
+  let restored = false;
   mockApi((url) => {
     if (url.endsWith('/login'))
       return Response.json({ user: customer, token: 'test-token' });
     if (url.endsWith('/seats')) {
-      if (++attempts === 1) return first.promise;
+      if (!restored) return first.promise.then((failure) => failure.clone());
       return Response.json({
         eventId: event.id,
         bookingMode: event.bookingMode,
@@ -73,6 +73,7 @@ test('Classic assigned seating waits for real inventory and recovers after a fai
       .getByRole('button', { name: 'Review booking' })
       .hasAttribute('disabled'),
   ).toBe(true);
+  restored = true;
   await user.click(screen.getByRole('button', { name: 'Retry' }));
   await user.click(await screen.findByRole('button', { name: /^Seat Z1,/ }));
   await user.click(screen.getByRole('button', { name: 'Review booking' }));

@@ -43,7 +43,7 @@ function BookingWorkflow({ id }: { id: string }) {
     queryKey: [...eventKey(api.accountId), 'seats', id] as const,
     queryFn: ({ signal }) =>
       api.call((token) => fetchEventSeatMap(token, id, signal)),
-    enabled: Boolean(event && isAssignedSeating),
+    enabled: Boolean(event?.bookingMode),
   });
 
   const now = useStartClock(event ? [event.dateTime] : []);
@@ -59,22 +59,29 @@ function BookingWorkflow({ id }: { id: string }) {
     outcomeHeading.current?.focus();
   }, [state.stage]);
 
-  const authoritativeUnavailableIds = useMemo(() => {
-    if (!isAssignedSeating || !seatMap.data) return undefined;
+  const availableSeatIds = useMemo(() => {
+    if (
+      !isAssignedSeating ||
+      seatMap.data?.eventId !== id ||
+      seatMap.data.bookingMode !== 'ASSIGNED_SEATING'
+    )
+      return undefined;
     return new Set(
       seatMap.data.seats
-        .filter((seat) => !seat.available)
+        .filter((seat) => seat.available)
         .map((seat) => seat.seatId),
     );
-  }, [isAssignedSeating, seatMap.data]);
+  }, [id, isAssignedSeating, seatMap.data]);
+  const inventoryReady =
+    !isAssignedSeating || Boolean(availableSeatIds && !seatMap.isError);
 
   // Drop any selected seat that became unavailable after a refresh
   useEffect(() => {
-    if (!authoritativeUnavailableIds) return;
+    if (!availableSeatIds) return;
     setSelectedSeats((prev) =>
-      prev.filter((seatId) => !authoritativeUnavailableIds.has(seatId)),
+      prev.filter((seatId) => availableSeatIds.has(seatId)),
     );
-  }, [authoritativeUnavailableIds]);
+  }, [availableSeatIds]);
 
   const venueConfig = useMemo(
     () =>
@@ -88,13 +95,23 @@ function BookingWorkflow({ id }: { id: string }) {
     [event, seatMap.data?.venueLayout],
   );
 
-  if (event && venueConfig?.venueType === 'cinema' && mode !== 'classic') {
+  const cinema =
+    seatMap.data?.venueLayout?.venueType === 'cinema' ||
+    /cinema|imax|screening|movie|film/i.test(
+      (event?.category ?? '') + ' ' + (event?.venue ?? ''),
+    );
+  if (
+    event &&
+    cinema &&
+    venueConfig?.venueType === 'cinema' &&
+    mode !== 'classic'
+  ) {
     return (
       <CinemaBooking
         event={event}
         config={venueConfig}
         seatMap={seatMap.data}
-        mapFailed={seatMap.isError}
+        mapFailed={isAssignedSeating && seatMap.isError}
         eventFailed={details.isError}
         retry={() => {
           void details.refetch();
@@ -202,6 +219,12 @@ function BookingWorkflow({ id }: { id: string }) {
   const review = 'review' in state ? state.review : null;
   const pending = state.stage === 'SUBMITTING';
   const selected = parseWholeNumber(quantity, 1, event.seatsAvailable);
+  const canConfirm =
+    inventoryReady &&
+    !details.isError &&
+    !unavailable &&
+    (!review?.seatIds ||
+      review.seatIds.every((seatId) => availableSeatIds?.has(seatId)));
 
   return (
     <section
@@ -236,29 +259,38 @@ function BookingWorkflow({ id }: { id: string }) {
       </div>
 
       <div className="checkout-spatial-grid">
-        <VenueBookingExplorer
-          config={venueConfig}
-          eventId={event.id}
-          eventTitle={event.name}
-          bookingMode={
-            isAssignedSeating ? 'ASSIGNED_SEATING' : 'GENERAL_ADMISSION'
-          }
-          ticketQuantity={selected ?? 1}
-          unitPriceMinor={event.ticketPriceMinor}
-          authoritativeUnavailableIds={authoritativeUnavailableIds}
-          selectedSeatIds={selectedSeats}
-          onChangeSelectedSeats={(nextSeats) => {
-            setSelectedSeats(nextSeats);
-            if (
-              nextSeats.length > 0 &&
-              nextSeats.length <= event.seatsAvailable
-            ) {
-              setQuantity(String(nextSeats.length));
-              setQuantityError(undefined);
-              selectQuantity();
+        {inventoryReady ? (
+          <VenueBookingExplorer
+            config={venueConfig}
+            eventId={event.id}
+            eventTitle={event.name}
+            bookingMode={
+              isAssignedSeating ? 'ASSIGNED_SEATING' : 'GENERAL_ADMISSION'
             }
-          }}
-        />
+            ticketQuantity={selected ?? 1}
+            unitPriceMinor={event.ticketPriceMinor}
+            availableSeatIds={availableSeatIds}
+            selectedSeatIds={selectedSeats}
+            onChangeSelectedSeats={(nextSeats) => {
+              setSelectedSeats(nextSeats);
+              if (
+                nextSeats.length > 0 &&
+                nextSeats.length <= event.seatsAvailable
+              ) {
+                setQuantity(String(nextSeats.length));
+                setQuantityError(undefined);
+                selectQuantity();
+              }
+            }}
+          />
+        ) : seatMap.isError || seatMap.data ? (
+          <LoadError
+            message="We could not load the seat map."
+            retry={() => void seatMap.refetch()}
+          />
+        ) : (
+          <Skeleton message="Loading the seat map…" />
+        )}
 
         <aside
           className={
@@ -306,7 +338,7 @@ function BookingWorkflow({ id }: { id: string }) {
               className="form-stack"
               onSubmit={(formEvent) => {
                 formEvent.preventDefault();
-                if (!details.isError) {
+                if (canConfirm) {
                   void confirm(event, () => {
                     if (isAssignedSeating) void seatMap.refetch();
                   });
@@ -331,10 +363,7 @@ function BookingWorkflow({ id }: { id: string }) {
                 reservation.
               </p>
               <div className="actions">
-                <Button
-                  type="submit"
-                  disabled={pending || Boolean(unavailable) || details.isError}
-                >
+                <Button type="submit" disabled={pending || !canConfirm}>
                   {pending ? 'Confirming booking…' : 'Confirm booking'}
                 </Button>
                 <Button
@@ -355,6 +384,7 @@ function BookingWorkflow({ id }: { id: string }) {
               noValidate
               onSubmit={(formEvent) => {
                 formEvent.preventDefault();
+                if (!inventoryReady || details.isError) return;
                 const count = parseWholeNumber(
                   quantity,
                   1,
@@ -369,7 +399,13 @@ function BookingWorkflow({ id }: { id: string }) {
                   focusField(formEvent.currentTarget, 'quantity');
                   return;
                 }
-                if (isAssignedSeating && selectedSeats.length !== count) {
+                if (
+                  isAssignedSeating &&
+                  (selectedSeats.length !== count ||
+                    !selectedSeats.every((seatId) =>
+                      availableSeatIds?.has(seatId),
+                    ))
+                ) {
                   setQuantityError(
                     `Select ${count} available ${count === 1 ? 'seat' : 'seats'} in the venue to continue.`,
                   );
@@ -416,7 +452,10 @@ function BookingWorkflow({ id }: { id: string }) {
                 </strong>
               </p>
               <p>Final availability is checked when you confirm.</p>
-              <Button type="submit" disabled={details.isError}>
+              <Button
+                type="submit"
+                disabled={details.isError || !inventoryReady}
+              >
                 Review booking
               </Button>
             </form>
