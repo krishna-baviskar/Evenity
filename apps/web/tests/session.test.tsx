@@ -32,7 +32,11 @@ test('remembers an internal discovery destination and blocks customer admin navi
 });
 
 test('uses the server administrator role and ignores an external return location', async () => {
-  mockApi(() => Response.json({ token: 'administrator-token', user: admin }));
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'administrator-token', user: admin })
+      : Response.json({ events: [] }),
+  );
   const { user, router } = renderApp({
     pathname: '/login',
     state: { returnTo: '//untrusted.example.test/admin' },

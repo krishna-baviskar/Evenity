@@ -15,6 +15,12 @@ export function multiplyPaise(unitPriceMinor: number, quantity: number) {
   return BigInt(unitPriceMinor) * BigInt(quantity);
 }
 
+export function asRupeeInput(minor: number) {
+  return (
+    String(Math.floor(minor / 100)) + '.' + String(minor % 100).padStart(2, '0')
+  );
+}
+
 export function formatInr(minor: bigint | number | string): string {
   const paise = BigInt(minor);
   return (

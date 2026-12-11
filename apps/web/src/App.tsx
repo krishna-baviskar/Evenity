@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 
+import AdminEventsPage from './admin/AdminEventsPage.tsx';
+import EventEditorPage from './admin/EventEditorPage.tsx';
 import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
 import { RequireSession } from './auth/navigation.tsx';
@@ -39,7 +41,13 @@ function AppRoutes() {
             <Route path="/bookings" element={<WalletPage />} />
           </Route>
           <Route element={<RequireSession adminOnly />}>
-            <Route path="/admin" element={<h1>Command centre</h1>} />
+            <Route path="/admin" element={<AdminEventsPage />} />
+            <Route path="/admin/events" element={<AdminEventsPage />} />
+            <Route path="/admin/events/new" element={<EventEditorPage />} />
+            <Route
+              path="/admin/events/:id/edit"
+              element={<EventEditorPage />}
+            />
           </Route>
           <Route
             path="*"
