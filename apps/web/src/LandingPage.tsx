@@ -351,7 +351,6 @@ export default function LandingPage() {
                 data-category={category}
                 data-scene={category}
                 to={'/events?category=' + category}
-                aria-label={title}
               >
                 <Icon size={28} aria-hidden="true" />
                 <strong>{title}</strong>

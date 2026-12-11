@@ -217,6 +217,7 @@ export default function TicketRevealWebglCanvas({
     <div className="ticket-3d-canvas-frame">
       <Canvas
         dpr={[1, 1.6]}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
         camera={{ position: [0, 0.15, 5.2], fov: 42, near: 0.1, far: 40 }}
       >
         <color attach="background" args={['#07070D']} />

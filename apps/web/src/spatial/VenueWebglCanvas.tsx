@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
 
 import { AisleLights } from './components/AisleLights.tsx';
 import { BalconyStructure } from './components/BalconyStructure.tsx';
@@ -80,12 +81,24 @@ export default function VenueWebglCanvas({
   previewCanvas = null,
 }: VenueWebglCanvasProps) {
   const overview = layout.config.cameras.overview;
+  const mountedRef = useRef(true);
+  const detachListenerRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      detachListenerRef.current?.();
+      detachListenerRef.current = null;
+    };
+  }, []);
 
   return (
     <div className="venue-canvas-frame">
       <Canvas
         shadows={mode === 'cinematic'}
         dpr={mode === 'cinematic' ? [1, 1.75] : [1, 1.2]}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
         camera={{
           position: overview.position,
           fov: overview.fov ?? 48,
@@ -94,12 +107,16 @@ export default function VenueWebglCanvas({
         }}
         onCreated={({ gl }) => {
           const handleLost = (event: Event) => {
+            if (!mountedRef.current || !gl.domElement.isConnected) return;
             event.preventDefault();
             notifyContextLost();
           };
           gl.domElement.addEventListener('webglcontextlost', handleLost, {
             once: true,
           });
+          detachListenerRef.current = () => {
+            gl.domElement.removeEventListener('webglcontextlost', handleLost);
+          };
         }}
       >
         <color attach="background" args={['#07070D']} />

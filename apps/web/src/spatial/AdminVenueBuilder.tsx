@@ -281,11 +281,13 @@ export function AdminVenueBuilder({
   return (
     <section
       className="venue-builder-panel"
-      aria-label="Administrator 3D Venue Builder"
+      aria-labelledby="spatial-builder-heading"
     >
       <div className="venue-builder-header">
         <div>
-          <h2>3D Venue Architecture &amp; Seating Builder</h2>
+          <h2 id="spatial-builder-heading">
+            3D Architecture &amp; Seating Builder
+          </h2>
           <p className="spatial-mode-note">
             Configure procedural 3D dimensions, seating blocks, aisles, and
             optional persistent assigned-seat inventory.

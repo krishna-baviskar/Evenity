@@ -149,6 +149,7 @@ export default function AuthPortalWebglCanvas({
     <div className="auth-portal-canvas">
       <Canvas
         dpr={[1, 1.5]}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
         camera={{ position: [0, 0.35, 5.4], fov: 44, near: 0.1, far: 50 }}
       >
         <color attach="background" args={['#08080F']} />

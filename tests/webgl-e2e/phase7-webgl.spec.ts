@@ -1,0 +1,292 @@
+import { copyFile, mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+
+import { bearer, expect, open, signIn, test } from '../e2e/system.ts';
+
+const phase7MediaDir = fileURLToPath(
+  new URL('../../docs/screenshots/phase7/', import.meta.url),
+);
+
+async function saveShot(
+  page: Page,
+  name: string,
+  options: { fullPage?: boolean } = {},
+) {
+  if (process.env.EVENITY_CAPTURE_PHASE7 !== '1') return;
+  await mkdir(phase7MediaDir, { recursive: true });
+  await page.waitForTimeout(450);
+  await page.screenshot({
+    path: phase7MediaDir + name + '.png',
+    fullPage: options.fullPage ?? false,
+  });
+}
+
+async function verifyNonBlankWebglCanvas(
+  page: Page,
+  containerSelector: string,
+) {
+  const canvas = page.locator(`${containerSelector} canvas`).first();
+  await expect(canvas).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(350);
+
+  const metrics = await canvas.evaluate((el) => {
+    const htmlCanvas = el as HTMLCanvasElement;
+    const dataUrl = htmlCanvas.toDataURL('image/png');
+    return {
+      width: htmlCanvas.width,
+      height: htmlCanvas.height,
+      dataLength: dataUrl.length,
+    };
+  });
+
+  expect(metrics.width).toBeGreaterThan(200);
+  expect(metrics.height).toBeGreaterThan(120);
+  expect(metrics.dataLength).toBeGreaterThan(2_500);
+}
+
+async function checkAccessibility(page: Page) {
+  const audit = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    audit.violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.map(({ target }) => target),
+    })),
+  ).toEqual([]);
+}
+
+test('previews all six 3D venue worlds on the public landing page and adapts cleanly on mobile', async ({
+  page,
+  system,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await open(page, system, '/');
+  await expect(
+    page.getByRole('heading', {
+      name: /Some moments can't be watched/i,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Cinematic' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+
+  await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
+  await checkAccessibility(page);
+  await saveShot(page, 'public-immersive-landing');
+
+  const venueTabs: ReadonlyArray<[string, string]> = [
+    ['Concerts', 'concert-arena'],
+    ['Theatre', 'theatre'],
+    ['Sports', 'sports-stadium'],
+    ['Conferences', 'conference'],
+    ['Festivals', 'festival'],
+  ];
+
+  for (const [tabLabel, shotName] of venueTabs) {
+    await page.getByRole('tab', { name: tabLabel }).click();
+    await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
+    await saveShot(page, shotName);
+  }
+
+  // Mobile 390x844 responsive 3D viewport check
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('tab', { name: 'Cinema' }).click();
+  await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await saveShot(page, 'mobile-3d-experience');
+
+  expect(pageErrors).toEqual([]);
+
+  if (process.env.EVENITY_CAPTURE_PHASE7 === '1') {
+    const video = page.video();
+    if (video) {
+      await page.close();
+      const recordedPath = await video.path();
+      await mkdir(phase7MediaDir, { recursive: true });
+      await copyFile(
+        recordedPath,
+        phase7MediaDir + 'landing-six-venues-3d.webm',
+      );
+    }
+  }
+});
+
+test('configures an assigned-seating 3D cinema, inspects first-person sightlines, books exact seats and experiences post-booking live 3D showtime', async ({
+  page,
+  system,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await system.register(system.customer);
+  const adminToken = await system.token(system.operator);
+
+  // Create a real Cinema Premiere event and configure persistent assigned seating
+  const cinemaEvent = await system.createEvent({
+    eventCode: 'IMAX-900',
+    name: 'Horizon Storm IMAX Premiere',
+    venue: 'Evenity Obsidian IMAX Hall, Mumbai',
+    category: 'cinema',
+    dateTime: '2027-02-14T14:30:00.000Z',
+    ticketPriceMinor: 55000,
+    seatsAvailable: 48,
+  });
+
+  const venueResp = await system.api.put(
+    `/api/events/${cinemaEvent.id}/venue`,
+    {
+      headers: bearer(adminToken),
+      data: {
+        bookingMode: 'ASSIGNED_SEATING',
+        venueType: 'cinema',
+        blocks: [
+          {
+            id: 'left',
+            label: 'Left Wing',
+            rowLabels: ['A', 'B', 'C', 'D'],
+            seatsPerRow: 3,
+            seatNumberStart: 1,
+            seatClass: 'classic',
+          },
+          {
+            id: 'centre',
+            label: 'Centre Orchestra',
+            rowLabels: ['A', 'B', 'C', 'D'],
+            seatsPerRow: 6,
+            seatNumberStart: 4,
+            seatClass: 'prime',
+          },
+          {
+            id: 'right',
+            label: 'Right Wing',
+            rowLabels: ['A', 'B', 'C', 'D'],
+            seatsPerRow: 3,
+            seatNumberStart: 10,
+            seatClass: 'recliner',
+          },
+        ],
+      },
+    },
+  );
+  expect(venueResp.status()).toBe(200);
+
+  // Administrator previews the 3D Venue Builder first
+  await open(page, system, `/admin/events/${cinemaEvent.id}/edit`);
+  await verifyNonBlankWebglCanvas(page, '.auth-portal-canvas');
+  await signIn(page, system.operator);
+  await expect(page.getByRole('heading', { name: 'Edit event' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open 3D Venue Builder' }).click();
+  await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
+  await checkAccessibility(page);
+  await saveShot(page, 'admin-venue-builder', { fullPage: true });
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Sign out' })
+    .click();
+
+  // Customer signs in and enters the 3D Cinema booking workspace via SPA navigation
+  await signIn(page, system.customer);
+  await expect(
+    page.getByRole('heading', { name: 'Upcoming events' }),
+  ).toBeVisible();
+  await page
+    .getByRole('link', {
+      name: 'Book tickets for ' + cinemaEvent.name,
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: cinemaEvent.name }),
+  ).toBeVisible();
+  await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
+  await checkAccessibility(page);
+  await saveShot(page, 'cinema-overview');
+
+  // Switch to View Quality Heatmap
+  await page.getByRole('radio', { name: 'View quality' }).click();
+  await expect(page.getByText('Excellent (82–100)')).toBeVisible();
+  await saveShot(page, 'seat-quality-heatmap');
+
+  // Request 2 contiguous seats via Smart Seat Finder
+  const qty = page.getByRole('textbox', {
+    name: 'Ticket quantity',
+    exact: true,
+  });
+  await qty.fill('2');
+  await page.getByRole('button', { name: 'Recommend 2 seats' }).click();
+  await expect(page.getByText(/adjacent available seats/i)).toBeVisible();
+  await saveShot(page, 'smart-seat-recommendations');
+
+  // Enter First-Person Cinema Seat View before booking
+  await page.getByRole('button', { name: 'First-person seat view' }).click();
+  await page.waitForTimeout(850);
+  await saveShot(page, 'cinema-first-person-seat');
+
+  // Measure live browser frame interval across 20 animation frames
+  const avgFrameMs = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let frames = 0;
+        const start = performance.now();
+        function step() {
+          frames += 1;
+          if (frames >= 20) {
+            resolve((performance.now() - start) / frames);
+            return;
+          }
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }),
+  );
+  expect(avgFrameMs).toBeLessThan(120);
+
+  // Review and confirm authoritative assigned-seat booking
+  await page.getByRole('button', { name: 'Review booking' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Review your booking' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm booking' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Booking confirmed' }),
+  ).toBeVisible();
+  await verifyNonBlankWebglCanvas(page, '.ticket-3d-canvas-frame');
+  await checkAccessibility(page);
+  await saveShot(page, 'ticket-3d-reveal');
+  await saveShot(page, 'confirmed-booking', { fullPage: true });
+
+  // Experience the booked seat live in 3D after booking (dimmed showtime cinema!)
+  await page
+    .getByRole('button', {
+      name: /Experience from your booked seat/i,
+    })
+    .click();
+  await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
+  await page.waitForTimeout(850);
+  await saveShot(page, 'post-booking-live-seat-3d');
+
+  expect(pageErrors).toEqual([]);
+
+  if (process.env.EVENITY_CAPTURE_PHASE7 === '1') {
+    const video = page.video();
+    if (video) {
+      await page.close();
+      const recordedPath = await video.path();
+      await mkdir(phase7MediaDir, { recursive: true });
+      await copyFile(
+        recordedPath,
+        phase7MediaDir + 'booking-and-post-booking-live-3d.webm',
+      );
+    }
+  }
+});
