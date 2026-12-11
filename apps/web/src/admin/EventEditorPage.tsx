@@ -3,7 +3,6 @@ import type {
   EventDetails,
   EventResponse,
   EventUpdateInput,
-  EventVenueConfigurationInput,
 } from '@evenity/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -15,7 +14,10 @@ import { useEventDetails } from '../events/queries.ts';
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
 import { asRupeeInput } from '../lib/money.ts';
 import { refreshQueries } from '../lib/server-state.ts';
-import { AdminVenueBuilder } from '../spatial/AdminVenueBuilder.tsx';
+import {
+  AdminVenueBuilder,
+  type buildCustomVenueConfiguration,
+} from '../spatial/AdminVenueBuilder.tsx';
 import { timeZone, toLocalInput } from '../lib/time.tsx';
 import {
   EmptyState,
@@ -25,7 +27,7 @@ import {
   Skeleton,
 } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
-import { configureEventVenue, createEvent, updateEvent } from './api.ts';
+import { createEvent, updateEvent } from './api.ts';
 import {
   changedEventFields,
   editableEvent,
@@ -88,10 +90,10 @@ function EventEditor({ event }: { event?: EventDetails }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
-  const [pendingVenuePayload, setPendingVenuePayload] = useState<
-    EventVenueConfigurationInput | undefined
-  >();
-  const formRef = useRef<HTMLFormElement>(null);
+  const [venueDraft, setVenueDraft] =
+    useState<ReturnType<typeof buildCustomVenueConfiguration>>();
+  const [capacity, setCapacity] = useState('');
+  const assigned = venueDraft?.payload.bookingMode === 'ASSIGNED_SEATING';
   const locked = useRef(false);
   const mounted = useRef(false);
   useEffect(() => {
@@ -122,7 +124,11 @@ function EventEditor({ event }: { event?: EventDetails }) {
     } else {
       const parsed = newEvent.safeParse(input);
       if (!parsed.success) return reportInvalid(form, parsed.error);
-      write = (token) => createEvent(token, parsed.data);
+      write = (token) =>
+        createEvent(token, {
+          ...parsed.data,
+          ...(venueDraft && { venueConfiguration: venueDraft.payload }),
+        });
     }
 
     setFields({});
@@ -131,18 +137,14 @@ function EventEditor({ event }: { event?: EventDetails }) {
     try {
       const result = await api.call(write);
       if (!api.isCurrent()) return;
-      if (!original && pendingVenuePayload) {
-        await api.call((token) =>
-          configureEventVenue(token, result.event.id, pendingVenuePayload),
-        );
-        if (!api.isCurrent()) return;
-      }
-      void refreshQueries(client, api, 'bookings');
+      await refreshQueries(client, api, 'bookings');
+      if (!api.isCurrent()) return;
       if (mounted.current)
         navigate('/admin/events', {
           replace: true,
           state: {
             eventChange: {
+              id: result.event.id,
               name: result.event.name,
               type: original ? 'updated' : 'created',
               upcoming: Date.parse(result.event.dateTime) > Date.now(),
@@ -183,12 +185,7 @@ function EventEditor({ event }: { event?: EventDetails }) {
             : 'Publish an event to the Evenity discovery list.'}
         </p>
       </header>
-      <form
-        ref={formRef}
-        className="form-panel form-stack"
-        noValidate
-        onSubmit={submit}
-      >
+      <form className="form-panel form-stack" noValidate onSubmit={submit}>
         <div className="editor-grid">
           <Input
             name="name"
@@ -241,6 +238,14 @@ function EventEditor({ event }: { event?: EventDetails }) {
               name="seatsAvailable"
               label="Available seats"
               inputMode="numeric"
+              value={assigned ? String(venueDraft.generatedSeats) : capacity}
+              readOnly={assigned}
+              onChange={(change) => setCapacity(change.currentTarget.value)}
+              hint={
+                assigned
+                  ? 'Calculated from your assigned seating layout.'
+                  : undefined
+              }
               required
               error={fields.seatsAvailable?.[0]}
             />
@@ -266,15 +271,7 @@ function EventEditor({ event }: { event?: EventDetails }) {
       <AdminVenueBuilder
         existingEventId={original?.id}
         initialCategory={original?.category}
-        onPendingPayloadChange={setPendingVenuePayload}
-        onConfiguredCapacityChange={(seats) => {
-          if (!original && formRef.current) {
-            const seatsField = formRef.current.elements.namedItem(
-              'seatsAvailable',
-            ) as HTMLInputElement | null;
-            if (seatsField) seatsField.value = String(seats);
-          }
-        }}
+        onDraftChange={setVenueDraft}
       />
     </section>
   );

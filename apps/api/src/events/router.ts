@@ -27,6 +27,10 @@ import {
   venueConfigurationSchema,
 } from './venue-seating.ts';
 
+const publicationSchema = createEventSchema.extend({
+  venueConfiguration: venueConfigurationSchema.optional(),
+});
+
 export function createEventRouter(
   database: PrismaClient,
   tokens: ReturnType<typeof createJwtService>,
@@ -74,12 +78,13 @@ export function createEventRouter(
     },
   );
   router.post('/', adminOnly, parseJson, async (request, response) => {
-    const input = createEventSchema.safeParse(request.body);
+    const input = publicationSchema.safeParse(request.body);
     if (!input.success)
       throw new InvalidRequest('Provide valid event details.');
 
+    const { venueConfiguration, ...details } = input.data;
     const body: EventResponse = {
-      event: await createEvent(database, input.data),
+      event: await createEvent(database, details, venueConfiguration),
     };
     response.status(201).json(body);
   });

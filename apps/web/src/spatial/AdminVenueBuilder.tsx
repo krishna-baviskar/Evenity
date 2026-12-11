@@ -2,11 +2,13 @@ import type {
   BookingMode,
   EventVenueConfigurationInput,
 } from '@evenity/contracts';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { configureEventVenue } from '../admin/api.ts';
 import { useAccountApi } from '../auth/session.tsx';
 import { ApiError } from '../lib/http.ts';
+import { refreshQueries } from '../lib/server-state.ts';
 import { ErrorMessage, Notice } from '../ui/feedback.tsx';
 import { resolveCameraTargetPose } from './camera-math.ts';
 import {
@@ -167,16 +169,16 @@ export function buildCustomVenueConfiguration(options: {
 export function AdminVenueBuilder({
   existingEventId,
   initialCategory = 'cinema',
-  onConfiguredCapacityChange,
-  onPendingPayloadChange,
+  onDraftChange,
 }: {
   existingEventId?: string | undefined;
   initialCategory?: string | undefined;
-  onConfiguredCapacityChange?: ((seats: number) => void) | undefined;
-  onPendingPayloadChange?:
-    ((payload: EventVenueConfigurationInput | undefined) => void) | undefined;
+  onDraftChange?: (
+    draft: ReturnType<typeof buildCustomVenueConfiguration>,
+  ) => void;
 }) {
   const api = useAccountApi();
+  const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [venueType, setVenueType] = useState<VenueType>(() => {
     const normalized = initialCategory.toLowerCase();
@@ -237,16 +239,9 @@ export function AdminVenueBuilder({
     [previewLayout],
   );
 
-  function syncDraft(nextOpen: boolean, nextBuilt = built) {
-    if (!nextOpen) {
-      onPendingPayloadChange?.(undefined);
-      return;
-    }
-    onPendingPayloadChange?.(nextBuilt.payload);
-    if (nextBuilt.payload.bookingMode === 'ASSIGNED_SEATING') {
-      onConfiguredCapacityChange?.(nextBuilt.generatedSeats);
-    }
-  }
+  useEffect(() => {
+    if (open && !existingEventId) onDraftChange?.(built);
+  }, [open, existingEventId, built, onDraftChange]);
 
   async function saveExistingVenue() {
     if (!existingEventId || saving) return;
@@ -257,6 +252,7 @@ export function AdminVenueBuilder({
       const result = await api.call((token) =>
         configureEventVenue(token, existingEventId, built.payload),
       );
+      await refreshQueries(client, api, 'events');
       setNotice(
         `Venue configuration saved (${result.venue.bookingMode === 'ASSIGNED_SEATING' ? `${result.venue.totalSeats} assigned seats` : 'General admission'}).`,
       );
@@ -297,11 +293,7 @@ export function AdminVenueBuilder({
           type="button"
           className="button button-secondary button-small"
           aria-expanded={open}
-          onClick={() => {
-            const next = !open;
-            setOpen(next);
-            syncDraft(next);
-          }}
+          onClick={() => setOpen(!open)}
         >
           {open ? 'Close 3D Venue Builder' : 'Open 3D Venue Builder'}
         </button>
@@ -342,13 +334,6 @@ export function AdminVenueBuilder({
                 onChange={(event) => {
                   const nextMode = event.currentTarget.value as BookingMode;
                   setBookingMode(nextMode);
-                  if (nextMode === 'ASSIGNED_SEATING') {
-                    onConfiguredCapacityChange?.(built.generatedSeats);
-                  }
-                  onPendingPayloadChange?.({
-                    ...built.payload,
-                    bookingMode: nextMode,
-                  });
                 }}
               >
                 <option value="GENERAL_ADMISSION">

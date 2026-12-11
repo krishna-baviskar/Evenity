@@ -1,6 +1,6 @@
 import type {
   AddSeatsInput,
-  EventCreationInput,
+  EventPublicationInput,
   EventResponse,
   EventUpdateInput,
   EventVenueConfigurationInput,
@@ -27,7 +27,7 @@ const venueConfigurationResponse = z.object({
 
 export function createEvent(
   token: string,
-  body: EventCreationInput,
+  body: EventPublicationInput,
 ): Promise<EventResponse> {
   return request('/events', 201, response, { method: 'POST', token, body });
 }

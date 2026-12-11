@@ -15,6 +15,8 @@ import {
   type EventUpdate,
 } from './event-input.ts';
 import { withActiveEvent } from './event-lock.ts';
+import { materializeSeats, type VenueConfiguration } from './venue-seating.ts';
+import { InvalidRequest } from '../http/errors.ts';
 
 const eventCodeConstraint = z.object({
   driverAdapterError: z.object({
@@ -55,10 +57,28 @@ function toEventDetails(
 export async function createEvent(
   database: PrismaClient,
   input: EventCreation,
+  venue?: VenueConfiguration,
 ): Promise<EventDetails> {
+  const seats =
+    venue?.bookingMode === 'ASSIGNED_SEATING'
+      ? materializeSeats(venue.blocks ?? [])
+      : undefined;
+  if (seats && seats.length !== input.seatsAvailable)
+    throw new InvalidRequest(
+      'Capacity must match the number of assigned seats.',
+    );
+
   const event = await database.event
     .create({
-      data: { ...input, totalCapacity: input.seatsAvailable },
+      data: {
+        ...input,
+        totalCapacity: input.seatsAvailable,
+        ...(venue && {
+          bookingMode: venue.bookingMode,
+          venueLayout: venue as Prisma.InputJsonObject,
+        }),
+        ...(seats && { eventSeats: { createMany: { data: seats } } }),
+      },
       select: eventFields,
     })
     .catch(translateEventCodeConflict);

@@ -65,7 +65,7 @@ interface MaterializedSeat {
   seatClass: string;
 }
 
-function materializeSeats(
+export function materializeSeats(
   blocks: NonNullable<VenueConfiguration['blocks']>,
 ): MaterializedSeat[] {
   const seats: MaterializedSeat[] = [];
