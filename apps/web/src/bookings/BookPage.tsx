@@ -11,6 +11,8 @@ import { parseWholeNumber } from '../lib/numbers.ts';
 import { eventKey } from '../lib/server-state.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
 import { PostBookingExperience3D } from '../spatial/PostBookingExperience3D.tsx';
+import { useExperienceMode } from '../spatial/experience-mode.tsx';
+import { CinemaBooking } from '../spatial/cinema/CinemaBooking.tsx';
 import { resolveVenueConfigForEvent } from '../spatial/venue-resolver.ts';
 import { VenueBookingExplorer } from '../spatial/VenueBookingExplorer.tsx';
 import {
@@ -32,6 +34,7 @@ export default function BookPage() {
 
 function BookingWorkflow({ id }: { id: string }) {
   const api = useAccountApi();
+  const { mode } = useExperienceMode();
   const details = useEventDetails(api, id);
   const event = details.data;
   const isAssignedSeating = event?.bookingMode === 'ASSIGNED_SEATING';
@@ -84,6 +87,35 @@ function BookingWorkflow({ id }: { id: string }) {
         : undefined,
     [event, seatMap.data?.venueLayout],
   );
+
+  if (event && venueConfig?.venueType === 'cinema' && mode !== 'classic') {
+    return (
+      <CinemaBooking
+        event={event}
+        config={venueConfig}
+        seatMap={seatMap.data}
+        mapFailed={seatMap.isError}
+        eventFailed={details.isError}
+        retry={() => {
+          void details.refetch();
+          if (isAssignedSeating) void seatMap.refetch();
+        }}
+        unavailable={eventAvailability(event, now)}
+        state={state}
+        quantity={quantity}
+        changeQuantity={setQuantity}
+        selectedSeats={selectedSeats}
+        changeSeats={setSelectedSeats}
+        review={reviewQuantity}
+        edit={selectQuantity}
+        confirm={() =>
+          void confirm(event, () => {
+            if (isAssignedSeating) void seatMap.refetch();
+          })
+        }
+      />
+    );
+  }
 
   if (state.stage === 'CONFIRMED') {
     const { receipt, review } = state;

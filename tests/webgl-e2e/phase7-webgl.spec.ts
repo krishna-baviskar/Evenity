@@ -213,7 +213,7 @@ test('configures an assigned-seating 3D cinema, inspects first-person sightlines
 
   // Switch to View Quality Heatmap
   await page.getByRole('radio', { name: 'View quality' }).click();
-  await expect(page.getByText('Excellent (82–100)')).toBeVisible();
+  await expect(page.getByText('Geometric view estimate')).toBeVisible();
   await saveShot(page, 'seat-quality-heatmap');
 
   // Request 2 contiguous seats via Smart Seat Finder
@@ -222,12 +222,13 @@ test('configures an assigned-seating 3D cinema, inspects first-person sightlines
     exact: true,
   });
   await qty.fill('2');
+  await page.getByRole('button', { name: 'Best seats for me' }).click();
   await page.getByRole('button', { name: 'Recommend 2 seats' }).click();
   await expect(page.getByText(/adjacent available seats/i)).toBeVisible();
   await saveShot(page, 'smart-seat-recommendations');
 
   // Enter First-Person Cinema Seat View before booking
-  await page.getByRole('button', { name: 'First-person seat view' }).click();
+  await page.getByRole('button', { name: 'View from seat' }).click();
   await page.waitForTimeout(850);
   await saveShot(page, 'cinema-first-person-seat');
 
@@ -251,7 +252,7 @@ test('configures an assigned-seating 3D cinema, inspects first-person sightlines
   expect(avgFrameMs).toBeLessThan(120);
 
   // Review and confirm authoritative assigned-seat booking
-  await page.getByRole('button', { name: 'Review booking' }).click();
+  await page.getByRole('button', { name: 'Book 2 seats' }).click();
   await expect(
     page.getByRole('heading', { name: 'Review your booking' }),
   ).toBeVisible();
@@ -260,10 +261,11 @@ test('configures an assigned-seating 3D cinema, inspects first-person sightlines
   await expect(
     page.getByRole('heading', { name: 'Booking confirmed' }),
   ).toBeVisible();
+  await saveShot(page, 'confirmed-booking', { fullPage: true });
+  await page.getByRole('button', { name: 'View ticket' }).click();
   await verifyNonBlankWebglCanvas(page, '.ticket-3d-canvas-frame');
   await checkAccessibility(page);
   await saveShot(page, 'ticket-3d-reveal');
-  await saveShot(page, 'confirmed-booking', { fullPage: true });
 
   // Experience the booked seat live in 3D after booking (dimmed showtime cinema!)
   await page

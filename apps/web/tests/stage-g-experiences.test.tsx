@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -142,19 +142,22 @@ test(
 
     await screen.findByRole('heading', { name: assignedCinemaEvent.name });
     const qty = screen.getByLabelText('Ticket quantity');
+    await waitFor(() => expect(qty.hasAttribute('disabled')).toBe(false));
     await user.clear(qty);
     await user.type(qty, '2');
 
     // Use Smart Seat Finder to pick 2 contiguous assigned seats
+    await user.click(screen.getByRole('button', { name: 'Best seats for me' }));
     await user.click(
       screen.getByRole('button', { name: /Recommend 2 seats/i }),
     );
-    await user.click(screen.getByRole('button', { name: 'Review booking' }));
+    await user.click(screen.getByRole('button', { name: 'Book 2 seats' }));
     await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
 
     // Confirmed screen displays 3D ticket pass AND post-booking 3D live seat experience
     await screen.findByRole('heading', { name: 'Booking confirmed' });
     expect(screen.getByText('G4, G5')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'View ticket' }));
     expect(screen.getByTestId('post-booking-3d-showcase')).toBeTruthy();
 
     // Switch from 3D Ticket Pass into Live Seated Showtime 3D Experience
