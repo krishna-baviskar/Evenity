@@ -52,15 +52,9 @@ test('previews a seat delta, handles a concurrent capacity conflict, and refresh
   expect(
     await screen.findByText('Seats added. 17 seats are available.'),
   ).toBeTruthy();
-  expect(
-    within(row).getByRole('cell', { name: '25', exact: true }),
-  ).toBeTruthy();
-  expect(
-    within(row).getByRole('cell', { name: '17', exact: true }),
-  ).toBeTruthy();
-  expect(
-    within(row).getByRole('cell', { name: '8', exact: true }),
-  ).toBeTruthy();
+  expect(within(row).getByRole('cell', { name: '25' })).toBeTruthy();
+  expect(within(row).getByRole('cell', { name: '17' })).toBeTruthy();
+  expect(within(row).getByRole('cell', { name: '8' })).toBeTruthy();
   expect(
     fetch.mock.calls.filter(([url]) => url.endsWith('/add-seats')),
   ).toHaveLength(2);

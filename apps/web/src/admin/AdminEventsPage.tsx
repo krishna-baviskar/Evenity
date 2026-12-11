@@ -1,15 +1,34 @@
 import type { EventDetails } from '@evenity/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
 import { discoveryEvents } from '../events/queries.ts';
 import { formatInr } from '../lib/money.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
-import { EmptyState, LoadError, Notice, Skeleton } from '../ui/feedback.tsx';
+import {
+  EmptyState,
+  ErrorMessage,
+  LoadError,
+  Notice,
+  Skeleton,
+} from '../ui/feedback.tsx';
+import { Button } from '../ui/forms.tsx';
+import {
+  EventActionDialog,
+  type ActionFeedback,
+  type EventAction,
+} from './EventActionDialog.tsx';
 
-function EventInventory({ events }: { events: EventDetails[] }) {
+function EventInventory({
+  events,
+  manage,
+}: {
+  events: EventDetails[];
+  manage(kind: EventAction, event: EventDetails): void;
+}) {
   return (
     <div
       className="table-scroll"
@@ -46,13 +65,25 @@ function EventInventory({ events }: { events: EventDetails[] }) {
               <td>{event.totalCapacity}</td>
               <td>{event.seatsAvailable}</td>
               <td>{event.totalCapacity - event.seatsAvailable}</td>
-              <td>
+              <td className="table-actions">
                 <Link
                   className="button button-secondary button-small"
                   to={'/admin/events/' + event.id + '/edit'}
                 >
                   Edit
                 </Link>
+                <Button
+                  className="button-secondary button-small"
+                  onClick={() => manage('add', event)}
+                >
+                  Add seats
+                </Button>
+                <Button
+                  className="button-text button-small"
+                  onClick={() => manage('delete', event)}
+                >
+                  Delete
+                </Button>
               </td>
             </tr>
           ))}
@@ -66,6 +97,12 @@ export default function AdminEventsPage() {
   const api = useAccountApi();
   const events = useQuery(discoveryEvents(api));
   const location = useLocation();
+  const [selection, setSelection] = useState<{
+    kind: EventAction;
+    event: EventDetails;
+  }>();
+  const [feedback, setFeedback] = useState<ActionFeedback>();
+  const heading = useRef<HTMLHeadingElement>(null);
   const all = events.data?.events ?? [];
   const now = useStartClock(all.map((event) => event.dateTime));
   const upcoming = all.filter((event) => Date.parse(event.dateTime) > now);
@@ -84,14 +121,21 @@ export default function AdminEventsPage() {
       <header className="page-heading page-heading-split">
         <div>
           <p className="eyebrow">Event administration</p>
-          <h1>Command centre</h1>
+          <h1 ref={heading} tabIndex={-1}>
+            Command centre
+          </h1>
           <p>Manage upcoming active events and their ticket inventory.</p>
         </div>
         <Link className="button" to="/admin/events/new">
           <Plus size={18} aria-hidden="true" /> Create event
         </Link>
       </header>
-      {change &&
+      {feedback?.tone === 'success' && <Notice>{feedback.text}</Notice>}
+      {feedback?.tone === 'error' && (
+        <ErrorMessage>{feedback.text}</ErrorMessage>
+      )}
+      {!feedback &&
+        change &&
         typeof change.name === 'string' &&
         (change.type === 'created' || change.type === 'updated') && (
           <Notice>
@@ -124,13 +168,31 @@ export default function AdminEventsPage() {
             </div>
           </dl>
           {upcoming.length ? (
-            <EventInventory events={upcoming} />
+            <EventInventory
+              events={upcoming}
+              manage={(kind, event) => setSelection({ kind, event })}
+            />
           ) : (
             <EmptyState title="No upcoming events to manage">
               Create an event to make it available in discovery.
             </EmptyState>
           )}
         </>
+      )}
+      {selection && (
+        <EventActionDialog
+          action={selection.kind}
+          event={
+            all.find((event) => event.id === selection.event.id) ??
+            selection.event
+          }
+          close={() => setSelection(undefined)}
+          complete={(outcome) => {
+            setFeedback(outcome);
+            setSelection(undefined);
+          }}
+          fallbackFocus={heading}
+        />
       )}
     </section>
   );

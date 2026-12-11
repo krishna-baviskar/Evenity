@@ -1,4 +1,5 @@
 import type {
+  AddSeatsInput,
   EventCreationInput,
   EventResponse,
   EventUpdateInput,
@@ -32,4 +33,26 @@ export async function updateEvent(
   );
   if (result.event.id !== id) throw new ApiError('INVALID_RESPONSE', 200);
   return result;
+}
+
+export async function addEventSeats(
+  token: string,
+  id: string,
+  body: AddSeatsInput,
+): Promise<EventResponse> {
+  const result = await request(
+    '/events/' + encodeURIComponent(id) + '/add-seats',
+    200,
+    response,
+    { method: 'POST', token, body },
+  );
+  if (result.event.id !== id) throw new ApiError('INVALID_RESPONSE', 200);
+  return result;
+}
+
+export function deleteEvent(token: string, id: string): Promise<undefined> {
+  return request('/events/' + encodeURIComponent(id), 204, z.undefined(), {
+    method: 'DELETE',
+    token,
+  });
 }
