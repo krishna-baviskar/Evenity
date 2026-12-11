@@ -115,6 +115,61 @@ test('returns the same sanitized 404 for non-owned and unknown bookings', async 
   ).resolves.toMatchObject({ status: 'CONFIRMED', cancelledAt: null });
 });
 
+test.each([
+  ['active', false],
+  ['logically deleted', true],
+] as const)(
+  'rejects a second cancellation for an %s event without changing the first result',
+  async (_state, deleted) => {
+    const event = await context.createEvent(
+      eventInput(randomUUID(), { seatsAvailable: 5 }),
+    );
+    const booking = await book(event.id, 5);
+    const first = await cancel(booking.id).expect(200);
+    if (deleted) {
+      await context.api
+        .delete(`/api/events/${event.id}`)
+        .auth(context.adminToken, { type: 'bearer' })
+        .expect(204);
+    }
+
+    const laterApi = request(
+      createApp({
+        database: context.database,
+        jwt: testJwt,
+        clock: () => new Date(eventTime(1)),
+      }),
+    );
+    const retry = await laterApi
+      .post(`/api/bookings/${booking.id}/cancel`)
+      .auth(context.customerToken, { type: 'bearer' })
+      .expect(409);
+
+    expect(retry.body).toEqual({
+      error: {
+        code: 'BOOKING_ALREADY_CANCELLED',
+        message: 'The booking has already been cancelled.',
+      },
+    });
+    await expectInventory(context, event.id, {
+      capacity: 5,
+      available: 5,
+      confirmed: 0,
+      bookings: 0,
+    });
+    const persisted = await context.database.booking.findMany({
+      where: { eventId: event.id },
+    });
+    expect(persisted).toMatchObject([
+      {
+        id: booking.id,
+        status: 'CANCELLED',
+        cancelledAt: new Date(first.body.booking.cancelledAt),
+      },
+    ]);
+  },
+);
+
 async function book(
   eventId: string,
   tickets: number,
