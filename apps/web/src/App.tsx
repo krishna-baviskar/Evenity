@@ -6,6 +6,8 @@ import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
 import { RequireSession } from './auth/navigation.tsx';
 import { AuthProvider } from './auth/session.tsx';
+import EventsPage from './events/EventsPage.tsx';
+import { retryRead } from './lib/server-state.ts';
 import { Navigation } from './ui/Navigation.tsx';
 
 function AppRoutes() {
@@ -29,7 +31,7 @@ function AppRoutes() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route element={<RequireSession />}>
-            <Route path="/events" element={<h1>Upcoming events</h1>} />
+            <Route path="/events" element={<EventsPage />} />
           </Route>
           <Route element={<RequireSession adminOnly />}>
             <Route path="/admin" element={<h1>Command centre</h1>} />
@@ -54,7 +56,7 @@ export function App() {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: false },
+          queries: { retry: retryRead, retryDelay: 250 },
           mutations: { retry: false },
         },
       }),

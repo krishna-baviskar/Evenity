@@ -41,6 +41,16 @@ export function apiError(status: number, code: string) {
   );
 }
 
+export function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
+}
+
 export function renderApp(entry: InitialEntry = '/') {
   const router = createMemoryRouter([{ path: '*', element: <App /> }], {
     initialEntries: [entry],

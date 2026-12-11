@@ -6,13 +6,14 @@ import { concert } from './event-fixtures.ts';
 import {
   apiError,
   customer,
+  deferred,
   fillLogin,
   mockApi,
   renderApp,
 } from './render-app.tsx';
 
 test('loads authenticated events and disables booking for sold-out or started events', async () => {
-  const listing = Promise.withResolvers<Response>();
+  const listing = deferred<Response>();
   const fetch = mockApi((url) =>
     url.endsWith('/login')
       ? Response.json({ token: 'customer-token', user: customer })

@@ -12,8 +12,10 @@ import {
 } from './render-app.tsx';
 
 test('remembers an internal discovery destination and blocks customer admin navigation', async () => {
-  const fetch = mockApi(() =>
-    Response.json({ token: 'customer-token', user: customer }),
+  const fetch = mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : Response.json({ events: [] }),
   );
   const { navigate, router, user } = renderApp('/events?category=sports');
   await fillLogin(user);

@@ -150,3 +150,19 @@ export function useAuth() {
   if (!auth) throw new Error('Evenity authentication requires its provider.');
   return auth;
 }
+
+export interface AccountApi {
+  accountId: string;
+  isCurrent(): boolean;
+  call<T>(work: (token: string) => Promise<T>): Promise<T>;
+}
+
+export function useAccountApi(): AccountApi {
+  const { session, authorize, isCurrent } = useAuth();
+  if (!session) throw new Error('This operation requires an Evenity session.');
+  return {
+    accountId: session.user.id,
+    isCurrent: () => isCurrent(session),
+    call: (work) => authorize(session, work),
+  };
+}
