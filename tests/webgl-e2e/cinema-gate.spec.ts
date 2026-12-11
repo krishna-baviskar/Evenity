@@ -346,3 +346,84 @@ test('reviews the twelve-row cinema in a single viewport and reserves the inspec
   });
   expect(errors).toEqual([]);
 });
+
+test('previews a configured general-admission cinema and books only the ticket quantity', async ({
+  page,
+  system,
+}) => {
+  const event = await system.createEvent({
+    eventCode: 'MATINEE-31',
+    name: 'Morning Matinée',
+    venue: 'Gallery Room',
+    category: 'cinema',
+    dateTime: '2027-02-21T05:00:00.000Z',
+    ticketPriceMinor: 35000,
+    seatsAvailable: 10,
+  });
+  const configured = await system.api.put(
+    '/api/events/' + event.id + '/venue',
+    {
+      headers: bearer(await system.token(system.operator)),
+      data: {
+        bookingMode: 'GENERAL_ADMISSION',
+        venueType: 'cinema',
+        blocks: [
+          {
+            id: 'gallery',
+            label: 'Gallery',
+            idPrefix: 'G-',
+            rowLabels: ['R'],
+            seatsPerRow: 3,
+            seatClass: 'prime',
+          },
+        ],
+      },
+    },
+  );
+  expect(configured.status()).toBe(200);
+  await system.register(system.customer);
+  await open(page, system, '/events/' + event.id);
+  await signIn(page, system.customer);
+  await page.getByRole('button', { name: 'Seat list', exact: true }).click();
+  const list = page.getByRole('dialog', { name: 'Seat list' });
+  const sightline = list.getByRole('button', {
+    name: 'Seat G-R2, Prime, example view',
+  });
+  await expect(sightline).toBeVisible();
+  await sightline.click();
+  await list.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('.cin-preview-caption')).toContainText('View G-R2');
+  await page.getByRole('button', { name: 'Increase ticket quantity' }).click();
+  await page.getByRole('button', { name: 'Book 2 tickets' }).click();
+  const review = page.getByRole('dialog', { name: 'Review your booking' });
+  await expect(review).toContainText('General admission');
+  const bookingRequest = page.waitForRequest(
+    (req) =>
+      req.method() === 'POST' &&
+      req.url().endsWith('/api/events/' + event.id + '/book'),
+  );
+  await review.getByRole('button', { name: 'Confirm booking' }).click();
+  expect((await bookingRequest).postDataJSON()).toEqual({ tickets: 2 });
+  const receipt = page.getByRole('dialog', { name: 'Booking confirmed' });
+  await expect(receipt).toBeVisible();
+  expect(
+    await system.database.booking.findUniqueOrThrow({
+      where: { id: await receipt.locator('code').innerText() },
+      select: {
+        eventId: true,
+        tickets: true,
+        totalPriceMinor: true,
+        status: true,
+        bookingSeats: true,
+        event: { select: { seatsAvailable: true } },
+      },
+    }),
+  ).toEqual({
+    eventId: event.id,
+    tickets: 2,
+    totalPriceMinor: 70000n,
+    status: 'CONFIRMED',
+    bookingSeats: [],
+    event: { seatsAvailable: 8 },
+  });
+});
