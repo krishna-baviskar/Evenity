@@ -4,6 +4,7 @@ import type { Clock } from '../auth/tokens.ts';
 import { withActiveEvent } from '../events/event-lock.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { reserveBooking } from './booking-repository.ts';
+import { toBookingDetails } from './booking-view.ts';
 import { EventAlreadyStarted, InsufficientSeats } from './errors.ts';
 
 export async function bookEvent(
@@ -35,16 +36,7 @@ export async function bookEvent(
   );
 
   return {
-    booking: {
-      id: booking.id,
-      eventId: booking.eventId,
-      tickets: booking.ticketQuantity,
-      unitPriceMinor: booking.unitPriceMinor,
-      totalPriceMinor: booking.totalPriceMinor.toString(),
-      currency: booking.currency,
-      bookedAt: booking.bookedAt.toISOString(),
-      status: booking.status,
-    },
+    booking: toBookingDetails(booking),
     event: {
       name: event.name,
       venue: event.venue,

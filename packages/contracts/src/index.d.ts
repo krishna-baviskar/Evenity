@@ -69,3 +69,20 @@ export interface BookingResponse {
   booking: BookingDetails;
   event: Pick<EventDetails, 'name' | 'venue' | 'dateTime'>;
 }
+
+export interface BookingLifecycleDetails extends BookingDetails {
+  cancelledAt: string | null;
+}
+
+export type BookingEventDetails = Pick<
+  EventDetails,
+  'eventCode' | 'name' | 'venue' | 'category' | 'dateTime'
+>;
+
+export interface BookingHistoryEntry extends BookingLifecycleDetails {
+  event: BookingEventDetails;
+}
+
+export interface BookingHistoryResponse {
+  bookings: BookingHistoryEntry[];
+}

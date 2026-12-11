@@ -1,8 +1,11 @@
 import type { HealthResponse } from '@evenity/contracts';
 import express from 'express';
 
+import { createAuthentication } from './auth/access.ts';
 import { createAuthRouter } from './auth/router.ts';
 import { createJwtService, type Clock, type JwtConfig } from './auth/tokens.ts';
+import { findUserIdentity } from './auth/user-repository.ts';
+import { createPersonalBookingRouter } from './bookings/router.ts';
 import { createEventRouter } from './events/router.ts';
 import type { PrismaClient } from './generated/prisma/client.ts';
 import { createCors } from './http/cors.ts';
@@ -46,6 +49,13 @@ export function createApp(options?: AppOptions) {
     app.use(
       '/api/events',
       createEventRouter(options.database, tokens, options.clock),
+    );
+    app.use(
+      '/api/bookings',
+      createAuthentication(tokens.verify, (id) =>
+        findUserIdentity(options.database, id),
+      ),
+      createPersonalBookingRouter(options.database),
     );
   }
   app.use(handleApiError);
