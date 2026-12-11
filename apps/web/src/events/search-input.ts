@@ -1,0 +1,76 @@
+import type { EventSearchInput } from '@evenity/contracts';
+import { z } from 'zod';
+
+import { parseRupees } from '../lib/money.ts';
+import { localToUtc } from '../lib/time.tsx';
+
+export const filterNames = [
+  'name',
+  'venue',
+  'category',
+  'startDate',
+  'endDate',
+  'minPrice',
+  'maxPrice',
+] as const;
+type FilterName = (typeof filterNames)[number];
+export type FilterValues = Partial<Record<FilterName, string>>;
+export type FilterErrors = Partial<Record<FilterName, string[]>>;
+
+export function readFilters(source: { get(key: string): unknown }) {
+  const values: FilterValues = {};
+  for (const key of filterNames) {
+    const raw = source.get(key);
+    if (typeof raw === 'string' && raw.trim()) values[key] = raw.trim();
+  }
+  return values;
+}
+
+const text = z
+  .string()
+  .refine(
+    (value) => !value.includes('\0'),
+    'Remove the unsupported character.',
+  );
+const date = z.string().transform((value, context) => {
+  const utc = localToUtc(value + 'T00:00');
+  if (utc) return utc;
+  context.addIssue({ code: 'custom', message: 'Enter a valid date.' });
+  return z.NEVER;
+});
+const price = z.string().transform((value, context) => {
+  const minor = parseRupees(value);
+  if (minor !== undefined) return minor;
+  context.addIssue({
+    code: 'custom',
+    message:
+      'Enter a price from ₹0 to ₹2,14,74,836.47 with up to two decimal places.',
+  });
+  return z.NEVER;
+});
+
+export const searchFilters = z
+  .object({
+    name: text.optional(),
+    venue: text.optional(),
+    category: text.transform((value) => value.toLowerCase()).optional(),
+    startDate: date.optional(),
+    endDate: date.optional(),
+    minPrice: price.optional(),
+    maxPrice: price.optional(),
+  })
+  .refine(
+    ({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate,
+    {
+      path: ['endDate'],
+      message: 'Before date must be on or after the from date.',
+    },
+  )
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+    {
+      path: ['maxPrice'],
+      message: 'Maximum price must be at least the minimum.',
+    },
+  ) satisfies z.ZodType<EventSearchInput>;

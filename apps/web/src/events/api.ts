@@ -1,10 +1,14 @@
-import type { EventDetails, EventListResponse } from '@evenity/contracts';
+import type {
+  EventDetails,
+  EventListResponse,
+  EventSearchInput,
+} from '@evenity/contracts';
 import { z } from 'zod';
 
 import { request } from '../lib/http.ts';
+import { maxEventInteger } from '../lib/numbers.ts';
 
-export const eventIntegerLimit = 2_147_483_647;
-export const eventInteger = z.int().min(0).max(eventIntegerLimit);
+export const eventInteger = z.int().min(0).max(maxEventInteger);
 
 export const eventSchema = z.object({
   id: z.uuid(),
@@ -27,4 +31,19 @@ export function listEvents(
   signal: AbortSignal,
 ): Promise<EventListResponse> {
   return request('/events', 200, listResponse, { token, signal });
+}
+
+export function searchEvents(
+  token: string,
+  filters: EventSearchInput,
+  signal: AbortSignal,
+): Promise<EventListResponse> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined) params.set(key, String(value));
+  }
+  return request('/events/search?' + params, 200, listResponse, {
+    token,
+    signal,
+  });
 }
