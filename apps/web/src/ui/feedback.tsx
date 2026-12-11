@@ -18,6 +18,16 @@ export function Notice({ children }: { children: ReactNode }) {
   );
 }
 
+export function Status({
+  children,
+  tone,
+}: {
+  children: ReactNode;
+  tone: 'success' | 'neutral';
+}) {
+  return <span className={'status status-' + tone}>{children}</span>;
+}
+
 export function Skeleton({ message }: { message: string }) {
   return (
     <div role="status" className="loading-state">

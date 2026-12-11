@@ -1,5 +1,6 @@
 import type { EventSearchInput } from '@evenity/contracts';
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
 
 import type { AccountApi } from '../auth/session.tsx';
 import { eventKey } from '../lib/server-state.ts';
@@ -15,5 +16,15 @@ export function discoveryEvents(api: AccountApi, filters?: EventSearchInput) {
           ? searchEvents(token, filters, signal)
           : listEvents(token, signal),
       ),
+  });
+}
+
+export function useEventDetails(api: AccountApi, id: string) {
+  const normalized = id.toLowerCase();
+  return useQuery({
+    ...discoveryEvents(api),
+    enabled: z.uuid().safeParse(id).success,
+    select: ({ events }) =>
+      events.find((event) => event.id === normalized) ?? null,
   });
 }

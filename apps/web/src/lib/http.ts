@@ -13,6 +13,16 @@ export class ApiError extends Error {
   }
 }
 
+export function outcomeUncertain(error: unknown) {
+  return (
+    !(error instanceof ApiError) ||
+    error.code === 'NETWORK' ||
+    error.code === 'INVALID_RESPONSE' ||
+    error.status === 408 ||
+    (error.status ?? 0) >= 500
+  );
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   token?: string | undefined;
@@ -36,6 +46,7 @@ export async function request<T>(
     headers.set('Content-Type', 'application/json');
 
   let response: Response;
+  const timeout = AbortSignal.timeout(20_000);
   try {
     response = await fetch(base + path, {
       method: options.method ?? 'GET',
@@ -43,7 +54,9 @@ export async function request<T>(
       ...(options.body === undefined
         ? {}
         : { body: JSON.stringify(options.body) }),
-      signal: options.signal ?? null,
+      signal: options.signal
+        ? AbortSignal.any([options.signal, timeout])
+        : timeout,
       credentials: 'omit',
       cache: 'no-store',
       redirect: 'error',

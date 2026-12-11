@@ -11,6 +11,10 @@ export function parseRupees(value: string) {
   return minor <= maxEventInteger ? Number(minor) : undefined;
 }
 
+export function multiplyPaise(unitPriceMinor: number, quantity: number) {
+  return BigInt(unitPriceMinor) * BigInt(quantity);
+}
+
 export function formatInr(minor: bigint | number | string): string {
   const paise = BigInt(minor);
   return (
