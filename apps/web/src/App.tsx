@@ -1,20 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 
-import AdminEventsPage from './admin/AdminEventsPage.tsx';
-import EventEditorPage from './admin/EventEditorPage.tsx';
 import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
 import { RequireSession } from './auth/navigation.tsx';
 import { AuthProvider } from './auth/session.tsx';
-import BookPage from './bookings/BookPage.tsx';
-import WalletPage from './bookings/WalletPage.tsx';
-import EventsPage from './events/EventsPage.tsx';
 import LandingPage from './LandingPage.tsx';
 import { retryRead } from './lib/server-state.ts';
 import { Footer } from './ui/Footer.tsx';
 import { Navigation } from './ui/Navigation.tsx';
+import { RouteBoundary } from './ui/RouteBoundary.tsx';
+import { Skeleton } from './ui/feedback.tsx';
+
+const EventsPage = lazy(() => import('./events/EventsPage.tsx'));
+const BookPage = lazy(() => import('./bookings/BookPage.tsx'));
+const WalletPage = lazy(() => import('./bookings/WalletPage.tsx'));
+const AdminEventsPage = lazy(() => import('./admin/AdminEventsPage.tsx'));
+const EventEditorPage = lazy(() => import('./admin/EventEditorPage.tsx'));
 
 function AppRoutes() {
   const { pathname } = useLocation();
@@ -32,35 +35,39 @@ function AppRoutes() {
       </a>
       <Navigation />
       <main className="shell main" id="main" tabIndex={-1} ref={main}>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route element={<RequireSession />}>
-            <Route path="/events" element={<EventsPage />} />
-            <Route path="/book/:eventId" element={<BookPage />} />
-            <Route path="/events/:eventId" element={<BookPage />} />
-            <Route path="/bookings" element={<WalletPage />} />
-          </Route>
-          <Route element={<RequireSession adminOnly />}>
-            <Route path="/admin" element={<AdminEventsPage />} />
-            <Route path="/admin/events" element={<AdminEventsPage />} />
-            <Route path="/admin/events/new" element={<EventEditorPage />} />
-            <Route
-              path="/admin/events/:id/edit"
-              element={<EventEditorPage />}
-            />
-          </Route>
-          <Route
-            path="*"
-            element={
-              <section>
-                <h1>Page not found</h1>
-                <Link to="/">Back to Evenity</Link>
-              </section>
-            }
-          />
-        </Routes>
+        <RouteBoundary key={pathname}>
+          <Suspense fallback={<Skeleton message="Loading page…" />}>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route element={<RequireSession />}>
+                <Route path="/events" element={<EventsPage />} />
+                <Route path="/book/:eventId" element={<BookPage />} />
+                <Route path="/events/:eventId" element={<BookPage />} />
+                <Route path="/bookings" element={<WalletPage />} />
+              </Route>
+              <Route element={<RequireSession adminOnly />}>
+                <Route path="/admin" element={<AdminEventsPage />} />
+                <Route path="/admin/events" element={<AdminEventsPage />} />
+                <Route path="/admin/events/new" element={<EventEditorPage />} />
+                <Route
+                  path="/admin/events/:id/edit"
+                  element={<EventEditorPage />}
+                />
+              </Route>
+              <Route
+                path="*"
+                element={
+                  <section>
+                    <h1>Page not found</h1>
+                    <Link to="/">Back to Evenity</Link>
+                  </section>
+                }
+              />
+            </Routes>
+          </Suspense>
+        </RouteBoundary>
       </main>
       <Footer />
     </>

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-const errorEnvelope = z.object({ error: z.object({ code: z.string() }) });
+const errorEnvelope = z.object({
+  error: z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/) }),
+});
 
 export class ApiError extends Error {
   constructor(
