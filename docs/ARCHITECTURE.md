@@ -17,6 +17,12 @@ flowchart LR
     Services -.-> Errors
 ```
 
+## Cinema booking presentation
+
+On the authenticated cinema route, `BookPage` owns the event query, seat-map query and booking state. Spatial booking reads the existing seat-map endpoint for both admission modes, including events whose list entry omits the default general-admission mode. The cinema derives geometry from persisted coordinates or lays out unpositioned blocks around aisles. The server map determines which assigned seats can be reserved. General-admission viewpoints are illustrative and checkout submits the quantity. [Booking route](../apps/web/src/bookings/BookPage.tsx)
+
+The HTML overlays own interaction and focus, and the two Three.js cameras share the scene. Review snapshots the chosen identifiers and price estimate. The confirmation dialog reads the receipt from `useBookingWorkflow` after the Express write commits. [Cinema presentation](../apps/web/src/spatial/cinema/CinemaBooking.tsx) · [Booking workflow](../apps/web/src/bookings/useBookingWorkflow.ts)
+
 ## Backend boundaries
 
 | Layer                     | Responsibility                                                                                                                                                     |

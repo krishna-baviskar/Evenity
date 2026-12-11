@@ -2,7 +2,13 @@
 
 Evenity transforms event discovery and reservation into an interactive real-time 3D architectural experience built on **Three.js**, **React Three Fiber**, **Drei**, and **React Three Postprocessing**, while preserving full accessible Classic operation when WebGL is disabled or reduced motion is requested.
 
-## Visual identity
+## Authenticated cinema
+
+The first reconstruction gate introduces a dedicated cinema renderer on both booking URLs. The twelve-row walkthrough uses three banks with 4, 10 and 4 positions per row. Bookable events use their own inventory and price. Seats share shaped upholstery, curved shells, armrests and illuminated headrest geometry through instancing. The hall includes acoustic ribs, ceiling coffers, tread lights and row lettering. The screen projects two bundled CC0 photographs as an animated sequence. [Cinema implementation](../apps/web/src/spatial/cinema/CinemaCanvas.tsx) · [Asset credits](../apps/web/public/cinema/credits.txt)
+
+The overview camera measures the floating panels or portrait bottom sheet and saves the orbit position on entering a seat. The seated camera permits drag and keyboard head-look around a fixed eye point. A second camera renders that seat into a 256 × 144 target, or 576 × 324 when expanded. The preview pauses while hidden. The interface offers dark, light and system appearance. Showtime lighting is a separate hall setting. [Browser evidence](../reports/cinema-visual-gate.md)
+
+## Phase 7 visual identity
 
 The entire spatial application uses a unified dark architectural palette:
 

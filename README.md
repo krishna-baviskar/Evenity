@@ -6,6 +6,8 @@ Evenity is an event ticket booking system for Incubyte’s TDD Kata. Its React a
 
 ## Development status
 
+Milestones A and B are ready for developer visual review. Customers can inspect the full-screen cinema, preview a seat and reserve it through confirmation. General-admission screenings use their saved layout for sightlines and sell tickets by quantity. The review includes twelve Edge captures and PostgreSQL-backed journeys through both booking URLs. [1440 × 900 overview](docs/screenshots/cinema-gate/01-overview.png) · [Visual gate report and reproduction](reports/cinema-visual-gate.md)
+
 Phase 7 extends the verified eleven-endpoint booking platform into a universal interactive 3D venue booking universe powered by Three.js and React Three Fiber, while preserving full Classic non-WebGL accessibility. Customers can preview six procedural 3D environments (Cinema, Concert Arena, Theatre, Sports Stadium, Conference Auditorium, and Open-Air Festival), inspect live first-person seat sightlines via a secondary `WebGLRenderTarget` camera, compare 0–100 View Quality heatmaps, use the deterministic Smart Seat Finder, reserve either General Admission quantities or persistent row-locked Assigned Seats, inspect their 3D brushed-titanium ticket pass, and step directly into a post-booking live 3D showtime view from their booked seat. Submission still requires the developer’s AI reflection and reconciliation of the original session exports. [Phase 7 verification](reports/phase-7.md) · [Phase 6 verification](reports/phase-6.md) · [Phase 5 backend verification](reports/phase-5.md)
 
 | Location             | Role                                                                  |

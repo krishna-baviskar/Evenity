@@ -82,3 +82,7 @@ This matrix tracks the Incubyte requirements and Evenity enhancements. Each stat
 [cancel-contention]: ../apps/api/tests/booking-cancellation-concurrency.db.test.ts
 [phase-6]: ../reports/phase-6.md
 [browser]: ../tests/e2e/evenity.spec.ts
+
+## Cinema reconstruction
+
+Milestones A and B exercise the existing booking contract through a full-screen cinema. The assigned-seat journey on `/book/:eventId` checks configured inventory, pointer and keyboard inspection, camera preview, view quality, seated perspective, theme changes, portrait controls and the committed PostgreSQL assignment. The general-admission journey on `/events/:eventId` checks configured sightlines and quantity-only checkout. Developer visual approval is pending. [Browser journeys](../tests/webgl-e2e/cinema-gate.spec.ts) · [Screenshots and results](../reports/cinema-visual-gate.md)
