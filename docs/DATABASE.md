@@ -82,6 +82,8 @@ Require seconds and an explicit ISO 8601 offset on time inputs. Store instants i
 
 ## Inventory consistency
 
+An administrator can submit the venue configuration with event creation. For assigned seating, the API generates unique seat IDs and checks the submitted capacity before the database write. A single Prisma nested write stores the event, layout and seat rows. A rejected layout leaves the code available for a corrected publication. [Database regression](../apps/api/tests/events-create.db.test.ts)
+
 Creation initializes capacity and availability to the same value. General event updates preserve both counters. Every event, including a logically deleted event, satisfies this invariant through the API.
 
 ```text

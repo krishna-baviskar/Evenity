@@ -6,6 +6,8 @@ Evenity is an event ticket booking system for Incubyte’s TDD Kata. Its React a
 
 ## Development status
 
+On `visual/cinema-booking`, the administrator can publish a performance and select it in the Command Centre. A customer in a separate session can discover it, reserve an assigned seat and reopen the ticket in My Bookings. The verification follows one event UUID through both accounts and PostgreSQL. [Publication, booking and cancellation evidence](reports/event-publication.md)
+
 Milestones A and B are ready for developer visual review. Customers can inspect the full-screen cinema, preview a seat and reserve it through confirmation. General-admission screenings use their saved layout for sightlines and sell tickets by quantity. The review includes twelve Edge captures and PostgreSQL-backed journeys through both booking URLs. [1440 × 900 overview](docs/screenshots/cinema-gate/01-overview.png) · [Visual gate report and reproduction](reports/cinema-visual-gate.md)
 
 Phase 7 extends the verified eleven-endpoint booking platform into a universal interactive 3D venue booking universe powered by Three.js and React Three Fiber, while preserving full Classic non-WebGL accessibility. Customers can preview six procedural 3D environments (Cinema, Concert Arena, Theatre, Sports Stadium, Conference Auditorium, and Open-Air Festival), inspect live first-person seat sightlines via a secondary `WebGLRenderTarget` camera, compare 0–100 View Quality heatmaps, use the deterministic Smart Seat Finder, reserve either General Admission quantities or persistent row-locked Assigned Seats, inspect their 3D brushed-titanium ticket pass, and step directly into a post-booking live 3D showtime view from their booked seat. Submission still requires the developer’s AI reflection and reconciliation of the original session exports. [Phase 7 verification](reports/phase-7.md) · [Phase 6 verification](reports/phase-6.md) · [Phase 5 backend verification](reports/phase-5.md)
@@ -95,7 +97,8 @@ The migrations create users, events, the active discovery index and bookings. Th
 
 - Create a customer account, sign in, and search upcoming events. The **From date** includes the displayed day’s local midnight. **Before date** excludes the displayed day. Price limits are inclusive and accept rupees with up to two decimal places.
 - Choose an available event, select the ticket count and review the estimated total. Confirmation shows the booking reference and booking-time price returned by the server. In **My Bookings**, a confirmed ticket can be cancelled before its scheduled start. If a confirmation response is lost, check **My Bookings** before creating another reservation.
-- Provision an administrator using the operator command below. Sign in to open the **Command centre**. Create or edit events, add seats, and confirm eligible deletions. Management displays upcoming active events from discovery. Confirmed bookings must be cancelled by their owners before the event can be deleted.
+- Provision an administrator using the operator command below. Sign in to open the **Command centre**. Publication saves the event and its configured seats together and selects the event immediately. The managed list includes upcoming and historical events. Its occupancy summary covers upcoming events. Confirmed bookings must be cancelled by their owners before the event can be deleted.
+- In an already-open customer session, choose **Refresh events** to see a newly published future performance. Use **Refresh inventory** in the Command Centre to see reservations and cancellations made by other accounts.
 - Authentication stays in the running app’s memory. Reloading the tab requires signing in again. Signing out clears private query data. A protected request rejected with `401` returns the user to sign-in.
 
 ### Application screenshots
@@ -106,7 +109,7 @@ The migrations create users, events, the active discovery index and bookings. Th
 | **Post-Booking Live Seated Showtime**                                                                                                            | **Concert Arena (3D)**                                                                                                                         | **Sports Stadium (3D)**                                                                                                               |
 | [![Post-booking live showtime 3D](docs/screenshots/phase7/post-booking-live-seat-3d.png)](docs/screenshots/phase7/post-booking-live-seat-3d.png) | [![3D concert arena](docs/screenshots/phase7/concert-arena.png)](docs/screenshots/phase7/concert-arena.png)                                    | [![3D sports stadium](docs/screenshots/phase7/sports-stadium.png)](docs/screenshots/phase7/sports-stadium.png)                        |
 | **Classic Landing (WebGL disabled)**                                                                                                             | **Customer Discovery**                                                                                                                         | **Administrator 3D Venue Builder**                                                                                                    |
-| [![Evenity Classic landing](docs/screenshots/landing.png)](docs/screenshots/landing.png)                                                         | [![Customer discovery and search](docs/screenshots/discovery.png)](docs/screenshots/discovery.png)                                             | [![Administrator 3D venue builder](docs/screenshots/phase7/admin-venue-builder.png)](docs/screenshots/phase7/admin-venue-builder.png) |
+| [![Evenity Classic landing](docs/screenshots/landing.png)](docs/screenshots/landing.png)                                                         | [![Customer discovery after publication](docs/screenshots/publication/discovery.png)](docs/screenshots/publication/discovery.png)              | [![Administrator 3D venue builder](docs/screenshots/phase7/admin-venue-builder.png)](docs/screenshots/phase7/admin-venue-builder.png) |
 
 Playwright captured both the WebGL-enabled 3D scenes (including short WebM screen recordings) and the WebGL-disabled Classic views against isolated PostgreSQL fixtures. [All Phase 7 3D screenshots and recordings](reports/phase-7.md#visual-evidence) · [All Phase 6 Classic screenshots](reports/phase-6.md#visual-evidence)
 
@@ -198,15 +201,16 @@ The command applies registration validation, normalizes the email and inserts a 
 
 ## Event API
 
-| Method and path          | Access            | Success                                |
-| ------------------------ | ----------------- | -------------------------------------- |
-| `POST /api/events`       | Admin             | `201` with `{ event }`                 |
-| `GET /api/events`        | Customer or admin | `200` with `{ events }`                |
-| `GET /api/events/search` | Customer or admin | `200` with `{ events }`                |
-| `PUT /api/events/:id`    | Admin             | `200` with the updated `{ event }`     |
-| `DELETE /api/events/:id` | Admin             | `204` with an empty body when eligible |
+| Method and path           | Access            | Success                                   |
+| ------------------------- | ----------------- | ----------------------------------------- |
+| `POST /api/events`        | Admin             | `201` with `{ event }`                    |
+| `GET /api/events`         | Customer or admin | `200` with `{ events }`                   |
+| `GET /api/events/managed` | Admin             | `200` with upcoming and historical events |
+| `GET /api/events/search`  | Customer or admin | `200` with `{ events }`                   |
+| `PUT /api/events/:id`     | Admin             | `200` with the updated `{ event }`        |
+| `DELETE /api/events/:id`  | Admin             | `204` with an empty body when eligible    |
 
-Create an event with this JSON body. Event responses add the UUID `id`, `totalCapacity`, `createdAt` and `updatedAt`. Create and update accept JSON bodies up to 8 KiB. The configured CORS origin can preflight event writes.
+Create an event with this JSON body. An optional `venueConfiguration` publishes the layout in the same transaction. For assigned seating, `seatsAvailable` must equal the number of seats generated by the submitted blocks. Event responses add the UUID `id`, `totalCapacity`, `createdAt` and `updatedAt`. Create and update accept JSON bodies up to 8 KiB. The configured CORS origin can preflight event writes.
 
 ```json
 {
@@ -223,7 +227,7 @@ Create an event with this JSON body. Event responses add the UUID `id`, `totalCa
 - The API trims text and requires a nonblank name, venue and category. It stores category in lowercase and accepts any nonblank category text. Codes are trimmed and uppercased. They contain 1–64 ASCII letters, digits, dots, underscores or hyphens and start with a letter or digit. This format gives the API and PostgreSQL the same canonical code.
 - Timestamps require seconds, an explicit `Z` or `±HH:MM` offset and up to three fractional digits. The resulting UTC year must be 0001–9999. The API returns UTC with millisecond precision. Administrators can create and reschedule historical events.
 - Ticket prices are integer INR paise. Prices and initial seats each range from 0 to 2,147,483,647. Creation sets capacity to the supplied seat count. Update accepts one or more of `eventCode`, `name`, `venue`, `category`, `dateTime` and `ticketPriceMinor`. Use add-seats to increase capacity.
-- Discovery returns every active event whose start is strictly after the current time. Results sort by start time and then UUID ascending. Deleted events disappear from both reads. Unknown or deleted IDs return `404 EVENT_NOT_FOUND` on updates and deletes, including delete retries.
+- Discovery returns every active event whose start is strictly after the current time. Results sort by start time and then UUID ascending. The managed catalogue also includes historical events. All three collections exclude deleted events. Unknown or deleted IDs return `404 EVENT_NOT_FOUND` on updates and deletes, including delete retries.
 - PostgreSQL resolves code conflicts on create and update as `409 EVENT_CODE_CONFLICT`. Renaming an active code releases its previous value. Deletion returns `409 EVENT_HAS_ACTIVE_BOOKINGS` while any booking is confirmed. An eligible deletion retains the row, its current code and any cancelled history.
 
 Search applies all supplied filters together. With no filters it returns the same collection as listing.

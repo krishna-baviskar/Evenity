@@ -1,0 +1,50 @@
+# From event publication to a reserved seat
+
+On 12 December 2026, an administrator published **An Evening in Amber** for 18 December at 7:30 pm IST in Lantern Theatre, Mumbai. A customer in a separate Edge session found the same event, booked seat **C-A1** for **₹798.25**, signed in again and reopened the seat from My Bookings. The customer then cancelled the booking. Both accounts saw all 14 seats available again. [Administrator recording](../docs/screenshots/publication/administrator.webm) · [Customer recording](../docs/screenshots/publication/customer.webm)
+
+## One performance across both accounts
+
+| Action            | Result for event `AMBER-413FC9CD`                                                                                                                                                                                            | Browser evidence                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Publish           | The editor received HTTP 201. PostgreSQL contained the event and 14 assigned seats. The Command Centre selected the returned event ID.                                                                                       | [Published event](../docs/screenshots/publication/published.png)                                                                 |
+| Discover          | The already-open customer session refreshed Events. A name search found the performance, and its booking link contained the published UUID.                                                                                  | [Customer Events](../docs/screenshots/publication/discovery.png)                                                                 |
+| Reserve           | The customer selected C-A1 and reviewed ₹798.25. PostgreSQL linked the seat to the confirmed booking and recorded 79,825 paise.                                                                                              | [Seat selection](../docs/screenshots/publication/booking.png) · [Confirmation](../docs/screenshots/publication/confirmation.png) |
+| Check inventory   | The selected event showed 13 available out of 14. Across all four upcoming events, one seat was reserved out of 50, giving 2% occupancy.                                                                                     | [Command Centre after reservation](../docs/screenshots/publication/command-centre.png)                                           |
+| Reopen and cancel | The reauthenticated wallet showed the same booking reference and opened C-A1 in the saved theatre. Cancellation released C-A1, retained the cancelled booking and restored 14 available. Aggregate occupancy returned to 0%. | [My Bookings](../docs/screenshots/publication/wallet.png) · [Restored inventory](../docs/screenshots/publication/restored.png)   |
+
+The event UUID was `9cbaac03-9e0d-4a0d-81ca-7e5a2a40442d`. The booking UUID was `343d609e-1ea7-4f2e-b238-b04aec00c20f`. The browser test read both records directly within its migrated PostgreSQL schema. The fixture fixes the application clock at 11 December 2026, 3:30 pm IST, and drops its own schema on teardown. [Database values from the recording](../docs/screenshots/publication/verification.json) · [Browser assertions](../tests/e2e/publication-flow.ts)
+
+## What caused the discrepancy
+
+- The previous editor sent event creation and venue configuration as separate requests. Its venue draft could lag behind the visible controls. The creation regression captured a six-seat draft submitting capacity 48 without its layout. Publication now writes event details, the validated layout and assigned seats together. [Editor regression](../apps/web/tests/admin-edit.test.tsx) · [PostgreSQL regression](../apps/api/tests/events-create.db.test.ts)
+- Management previously used the customer’s upcoming-only query. A read-only check of the local development database found two historical events and zero upcoming events. The Command Centre now reads the administrator-only managed catalogue and can select historical events. Customer discovery continues to list future performances. After publication, the editor selects the returned UUID. **Refresh events** and **Refresh inventory** fetch changes made by another account. [Catalogue and access tests](../apps/api/tests/events-list.db.test.ts) · [Command Centre](../apps/web/src/admin/AdminEventsPage.tsx)
+- Before the changes, the active discovery route rendered the event grid and the administrator route rendered the inventory table. On `visual/cinema-booking`, those routes mount the featured-event carousel and Command Centre. The local Vite server served both modules and the new workspace stylesheet. The Vite and API health checks responded on their configured loopback ports. [Local Events](http://127.0.0.1:5173/events) · [Local Command Centre](http://127.0.0.1:5173/admin) · [API health](http://127.0.0.1:3000/api/health)
+- The wallet’s seat view used a category template and generated occupancy when opening a ticket again. It now reads the event’s authenticated seat map, shares the layout resolution used at checkout, and closes when the reservation is cancelled. [Wallet regression](../apps/web/tests/wallet-seat-view.test.tsx)
+
+Customer navigation shows Events and My Bookings. The booking screen displays the persisted performance time and event price. Seat classes describe the layout. Checkout ends at reservation confirmation. The customer screens omit the reference’s payment step and notification bell. The discovery artwork and the Command Centre operator illustration come from the supplied designs. The theatre seating and seat camera use WebGL. [Artwork credits](../apps/web/public/programme/credits.txt)
+
+## Verification and reproduction
+
+The recordings used application commit `e01b5fb`, Node 26.5.0, PostgreSQL 18.7 and Microsoft Edge 158.0.4370.61. Playwright served the production SPA and compiled Express API together on a temporary loopback port. The two recordings decode at 1280 × 800. [Browser fixture](../tests/e2e/system.ts)
+
+| Check                                                                        | Scope                                                                                  | Exit |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---- |
+| `npm run test:coverage -- --maxWorkers=3`                                    | 380 passed, including 256 isolated PostgreSQL tests and 124 unit, HTTP and React tests | 0    |
+| `npm run test:e2e`                                                           | 7 WebGL-disabled browser journeys                                                      | 0    |
+| `npm run test:e2e:webgl`                                                     | 5 WebGL browser journeys, including the two recorded sessions                          | 0    |
+| `node --env-file-if-exists=.env apps/api/tests/events.smoke.ts`              | All 11 assessment routes against the compiled API and PostgreSQL                       | 0    |
+| `npm run build`, `npm run typecheck`, `npm run lint`, `npm run format:check` | Production build and static checks                                                     | 0    |
+
+To repeat the publication journey on Windows, use an installed Edge browser, generated Prisma client and the configured `evenity_test` database and role. The capture flag writes new recordings, screenshots and database values for that run. [Project setup](../README.md#database-setup)
+
+```powershell
+npm.cmd run build
+$env:EVENITY_BROWSER = 'msedge'
+npm.cmd run test:e2e -- publication.spec.ts
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD 'reports/test-results/playwright-browsers'
+node ./node_modules/playwright/cli.js install ffmpeg
+$env:EVENITY_CAPTURE_PUBLICATION = '1'
+npm.cmd run test:e2e:webgl -- publication.spec.ts
+```
+
+The production build reports a size warning for the lazy-loaded React Three Fiber chunk (919.79 kB minified, 243.16 kB gzip). This session’s native transcript is due for export and review after the session closes. [Transcript workflow](../prompts/README.md)
