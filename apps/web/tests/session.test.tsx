@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { screen } from '@testing-library/react';
+import { expect, test } from 'vitest';
+
+import {
+  admin,
+  apiError,
+  customer,
+  fillLogin,
+  mockApi,
+  renderApp,
+} from './render-app.tsx';
+
+test('remembers an internal discovery destination and blocks customer admin navigation', async () => {
+  const fetch = mockApi(() =>
+    Response.json({ token: 'customer-token', user: customer }),
+  );
+  const { navigate, router, user } = renderApp('/events?category=sports');
+  await fillLogin(user);
+  await screen.findByRole('heading', { name: 'Upcoming events' });
+  expect(router.state.location.search).toBe('?category=sports');
+  expect(fetch.mock.calls[0]?.[0]).toBe('/api/auth/login');
+
+  await navigate('/admin');
+  await screen.findByRole('heading', { name: 'Administrator access required' });
+  await user.click(screen.getByRole('button', { name: 'Sign out' }));
+  await screen.findByRole('heading', { name: 'Sign in' });
+  await navigate('/admin');
+  await screen.findByRole('heading', { name: 'Sign in' });
+});
+
+test('uses the server administrator role and ignores an external return location', async () => {
+  mockApi(() => Response.json({ token: 'administrator-token', user: admin }));
+  const { user, router } = renderApp({
+    pathname: '/login',
+    state: { returnTo: '//untrusted.example.test/admin' },
+  });
+  await fillLogin(user, admin.email);
+  await screen.findByRole('heading', { name: 'Command centre' });
+  expect(router.state.location.pathname).toBe('/admin');
+});
+
+test('shows safe login errors for bad credentials and rate limits', async () => {
+  let attempt = 0;
+  mockApi(() =>
+    attempt++ === 0
+      ? apiError(401, 'INVALID_CREDENTIALS')
+      : Response.json(
+          { error: { code: 'RATE_LIMIT_EXCEEDED' } },
+          {
+            status: 429,
+            headers: { 'Retry-After': '20' },
+          },
+        ),
+  );
+  const { user } = renderApp('/login');
+  const password = screen.getByLabelText('Password', { exact: true });
+  await user.click(screen.getByRole('button', { name: 'Show password' }));
+  expect(password.getAttribute('type')).toBe('text');
+  await fillLogin(user);
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Invalid email or password.',
+  );
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(
+    await screen.findByText(
+      'Too many sign-in attempts. Try again in 20 seconds.',
+    ),
+  ).toBeTruthy();
+});

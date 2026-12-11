@@ -1,0 +1,74 @@
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+  createMemoryRouter,
+  RouterProvider,
+  type InitialEntry,
+} from 'react-router-dom';
+import { afterEach, vi } from 'vitest';
+
+import { App } from '../src/App.tsx';
+
+export const customer = {
+  id: '5314eb9a-5219-4538-b3bf-31cf0042bc0b',
+  name: 'Asha Shah',
+  email: 'asha@example.test',
+  role: 'CUSTOMER',
+} as const;
+
+export const admin = {
+  ...customer,
+  id: 'beb057d9-e2d4-4ae8-8511-6a07653ea9ab',
+  name: 'Operations Lead',
+  email: 'operator@example.test',
+  role: 'ADMIN',
+} as const;
+
+export function mockApi(
+  handler: (url: string, options: RequestInit) => Response | Promise<Response>,
+) {
+  const fetch = vi.fn(async (url: string, options: RequestInit) =>
+    handler(url, options),
+  );
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
+
+export function apiError(status: number, code: string) {
+  return Response.json(
+    { error: { code, message: 'Untrusted service detail.' } },
+    { status },
+  );
+}
+
+export function renderApp(entry: InitialEntry = '/') {
+  const router = createMemoryRouter([{ path: '*', element: <App /> }], {
+    initialEntries: [entry],
+  });
+  render(<RouterProvider router={router} />);
+  return {
+    router,
+    user: userEvent.setup(),
+    navigate: async (to: string) =>
+      act(async () => {
+        await router.navigate(to);
+      }),
+  };
+}
+
+export async function fillLogin(
+  user: ReturnType<typeof userEvent.setup>,
+  email = customer.email as string,
+) {
+  await user.type(await screen.findByLabelText('Email'), email);
+  await user.type(
+    screen.getByLabelText('Password', { exact: true }),
+    'test passphrase only',
+  );
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
