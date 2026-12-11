@@ -17,6 +17,50 @@ afterAll(async () => {
   await context?.close();
 });
 
+test('publishes the event and its assigned seats together, allowing correction of a rejected layout under the same code', async () => {
+  const input = eventInput('PUBLISH-SEATS', { seatsAvailable: 2 });
+  const block = {
+    id: 'stalls',
+    label: 'Stalls',
+    rowLabels: ['A'],
+    seatsPerRow: 2,
+    seatClass: 'classic',
+  };
+  const publish = (rows: string[]) =>
+    context.api
+      .post('/api/events')
+      .auth(context.adminToken, { type: 'bearer' })
+      .send({
+        ...input,
+        venueConfiguration: {
+          bookingMode: 'ASSIGNED_SEATING',
+          venueType: 'theatre',
+          blocks: [{ ...block, rowLabels: rows }],
+        },
+      });
+
+  await publish(['A', 'A']).expect(400);
+  expect(
+    await context.database.event.count({
+      where: { eventCode: input.eventCode },
+    }),
+  ).toBe(0);
+  const created = await publish(['A']).expect(201);
+  expect(created.body.event).toMatchObject({
+    bookingMode: 'ASSIGNED_SEATING',
+    seatsAvailable: 2,
+    totalCapacity: 2,
+  });
+  const seats = await context.api
+    .get('/api/events/' + created.body.event.id + '/seats')
+    .auth(context.customerToken, { type: 'bearer' })
+    .expect(200);
+  expect(
+    seats.body.seats.map((seat: { seatId: string }) => seat.seatId),
+  ).toEqual(['A1', 'A2']);
+  expect(seats.body.venueLayout.venueType).toBe('theatre');
+});
+
 test('a database error on a different unique index returns generic diagnostics and rolls back the insert', async () => {
   const original = await context.createEvent(
     eventInput('DB-ERROR-ORIGINAL', { name: 'Integrity Fixture' }),
