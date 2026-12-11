@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import type {
+  BookingResponse,
   EventCreationInput,
   EventListResponse,
   EventResponse,
@@ -61,6 +62,10 @@ async function main() {
       email: 'customer.smoke@example.test',
       password: randomBytes(24).toString('base64url'),
     };
+    const secondCustomer = {
+      email: 'second-customer.smoke@example.test',
+      password: randomBytes(24).toString('base64url'),
+    };
     const operator = await run(
       process.execPath,
       [compiledOperator, 'Smoke Admin', admin.email],
@@ -91,7 +96,7 @@ async function main() {
       async function request(
         method: string,
         path: string,
-        expectedStatus: number,
+        expectedStatus: number | undefined,
         options: { body?: object; token?: string } = {},
       ): Promise<Response> {
         const headers = new Headers();
@@ -107,7 +112,8 @@ async function main() {
           init.body = JSON.stringify(options.body);
         }
         const response = await fetch('http://127.0.0.1:' + port + path, init);
-        assert.equal(response.status, expectedStatus, method + ' ' + path);
+        if (expectedStatus !== undefined)
+          assert.equal(response.status, expectedStatus, method + ' ' + path);
         return response;
       }
 
@@ -115,16 +121,23 @@ async function main() {
       await request('POST', '/api/auth/register', 201, {
         body: { name: 'Smoke Customer', ...customer },
       });
-      const [adminLogin, customerLogin] = await Promise.all([
+      await request('POST', '/api/auth/register', 201, {
+        body: { name: 'Second Smoke Customer', ...secondCustomer },
+      });
+      const [adminLogin, customerLogin, secondLogin] = await Promise.all([
         request('POST', '/api/auth/login', 200, { body: admin }),
         request('POST', '/api/auth/login', 200, { body: customer }),
+        request('POST', '/api/auth/login', 200, { body: secondCustomer }),
       ]);
       const { token: adminToken, user: adminUser } =
         await readJson<LoginResponse>(adminLogin);
       const { token: customerToken, user: customerUser } =
         await readJson<LoginResponse>(customerLogin);
+      const { token: secondToken, user: secondUser } =
+        await readJson<LoginResponse>(secondLogin);
       assert.equal(adminUser.role, 'ADMIN');
       assert.equal(customerUser.role, 'CUSTOMER');
+      assert.equal(secondUser.role, 'CUSTOMER');
 
       const events = '/api/events';
       const now = Date.now();
@@ -231,8 +244,105 @@ async function main() {
       });
       assert.equal(retained.eventCode, event.eventCode);
       assert(retained.deletedAt instanceof Date);
+
+      const { event: limited } = await readJson<EventResponse>(
+        await request('POST', events, 201, {
+          body: { ...input, eventCode: 'SMOKE-LIMITED', seatsAvailable: 3 },
+          token: adminToken,
+        }),
+      );
+      const limitedPath = `${events}/${limited.id}`;
+      const bookingPath = `${limitedPath}/book`;
+      const addSeatsPath = `${limitedPath}/add-seats`;
+      const { booking } = await readJson<BookingResponse>(
+        await request('POST', bookingPath, 201, {
+          body: { tickets: 2 },
+          token: customerToken,
+        }),
+      );
+      assert.equal(booking.tickets, 2);
+      assert.equal(booking.unitPriceMinor, 35_000);
+      assert.equal(booking.totalPriceMinor, '70000');
+      assert.equal(booking.status, 'CONFIRMED');
+      const bookingWhere = { id: booking.id };
+      const snapshot = await postgres.database.booking.findUniqueOrThrow({
+        where: bookingWhere,
+      });
+      assert.equal(snapshot.userId, customerUser.id);
+      assert.equal(snapshot.eventId, limited.id);
+      assert.equal(snapshot.totalPriceMinor, 70_000n);
+      const limitedWhere = { id: limited.id };
+      const reduced = await postgres.database.event.findUniqueOrThrow({
+        where: limitedWhere,
+      });
+      assert.equal(reduced.seatsAvailable, 1);
+      assert.equal(reduced.totalCapacity, 3);
+
+      const excessive = await request('POST', bookingPath, 409, {
+        body: { tickets: 2 },
+        token: secondToken,
+      });
+      assert.equal((await excessive.json()).error.code, 'INSUFFICIENT_SEATS');
+      await request('POST', addSeatsPath, 403, {
+        body: { seats: 2 },
+        token: customerToken,
+      });
+      const { event: replenished } = await readJson<EventResponse>(
+        await request('POST', addSeatsPath, 200, {
+          body: { seats: 2 },
+          token: adminToken,
+        }),
+      );
+      assert.equal(replenished.seatsAvailable, 3);
+      assert.equal(replenished.totalCapacity, 5);
+
+      const responses = await Promise.all(
+        [customerToken, secondToken].map((token) =>
+          request('POST', bookingPath, undefined, {
+            token,
+            body: { tickets: 2 },
+          }),
+        ),
+      );
+      assert.deepEqual(
+        responses.map(({ status }) => status).sort(),
+        [201, 409],
+      );
+      const sold = await postgres.database.event.findUniqueOrThrow({
+        where: limitedWhere,
+        include: { bookings: { where: { status: 'CONFIRMED' } } },
+      });
+      assert.equal(sold.bookings.length, 2);
+      const reserved = sold.bookings.reduce(
+        (total, entry) => total + entry.ticketQuantity,
+        0,
+      );
+      assert.equal(reserved, 4);
+      assert.equal(sold.seatsAvailable, 1);
+      assert.equal(sold.totalCapacity, sold.seatsAvailable + reserved);
+
+      const { event: repriced } = await readJson<EventResponse>(
+        await request('PUT', limitedPath, 200, {
+          body: { ticketPriceMinor: 38_000 },
+          token: adminToken,
+        }),
+      );
+      assert.equal(repriced.ticketPriceMinor, 38_000);
+      assert.deepEqual(
+        await postgres.database.booking.findUniqueOrThrow({
+          where: bookingWhere,
+        }),
+        snapshot,
+      );
+      const blockedDeletion = await request('DELETE', limitedPath, 409, {
+        token: adminToken,
+      });
+      assert.equal(
+        (await blockedDeletion.json()).error.code,
+        'EVENT_HAS_ACTIVE_BOOKINGS',
+      );
       console.log(
-        'Compiled administrator and customer event workflow passed against isolated PostgreSQL.',
+        'Compiled authentication, event, booking, and replenishment workflow passed against isolated PostgreSQL.',
       );
     } finally {
       lines.close();
