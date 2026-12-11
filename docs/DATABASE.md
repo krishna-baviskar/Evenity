@@ -1,26 +1,29 @@
 # PostgreSQL design
 
-Phase 2 authentication uses the `users` table and `user_role` enum from the initial Prisma migration. Phase 3 adds `events` and an active discovery index. Phase 4 adds `bookings` and the `booking_status` enum. Phase 5 uses the existing schema and migrations for history and cancellation. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql) · [Events migration](../apps/api/prisma/migrations/20261211000100_create_events/migration.sql) · [Discovery index migration](../apps/api/prisma/migrations/20261211000200_index_upcoming_events/migration.sql) · [Booking migration](../apps/api/prisma/migrations/20261211000300_create_bookings/migration.sql)
+Phase 2 authentication uses the `users` table and `user_role` enum from the initial Prisma migration. Phase 3 adds `events` and an active discovery index. Phase 4 adds `bookings` and the `booking_status` enum. Phase 5 uses the existing schema and migrations for history and cancellation. Phase 7 adds backward-compatible `booking_mode`, `venue_layout`, `event_seats` and `booking_seats` for persistent assigned-seat reservations. [Users migration](../apps/api/prisma/migrations/20261211000000_create_users/migration.sql) · [Events migration](../apps/api/prisma/migrations/20261211000100_create_events/migration.sql) · [Discovery index migration](../apps/api/prisma/migrations/20261211000200_index_upcoming_events/migration.sql) · [Booking migration](../apps/api/prisma/migrations/20261211000300_create_bookings/migration.sql) · [Assigned seating migration](../apps/api/prisma/migrations/20261211000400_add_assigned_seating/migration.sql)
 
 ## Core entities
 
-| Table    | Field or group                           | Type and constraints                                                                                                      |
-| -------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Users    | `id`                                     | UUID primary key                                                                                                          |
-| Users    | `name`, `email`, `password_hash`         | Required text. Store canonical email with a unique constraint. Store the Argon2id hash including its parameters.          |
-| Users    | `role`                                   | Required enum, `CUSTOMER` by default or `ADMIN` through operator provisioning                                             |
-| Users    | `created_at`, `updated_at`               | Required `timestamptz(3)`                                                                                                 |
-| Events   | `id`, `code`                             | UUID primary key and required unique code, trimmed and canonicalized to uppercase                                         |
-| Events   | `name`, `venue`, `category`              | Required text                                                                                                             |
-| Events   | `starts_at`                              | Required `timestamptz(3)`                                                                                                 |
-| Events   | `ticket_price_minor`                     | Non-negative integer in INR paise                                                                                         |
-| Events   | `total_capacity`, `available_seats`      | Integers with `0 <= available_seats <= total_capacity`                                                                    |
-| Events   | `created_at`, `updated_at`, `deleted_at` | `timestamptz(3)`. The deletion timestamp is nullable.                                                                     |
-| Bookings | `id`, `user_id`, `event_id`              | UUID primary key and required foreign keys. Restrict parent deletion to preserve history.                                 |
-| Bookings | `ticket_quantity`, `unit_price_minor`    | Positive integer quantity and non-negative integer price snapshot                                                         |
-| Bookings | `total_price_minor`                      | Non-negative bigint equal to `unit_price_minor::bigint * ticket_quantity`                                                 |
-| Bookings | `currency`                               | Required text constrained to `INR`                                                                                        |
-| Bookings | `status`, `booked_at`, `cancelled_at`    | Required `CONFIRMED` or `CANCELLED` and booking timestamp. The cancellation timestamp is set only for cancelled bookings. |
+| Table        | Field or group                                         | Type and constraints                                                                                                      |
+| ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Users        | `id`                                                   | UUID primary key                                                                                                          |
+| Users        | `name`, `email`, `password_hash`                       | Required text. Store canonical email with a unique constraint. Store the Argon2id hash including its parameters.          |
+| Users        | `role`                                                 | Required enum, `CUSTOMER` by default or `ADMIN` through operator provisioning                                             |
+| Users        | `created_at`, `updated_at`                             | Required `timestamptz(3)`                                                                                                 |
+| Events       | `id`, `code`                                           | UUID primary key and required unique code, trimmed and canonicalized to uppercase                                         |
+| Events       | `name`, `venue`, `category`                            | Required text                                                                                                             |
+| Events       | `starts_at`                                            | Required `timestamptz(3)`                                                                                                 |
+| Events       | `ticket_price_minor`                                   | Non-negative integer in INR paise                                                                                         |
+| Events       | `total_capacity`, `available_seats`                    | Integers with `0 <= available_seats <= total_capacity`                                                                    |
+| Events       | `created_at`, `updated_at`, `deleted_at`               | `timestamptz(3)`. The deletion timestamp is nullable.                                                                     |
+| Bookings     | `id`, `user_id`, `event_id`                            | UUID primary key and required foreign keys. Restrict parent deletion to preserve history.                                 |
+| Bookings     | `ticket_quantity`, `unit_price_minor`                  | Positive integer quantity and non-negative integer price snapshot                                                         |
+| Bookings     | `total_price_minor`                                    | Non-negative bigint equal to `unit_price_minor::bigint * ticket_quantity`                                                 |
+| Bookings     | `currency`                                             | Required text constrained to `INR`                                                                                        |
+| Bookings     | `status`, `booked_at`, `cancelled_at`                  | Required `CONFIRMED` or `CANCELLED` and booking timestamp. The cancellation timestamp is set only for cancelled bookings. |
+| Events       | `booking_mode`, `venue_layout`                         | `GENERAL_ADMISSION` (default) or `ASSIGNED_SEATING`, plus optional JSONB procedural venue configuration                   |
+| EventSeats   | `id`, `event_id`, `seat_id`, `active_booking_id`       | Unique `(event_id, seat_id)` seat inventory row; `active_booking_id` references `bookings(id)` while currently reserved   |
+| BookingSeats | `booking_id`, `event_seat_id`, `seat_id`, `sort_order` | Historical record of assigned seats attached to a booking across confirmation and cancellation                            |
 
 ```mermaid
 erDiagram
@@ -93,7 +96,7 @@ Row checks enforce the counter and amount bounds. The cross-table invariant reli
 
 Run `npm run --silent bookings:audit` with `DATABASE_URL` pointing to a migrated database. The command uses the configured schema. Use a role with read access to `events`, `bookings` and `users` when available. It opens one PostgreSQL `REPEATABLE READ`, read-only transaction and scans the tables within a 60-second transaction timeout.
 
-The auditor checks capacity bounds and reconciles availability plus confirmed ticket quantities against total capacity. Cancelled quantities are excluded and logical deletions are included. It flags confirmed tickets on deleted events, incorrect price products or currency, inconsistent status and cancellation timestamps, and missing event or owner rows. Discrepancies identify the affected rows and reason codes. Subsequent commits can change the result of another audit. The snapshot captures committed records visible when its first query runs. [Auditor implementation](../apps/api/src/bookings/integrity-audit.ts) · [Integration tests](../apps/api/tests/booking-integrity.db.test.ts)
+The auditor checks capacity bounds and reconciles availability plus confirmed ticket quantities against total capacity. For `ASSIGNED_SEATING` events, it additionally reconciles total `event_seats` rows against `total_capacity` (`ASSIGNED_SEAT_CAPACITY_MISMATCH`) and unreserved `event_seats` (`active_booking_id IS NULL`) against `available_seats` (`ASSIGNED_SEAT_AVAILABILITY_MISMATCH`). Cancelled quantities are excluded and logical deletions are included. It flags confirmed tickets on deleted events, incorrect price products or currency, inconsistent status and cancellation timestamps, and missing event or owner rows. Discrepancies identify the affected rows and reason codes. Subsequent commits can change the result of another audit. The snapshot captures committed records visible when its first query runs. [Auditor implementation](../apps/api/src/bookings/integrity-audit.ts) · [Integration tests](../apps/api/tests/booking-integrity.db.test.ts) · [Assigned seating tests](../apps/api/tests/assigned-seating.db.test.ts)
 
 Standard output is a single JSON object. Counts and confirmed ticket totals use decimal strings. Exit `0` means the audit found no discrepancies, exit `1` means it found discrepancies, and exit `2` means it could not complete the audit and wrote a generic diagnostic to standard error.
 
