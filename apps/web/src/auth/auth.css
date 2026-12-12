@@ -371,3 +371,100 @@
   background: transparent;
   pointer-events: none;
 }
+/* Let the sculpture take the space left by the form on portrait phones. */
+@media (max-width: 767px) {
+  .auth-body {
+    min-height: calc(100dvh - 34px);
+  }
+  .auth-column {
+    flex: 0 0 auto;
+    padding: 16px 20px;
+  }
+  .auth-visual {
+    flex: 1 1 0;
+    height: 0;
+    max-height: 210px;
+  }
+  .auth-column footer {
+    margin-top: 14px;
+  }
+}
+@media (max-height: 800px) {
+  .auth-world {
+    padding-block: max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-bottom));
+  }
+  .auth-body {
+    min-height: min(82dvh, 720px);
+  }
+  .auth-column {
+    padding-block: 12px;
+  }
+  .auth-brand {
+    margin-bottom: 10px;
+    font-size: 25px;
+  }
+  .auth-fields h1 {
+    font-size: 26px;
+  }
+  .auth-fields p {
+    margin: 4px 0 10px;
+  }
+  .auth-fields form {
+    gap: 8px;
+  }
+  .auth-fields .field {
+    gap: 3px;
+  }
+  .auth-fields input {
+    height: 44px;
+  }
+  .auth-fields .auth-eye {
+    top: 21px;
+  }
+  .auth-fields form + p,
+  .auth-column footer {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 767px) and (min-height: 651px) and (max-height: 800px) {
+  .auth-body {
+    min-height: calc(100dvh - 18px);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .auth-header,
+  .auth-visual,
+  .auth-fields h1 + p {
+    display: none;
+  }
+  .auth-window {
+    max-width: 700px;
+  }
+  .auth-body {
+    display: block;
+    min-height: 0;
+  }
+  .auth-content {
+    width: 100%;
+  }
+  .auth-fields form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .auth-fields button[type='submit'],
+  .auth-fields [role='alert'] {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 767px) and (max-height: 650px) {
+  .auth-fields h1 + p {
+    display: none;
+  }
+  .auth-fields h1 {
+    margin-bottom: 8px;
+  }
+  .auth-column {
+    padding-block: 8px;
+  }
+}
