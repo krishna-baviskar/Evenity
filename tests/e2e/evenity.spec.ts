@@ -435,6 +435,22 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(
     header!.y + header!.height,
   );
+  await page.mouse.move(48, header!.height + 90);
+  await page.mouse.wheel(0, 32);
+  await expect
+    .poll(async () => (await heading.boundingBox())!.y)
+    .toBeLessThan(header!.height);
+  const visibleTop = await heading.evaluate(
+    (title) =>
+      new Promise<number>((resolve) => {
+        const observer = new IntersectionObserver(([entry]) => {
+          observer.disconnect();
+          resolve(entry!.intersectionRect.top);
+        });
+        observer.observe(title);
+      }),
+  );
+  expect(visibleTop).toBeGreaterThanOrEqual(header!.height);
   await wallet.click();
   await page.setViewportSize({ width: 768, height: 960 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
