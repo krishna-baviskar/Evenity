@@ -93,8 +93,10 @@ Use `201` for registration, event creation and booking, `200` for reads, login, 
 | `/`                                           | Public landing and category links                                      |
 | `/register`, `/login`                         | Public account forms and sign-in recovery                              |
 | `/events`                                     | Authenticated upcoming event discovery and combined search             |
+| `/book`                                       | Authenticated event selection before opening checkout                  |
 | `/events/:eventId`, `/book/:eventId`          | Authenticated event details, quantity review and committed ticket      |
 | `/bookings`                                   | Authenticated booking wallet and eligible cancellation                 |
+| `/bookings/:bookingId/experience`             | Customer auditorium for an upcoming confirmed booking                  |
 | `/admin`, `/admin/events`                     | Command Centre, upcoming and historical events, inventory and deletion |
 | `/admin/events/new`, `/admin/events/:id/edit` | Administrator publication and partial update forms                     |
 

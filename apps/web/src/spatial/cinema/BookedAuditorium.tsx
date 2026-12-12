@@ -17,7 +17,6 @@ import type { GeneratedSeat, GeneratedVenueLayout } from '../venue-engine.ts';
 import { evaluateSeatViewQuality } from '../view-quality.ts';
 import { BookedSeatPlan } from './BookedSeatPlan.tsx';
 import { CinemaEventInfo } from './CinemaEventInfo.tsx';
-import { CinemaNavigation } from './CinemaNavigation.tsx';
 import { SeatViewQuality } from './SeatViewQuality.tsx';
 import './cinema.css';
 
@@ -129,7 +128,6 @@ export function BookedAuditorium({
           </Suspense>
         )}
       </section>
-      <CinemaNavigation appearance={appearance} booked />
       <CinemaEventInfo event={event} />
       {mode.webglAvailable && (
         <div

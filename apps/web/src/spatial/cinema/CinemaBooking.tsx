@@ -30,7 +30,6 @@ import {
 } from '../venue-engine.ts';
 import { evaluateVenueViewQuality } from '../view-quality.ts';
 import { createCinemaLayout } from './cinema-layout.ts';
-import { CinemaNavigation } from './CinemaNavigation.tsx';
 import { useAppearance } from '../../ui/Appearance.tsx';
 import { ReservationDialogs } from './ReservationDialogs.tsx';
 import { CinemaEventInfo } from './CinemaEventInfo.tsx';
@@ -264,7 +263,6 @@ export function CinemaBooking(p: Props) {
           </div>
         )}
       </section>
-      <CinemaNavigation appearance={appearance} />
       <CinemaEventInfo event={event} />
       <div
         className={

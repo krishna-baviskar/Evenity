@@ -1,0 +1,269 @@
+@font-face {
+  font-family: 'Cinema Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')
+    format('woff2');
+}
+@font-face {
+  font-family: 'Cinema Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+:root:has(.customer-nav) {
+  --customer-nav-height: clamp(72px, 5.4vw, 88px);
+  scroll-padding-top: var(--customer-nav-height);
+}
+.workspace-nav.customer-nav {
+  --nav-panel: #101720f2;
+  --nav-active: #24313c;
+  --nav-ink: #edf4f8;
+  --nav-muted: #c1cfd8;
+  --nav-line: #35434f;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  flex-shrink: 0;
+  height: var(--customer-nav-height);
+  padding-inline: clamp(12px, 1.65vw, 26px);
+  background: var(--color-obsidian);
+  color: var(--nav-ink);
+  pointer-events: none;
+  font:
+    450 clamp(13px, 1vw, 16px)/1.35 'Cinema Inter',
+    Inter,
+    sans-serif;
+}
+.customer-nav[data-theme='light'] {
+  --nav-panel: #f8fafbf2;
+  --nav-active: #d6e1e6;
+  --nav-ink: #162733;
+  --nav-muted: #354c5a;
+  --nav-line: #bac8ce;
+}
+#root:has(.cinema-room) > .customer-nav {
+  position: absolute;
+  inset: 0 0 auto;
+  background: transparent;
+}
+.customer-nav > * {
+  pointer-events: auto;
+}
+.customer-nav a {
+  color: inherit;
+  text-decoration: none;
+}
+.customer-nav button {
+  cursor: pointer;
+}
+.customer-brand {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 10px;
+  font:
+    700 18px/1.2 'Cinema Manrope',
+    sans-serif;
+  letter-spacing: 0.19em;
+}
+#root:has(.cin-hall canvas) .customer-brand {
+  color: white;
+  text-shadow: 0 1px 9px #000;
+}
+.customer-brand-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #bcf1f3;
+  border: 1px solid #bdd7da65;
+  border-radius: 12px;
+  background: #15212b;
+}
+.customer-tabs,
+.customer-tool,
+.customer-menu {
+  background: var(--nav-panel);
+  border: 1px solid var(--nav-line);
+  box-shadow: 0 4px 18px #0002;
+  backdrop-filter: blur(14px);
+}
+.customer-tabs {
+  --events-tab: 6.6em;
+  --booking-tab: 5.9em;
+  --wallet-tab: 9em;
+  --tab-padding: 4px;
+  --active-width: var(--events-tab);
+  --active-offset: 0px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--events-tab) var(--booking-tab) var(--wallet-tab);
+  justify-self: center;
+  padding: var(--tab-padding);
+  border-radius: 999px;
+}
+.customer-tabs[data-active='booking'] {
+  --active-width: var(--booking-tab);
+  --active-offset: var(--events-tab);
+}
+.customer-tabs[data-active='wallet'] {
+  --active-width: var(--wallet-tab);
+  --active-offset: calc(var(--events-tab) + var(--booking-tab));
+}
+.customer-tabs::before {
+  content: '';
+  position: absolute;
+  inset: var(--tab-padding) auto var(--tab-padding) var(--tab-padding);
+  width: var(--active-width);
+  transform: translateX(var(--active-offset));
+  border-radius: inherit;
+  background: var(--nav-active);
+  pointer-events: none;
+}
+.customer-tabs a,
+.customer-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.customer-tabs a {
+  position: relative;
+  min-height: 2.65em;
+  color: var(--nav-muted);
+  border-radius: inherit;
+  white-space: nowrap;
+}
+.customer-tabs a:is([aria-current], :hover) {
+  color: var(--nav-ink);
+}
+.customer-tabs svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.customer-utilities {
+  position: relative;
+  justify-self: end;
+  display: flex;
+  gap: 6px;
+}
+.customer-tool {
+  min-width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.customer-account {
+  padding-inline: 10px;
+}
+.customer-tool svg:first-child {
+  width: 19px;
+}
+.customer-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 1;
+  min-width: 180px;
+  max-width: min(23rem, 92vw);
+  width: max-content;
+  padding: 12px;
+  border-radius: 16px;
+}
+.customer-menu h2 {
+  margin: 2px 6px 8px;
+  color: var(--nav-ink);
+  font:
+    650 17px/1.25 'Cinema Manrope',
+    sans-serif;
+}
+.customer-menu > :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+.customer-menu :is(a, button):hover,
+.customer-tool:hover {
+  background: var(--nav-active);
+}
+
+@media (min-width: 541px) and (max-width: 740px) {
+  .customer-tabs {
+    --events-tab: 6em;
+    --booking-tab: 5.2em;
+    --wallet-tab: 8.1em;
+  }
+  .customer-brand > span:last-child,
+  .customer-account svg:last-child {
+    display: none;
+  }
+  .customer-utilities {
+    gap: 3px;
+  }
+  .customer-tool {
+    min-width: 40px;
+  }
+}
+@media (max-width: 540px) {
+  :root:has(.customer-nav) {
+    --customer-nav-height: 108px;
+  }
+  .workspace-nav.customer-nav {
+    grid-template: 'brand tools' auto 'tabs tabs' auto / 1fr auto;
+    align-content: center;
+    row-gap: 5px;
+  }
+  .customer-brand {
+    grid-area: brand;
+    font-size: 16px;
+  }
+  .customer-brand-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .customer-tabs {
+    grid-area: tabs;
+    --tab-padding: 3px;
+  }
+  .customer-tabs a {
+    min-height: 40px;
+  }
+  .customer-utilities {
+    grid-area: tools;
+  }
+}
+@media (max-height: 620px) and (min-width: 761px) {
+  :root:has(.customer-nav) {
+    --customer-nav-height: 52px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .customer-tabs::before {
+    transition:
+      transform 220ms ease-in-out,
+      width 220ms ease-in-out;
+  }
+  .customer-nav ~ .main > :first-child {
+    animation: customer-page-in 180ms ease-out;
+  }
+  @keyframes customer-page-in {
+    from {
+      opacity: 0.4;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

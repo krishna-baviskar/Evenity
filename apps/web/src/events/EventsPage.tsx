@@ -12,7 +12,11 @@ import { SearchForm } from './SearchForm.tsx';
 import { discoveryEvents } from './queries.ts';
 import { readFilters, searchFilters } from './search-input.ts';
 
-export default function EventsPage() {
+export default function EventsPage({
+  choosingEvent = false,
+}: {
+  choosingEvent?: boolean;
+}) {
   const api = useAccountApi();
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
@@ -57,8 +61,8 @@ export default function EventsPage() {
     <section className="page-stack programme">
       <div className="programme-intro">
         <header className="page-heading">
-          <h1>Events</h1>
-          <p>Discover and book live experiences.</p>
+          <h1>{choosingEvent ? 'Choose an event' : 'Events'}</h1>
+          {!choosingEvent && <p>Discover and book live experiences.</p>}
         </header>
         <SearchForm
           values={filters}
@@ -103,9 +107,12 @@ export default function EventsPage() {
           ))}
         </div>
       )}
-      {parsed.success && events.isSuccess && events.data.events.length > 0 && (
-        <FeaturedEvents events={events.data.events} now={now} />
-      )}
+      {!choosingEvent &&
+        parsed.success &&
+        events.isSuccess &&
+        events.data.events.length > 0 && (
+          <FeaturedEvents events={events.data.events} now={now} />
+        )}
       {!empty && (
         <div className="programme-heading">
           <h2>Upcoming events</h2>
@@ -149,7 +156,10 @@ export default function EventsPage() {
             <div className="actions">
               {refreshButton}
               {searching && (
-                <Link className="button button-secondary" to="/events">
+                <Link
+                  className="button button-secondary"
+                  to={choosingEvent ? '/book' : '/events'}
+                >
                   Browse all events
                 </Link>
               )}

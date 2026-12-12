@@ -1,5 +1,6 @@
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { z } from 'zod';
 
 import { timeZone } from '../lib/time.tsx';
@@ -22,6 +23,11 @@ export function SearchForm({
   apply(values: FilterValues): void;
 }) {
   const signature = new URLSearchParams(values).toString();
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (hash === '#event-search')
+      document.getElementById('event-search')?.focus();
+  }, [hash, key]);
   const [advanced, setAdvanced] = useState(
     Object.keys(values).some((key) => key !== 'name') ||
       Object.keys(urlErrors).length > 0,
@@ -61,6 +67,7 @@ export function SearchForm({
       <div key={signature}>
         <div className="programme-search">
           <Input
+            id="event-search"
             name="name"
             label="Event name"
             type="search"

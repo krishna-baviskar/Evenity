@@ -11,22 +11,42 @@ import {
   Ticket,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { z } from 'zod';
 
-import type { useAppearance } from '../../ui/Appearance.tsx';
-import { useAuth } from '../../auth/session.tsx';
+import { useAuth } from '../auth/session.tsx';
+import type { useAppearance } from './Appearance.tsx';
+import './customer-navigation.css';
 
-export function CinemaNavigation({
+export function CustomerNavigation({
   appearance,
-  booked = false,
+  tab,
+  eventId,
 }: {
   appearance: ReturnType<typeof useAppearance>;
-  booked?: boolean;
+  tab: 'events' | 'booking' | 'wallet';
+  eventId: string | undefined;
 }) {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [lastBooking, setLastBooking] = useState('/book');
+  const checkout =
+    eventId && z.uuid().safeParse(eventId).success
+      ? '/book/' + eventId
+      : '/book';
+  useEffect(() => {
+    if (tab === 'booking') setLastBooking(checkout);
+  }, [tab, checkout]);
   const [menu, setMenu] = useState<'appearance' | 'account' | null>(null);
   const actions = useRef<HTMLDivElement>(null);
+  useEffect(() => setMenu(null), [location.key]);
+  function closeMenu() {
+    actions.current
+      ?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')
+      ?.focus();
+    setMenu(null);
+  }
   useEffect(() => {
     if (!menu) return;
     const outside = (event: PointerEvent) => {
@@ -34,10 +54,7 @@ export function CinemaNavigation({
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        actions.current
-          ?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')
-          ?.focus();
-        setMenu(null);
+        closeMenu();
       }
     };
     document.addEventListener('pointerdown', outside);
@@ -49,35 +66,60 @@ export function CinemaNavigation({
   }, [menu]);
   const ThemeIcon = appearance.light ? Sun : Moon;
   return (
-    <header className="cin-nav">
-      <Link className="cin-brand" to="/events">
-        <span className="cin-brand-icon">
+    <header
+      className="workspace-nav customer-nav"
+      data-theme={appearance.light ? 'light' : 'dark'}
+    >
+      <Link className="customer-brand" to="/events" aria-label="Evenity">
+        <span className="customer-brand-icon">
           <Aperture size={27} strokeWidth={1.7} />
         </span>
         <span>Evenity</span>
       </Link>
-      <nav className="cin-destinations cin-glass" aria-label="Main navigation">
-        <Link to="/events">
+      <nav
+        className="customer-tabs"
+        data-active={tab}
+        aria-label="Main navigation"
+      >
+        <Link to="/events" aria-current={tab === 'events' ? 'page' : undefined}>
           <Compass />
           Events
         </Link>
-        <span aria-current="page">{booked ? 'Auditorium' : 'Booking'}</span>
-        <Link to="/bookings">
+        <Link
+          to={tab === 'booking' ? checkout : lastBooking}
+          aria-current={tab === 'booking' ? 'page' : undefined}
+        >
+          Booking
+        </Link>
+        <Link
+          to="/bookings"
+          aria-current={tab === 'wallet' ? 'page' : undefined}
+        >
           <Ticket />
           My Bookings
         </Link>
       </nav>
-      <div className="cin-utilities" ref={actions}>
+      <div
+        className="customer-utilities"
+        ref={actions}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setMenu(null);
+        }}
+      >
         <Link
-          to="/events"
-          className="cin-round"
+          to={{
+            pathname: '/events',
+            search: tab === 'events' ? location.search : '',
+            hash: '#event-search',
+          }}
+          className="customer-tool"
           aria-label="Search events"
           title="Search events"
         >
           <Search />
         </Link>
         <button
-          className="cin-round"
+          className="customer-tool"
           aria-label="Appearance"
           title="Appearance"
           aria-expanded={menu === 'appearance'}
@@ -86,7 +128,7 @@ export function CinemaNavigation({
           <ThemeIcon />
         </button>
         <button
-          className="cin-account"
+          className="customer-tool customer-account"
           aria-label="Profile"
           title="Profile"
           aria-expanded={menu === 'account'}
@@ -97,7 +139,7 @@ export function CinemaNavigation({
         </button>
         {menu && (
           <section
-            className="cin-menu cin-glass"
+            className="customer-menu"
             aria-label={menu === 'appearance' ? 'Appearance' : 'Profile'}
           >
             {menu === 'appearance' ? (
@@ -109,7 +151,7 @@ export function CinemaNavigation({
                     aria-pressed={appearance.preference === value}
                     onClick={() => {
                       appearance.choose(value);
-                      setMenu(null);
+                      closeMenu();
                     }}
                   >
                     {value === 'system'
@@ -124,12 +166,6 @@ export function CinemaNavigation({
             ) : (
               <>
                 <h2>{session?.user.name}</h2>
-                <Link className="cin-mobile-destination" to="/events">
-                  Explore events
-                </Link>
-                <Link className="cin-mobile-destination" to="/bookings">
-                  My Bookings
-                </Link>
                 {session?.user.role === 'ADMIN' && (
                   <Link to="/admin">Command centre</Link>
                 )}

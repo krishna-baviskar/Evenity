@@ -18,6 +18,16 @@ A read-only check of the development database found a confirmed reservation for 
 
 Edge opened **My Bookings → Experience in 3D** against the running local frontend. The browser used an isolated PostgreSQL test reservation for C-J7 with the same published layout. The seat camera faced the cinema screen, the arrow keys changed the view, and **Back to hall** marked C-J7 in the auditorium. At 390 px wide, the quality sheet expanded to show the four factors. Losing the WebGL context switched to the 2D seating plan with the same seat and score. [Seated view](../docs/screenshots/local-programme/booked-seat.jpg) · [Wallet tests](../apps/web/tests/wallet-seat-view.test.tsx) · [Publication journey](../tests/e2e/publication-flow.ts)
 
+## Shared customer navigation
+
+Events, Booking and My Bookings share one navigation bar. Its active highlight slides to the destination as the page opens. Booking returns to the most recently opened event during tab navigation. Before the customer opens an event, it shows the published catalogue at `/book`. Search takes keyboard focus to the event-name field. Opening a confirmed ticket’s auditorium keeps My Bookings active. [Navigation regression](../apps/web/tests/customer-navigation.test.tsx)
+
+Edge verified the bar at the same desktop position across Events and My Bookings. At 390 × 844, both headings appeared below the two-row header. The auditorium kept its full-height canvas and its seat controls below the tabs at widths of 320, 390 and 768 px. The screenshots use administrator-created events and a confirmed B3 reservation in isolated PostgreSQL. [Desktop Events](../docs/screenshots/navigation-events.jpg) · [Mobile My Bookings](../docs/screenshots/navigation-my-bookings.jpg)
+
+The React regression first exited 1 because Events lacked the Booking link. The mobile regression then caught a title 19.19 px from the top of the viewport, inside the 108 px header. Both targeted checks passed after the focus and scrolling fix. The seven WebGL-disabled and five WebGL browser journeys also exited 0, including publication, discovery, booking and cancellation. [Mobile browser regression](../tests/e2e/evenity.spec.ts) · [Publication journey](../tests/e2e/publication-flow.ts)
+
+The first three-worker unit run exited 1 when two lazy-loaded views missed their test timeouts. Both passed on the targeted rerun. The final single-worker run passed all 133 unit, HTTP and React tests. The production build, typecheck, lint and formatting check each exited 0.
+
 ## Isolated publication test
 
 On 12 December 2026, an administrator published **An Evening in Amber** for 18 December at 7:30 pm IST in Lantern Theatre, Mumbai. A customer in a separate Edge session found the same event, booked seat **C-A1** for **₹798.25**, signed in again and reopened the seat from My Bookings. The customer then cancelled the booking. Both accounts saw all 14 seats available again. [Administrator recording](../docs/screenshots/publication/administrator.webm) · [Customer recording](../docs/screenshots/publication/customer.webm)
@@ -39,7 +49,7 @@ The event UUID was `9cbaac03-9e0d-4a0d-81ca-7e5a2a40442d`. The booking UUID was 
 - Before the changes, the active discovery route rendered the event grid and the administrator route rendered the inventory table. On `visual/cinema-booking`, those routes mount the featured-event carousel and Command Centre. The local Vite server served both modules and the new workspace stylesheet. The Vite and API health checks responded on their configured loopback ports. [Local Events](http://127.0.0.1:5173/events) · [Local Command Centre](http://127.0.0.1:5173/admin) · [API health](http://127.0.0.1:3000/api/health)
 - The wallet’s seat view used a category template and generated occupancy when opening a ticket again. It now reads the event’s authenticated seat map, shares the layout resolution used at checkout, and closes when the reservation is cancelled. [Wallet regression](../apps/web/tests/wallet-seat-view.test.tsx)
 
-Customer navigation shows Events and My Bookings. The booking screen displays the persisted performance time and event price. Seat classes describe the layout. Checkout ends at reservation confirmation. The customer screens omit the reference’s payment step and notification bell. The discovery artwork and the Command Centre operator illustration come from the supplied designs. The theatre seating and seat camera use WebGL. [Artwork credits](../apps/web/public/programme/credits.txt)
+The booking screen displays the persisted performance time and event price. Seat classes describe the layout. Checkout ends at reservation confirmation. The customer screens omit the reference’s payment step and notification bell. The discovery artwork and the Command Centre operator illustration come from the supplied designs. The theatre seating and seat camera use WebGL. [Artwork credits](../apps/web/public/programme/credits.txt)
 
 ## Verification and reproduction
 

@@ -1,15 +1,42 @@
 import { Moon, Sun, Ticket } from 'lucide-react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Link,
+  matchPath,
+  NavLink,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 
 import { useAuth } from '../auth/session.tsx';
 import { Button } from './forms.tsx';
 import { useAppearance } from './Appearance.tsx';
+import { CustomerNavigation } from './CustomerNavigation.tsx';
 
 export function Navigation() {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const appearance = useAppearance();
+  const checkout =
+    matchPath('/book/:eventId?', pathname) ??
+    matchPath('/events/:eventId', pathname);
+  const tab = checkout
+    ? 'booking'
+    : matchPath('/events', pathname)
+      ? 'events'
+      : matchPath('/bookings/*', pathname)
+        ? 'wallet'
+        : undefined;
+  if (session && tab) {
+    return (
+      <CustomerNavigation
+        key={session.user.id}
+        tab={tab}
+        eventId={checkout?.params.eventId}
+        appearance={appearance}
+      />
+    );
+  }
   const workspace = Boolean(session && /^\/(admin|book|events)/.test(pathname));
   const adminWorkspace =
     session?.user.role === 'ADMIN' && pathname.startsWith('/admin');

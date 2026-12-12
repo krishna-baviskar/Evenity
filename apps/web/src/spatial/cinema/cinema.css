@@ -1,20 +1,4 @@
 @font-face {
-  font-family: 'Cinema Manrope';
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')
-    format('woff2');
-}
-@font-face {
-  font-family: 'Cinema Inter';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
-    format('woff2');
-}
-@font-face {
   font-family: 'Cinema Mono';
   font-style: normal;
   font-weight: 100 800;
@@ -23,7 +7,7 @@
     format('woff2');
 }
 
-#root:has(.cinema-room) > :is(.site-header, .site-footer) {
+#root:has(.cinema-room) > .site-footer {
   display: none;
 }
 .main:has(.cinema-room) {
@@ -44,7 +28,7 @@
   --rose: #f18dbb;
   --edge: clamp(16px, 1.65vw, 26px);
   --rail: clamp(288px, 22.2vw, 336px);
-  --top: 91px;
+  --top: calc(var(--customer-nav-height) + 8px);
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -108,14 +92,10 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.cin-glass,
-.cin-round,
-.cin-account {
+.cin-glass {
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: 0 6px 24px #0003;
-}
-.cin-glass {
   border-radius: 16px;
 }
 .cin-hall,
@@ -148,125 +128,6 @@
   position: absolute;
   left: 45%;
   top: 45%;
-}
-.cin-nav {
-  position: absolute;
-  top: 20px;
-  left: var(--edge);
-  right: var(--edge);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  pointer-events: none;
-  z-index: 3;
-}
-.cin-nav > * {
-  pointer-events: auto;
-}
-.cin-brand {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 3px 10px 3px 1px;
-  color: white !important;
-  text-shadow: 0 1px 9px #000;
-  font:
-    700 18px/1.2 'Cinema Manrope',
-    sans-serif;
-  letter-spacing: 0.19em;
-}
-.cin-brand small {
-  display: block;
-  color: #d5e3e8;
-  letter-spacing: 0.035em;
-  font:
-    500 12px/1.2 'Cinema Inter',
-    sans-serif;
-  margin-top: 3px;
-}
-.cin-brand-icon {
-  color: #bcf1f3;
-  display: grid;
-  place-items: center;
-  width: 39px;
-  height: 39px;
-  border: 1px solid #bdd7da65;
-  border-radius: 12px;
-  background: #15212beb;
-}
-.cin-destinations {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  padding: 3px;
-  border-radius: 28px;
-  gap: 2px;
-}
-.cin-destinations > * {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 13px;
-  border-radius: 24px;
-  color: var(--sub);
-  font-size: 13px;
-}
-.cin-destinations svg {
-  width: 15px;
-}
-.cin-destinations [aria-current] {
-  background: var(--soft);
-  color: var(--ink);
-}
-.cin-utilities {
-  display: flex;
-  gap: 6px;
-  position: relative;
-}
-.cin-round,
-.cin-account {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border-radius: 12px;
-  min-width: 42px;
-  height: 42px;
-}
-.cin-account {
-  padding-inline: 10px;
-}
-.cin-round svg,
-.cin-account svg:first-child {
-  width: 18px;
-}
-.cin-menu {
-  position: absolute;
-  top: 50px;
-  right: 0;
-  width: max-content;
-  min-width: 180px;
-  padding: 14px;
-}
-.cin-menu h2 {
-  font-size: 17px;
-  margin: 2px 6px 8px;
-}
-.cin-menu > button,
-.cin-menu > a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 6px;
-}
-.cin-menu button:hover,
-.cin-destinations a:hover {
-  background: var(--soft);
-  border-radius: 8px;
 }
 .cin-event,
 .cin-preview,
@@ -323,9 +184,6 @@
   object-position: 54% 50%;
   border-radius: 5px;
   box-shadow: 0 1px 6px #0004;
-}
-.cin-menu > .cin-mobile-destination {
-  display: none;
 }
 .cin-event p,
 .cin-date {
@@ -926,54 +784,26 @@
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .cinema-room {
     --edge: 10px;
-    --top: 64px;
     display: grid;
-    grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
-  }
-  .cin-menu > .cin-mobile-destination {
-    display: block;
+    padding-top: var(--top);
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   }
   .cin-artwork {
     display: none;
   }
-  .cin-nav {
-    top: 10px;
-  }
-  .cin-brand {
-    font-size: 15px;
-    gap: 6px;
-  }
-  .cin-brand-icon {
-    width: 34px;
-    height: 34px;
-  }
-  .cin-brand small {
-    font-size: 11px;
-  }
-  .cin-destinations {
-    display: none;
-  }
-  .cin-booked-room .cin-destinations {
-    position: static;
-    display: flex;
-    transform: none;
-  }
-  .cin-booked-room .cin-destinations > :not([href='/bookings']),
-  .cin-booked-room .cin-brand > span:last-child {
-    display: none;
-  }
-  .cin-booked-room .cin-destinations a {
-    min-height: 40px;
-  }
   .cin-booked-room:has(.cin-plan) .cin-hall {
     position: relative;
-    grid-row: 1;
+    grid-row: 2;
     min-height: 0;
   }
   .cin-plan {
-    inset: clamp(156px, 24dvh, 210px) 20px 8px;
+    inset: 8px var(--edge);
   }
   .cin-event {
+    position: relative;
+    inset: auto;
+    grid-row: 1;
+    margin-left: var(--edge);
     padding: 9px 12px;
     width: min(240px, 66vw);
     border-radius: 12px;
@@ -995,7 +825,7 @@
   .cin-reservation {
     position: relative;
     inset: auto;
-    grid-row: 3;
+    grid-row: 4;
     width: 100%;
     border-radius: 18px 18px 0 0;
     max-height: 57dvh;
@@ -1046,8 +876,11 @@
   .cin-preview {
     position: relative;
     inset: auto;
-    grid-row: 1;
+    grid-row: 2;
     place-self: end start;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100% - 8px);
     width: clamp(168px, 28vw, 240px);
     margin: 0 var(--edge) 8px;
   }
@@ -1058,6 +891,10 @@
   .cin-preview-head {
     padding: 1px 4px;
     gap: 4px;
+    flex-shrink: 0;
+  }
+  .cin-preview-image {
+    min-height: 0;
   }
   .cin-preview-head .cin-kicker {
     font-size: 10px;
@@ -1080,7 +917,7 @@
   .cin-tools {
     position: relative;
     inset: auto;
-    grid-row: 2;
+    grid-row: 3;
     justify-self: center;
     transform: none;
     margin-bottom: 8px;
@@ -1101,11 +938,7 @@
 }
 @media (max-height: 620px) and (min-width: 761px) {
   .cinema-room {
-    --top: 62px;
     --edge: 10px;
-  }
-  .cin-nav {
-    top: 9px;
   }
   .cin-panel-content {
     padding-top: 10px;

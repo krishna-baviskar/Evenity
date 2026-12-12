@@ -1,6 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Link,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 
 import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
@@ -25,13 +31,17 @@ const AdminEventsPage = lazy(() => import('./admin/AdminEventsPage.tsx'));
 const EventEditorPage = lazy(() => import('./admin/EventEditorPage.tsx'));
 
 function AppRoutes() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (pathname !== previousPath.current) main.current?.focus();
+  useLayoutEffect(() => {
+    if (pathname !== previousPath.current && hash !== '#event-search') {
+      main.current?.focus({ preventScroll: true });
+      if (navigationType !== 'POP') document.documentElement.scrollTop = 0;
+    }
     previousPath.current = pathname;
-  }, [pathname]);
+  }, [pathname, hash, navigationType]);
 
   return (
     <>
@@ -48,6 +58,7 @@ function AppRoutes() {
               <Route path="/login" element={<LoginPage />} />
               <Route element={<RequireSession />}>
                 <Route path="/events" element={<EventsPage />} />
+                <Route path="/book" element={<EventsPage choosingEvent />} />
                 <Route path="/book/:eventId" element={<BookPage />} />
                 <Route path="/events/:eventId" element={<BookPage />} />
                 <Route path="/bookings" element={<WalletPage />} />
