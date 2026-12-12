@@ -44,6 +44,9 @@ test('the featured carousel links each administrator-created event to its own bo
       .getAttribute('href'),
   ).toBe('/book/' + second.id);
   expect(screen.getByRole('button', { name: 'new genre' })).toBeTruthy();
+  const card = screen.getByRole('article', { name: concert.name });
+  await user.click(within(card).getByRole('button', { name: 'View details' }));
+  expect(await screen.findByRole('dialog', { name: concert.name })).toBeTruthy();
 });
 
 test('loads authenticated events and disables booking for sold-out or started events', async () => {
@@ -187,17 +190,36 @@ test('ends the current session when the server rejects its bearer token', async 
 });
 
 test('restores the selected city for the same customer on returning to discovery', async () => {
-  const fetch = mockApi((url) => url.endsWith('/login')
-    ? Response.json({ token: 'customer-token', user: customer })
-    : Response.json({events: [{...concert, city: 'Pune'}]}));
-  const {user, router} = renderApp('/events');
+  const fetch = mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : Response.json({ events: [{ ...concert, city: 'Pune' }] }),
+  );
+  const { user, router } = renderApp('/events');
   await fillLogin(user);
-  const city = await screen.findByRole('combobox', {name:'Preferred city'});
+  const city = await screen.findByRole('combobox', { name: 'Preferred city' });
   await user.selectOptions(city, 'Pune');
-  expect(fetch.mock.calls.some(([url]) => url === '/api/events/search?city=Pune')).toBe(true);
+  expect(
+    fetch.mock.calls.some(([url]) => url === '/api/events/search?city=Pune'),
+  ).toBe(true);
   await router.navigate('/bookings');
   await router.navigate('/events');
-  expect((await screen.findByRole('combobox', {name:'Preferred city'}) as HTMLSelectElement).value).toBe('Pune');
-  await user.selectOptions(screen.getByRole('combobox', {name:'Preferred city'}), '');
-  expect((screen.getByRole('combobox', {name:'Preferred city'}) as HTMLSelectElement).value).toBe('');
+  expect(
+    (
+      (await screen.findByRole('combobox', {
+        name: 'Preferred city',
+      })) as HTMLSelectElement
+    ).value,
+  ).toBe('Pune');
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Preferred city' }),
+    '',
+  );
+  expect(
+    (
+      screen.getByRole('combobox', {
+        name: 'Preferred city',
+      }) as HTMLSelectElement
+    ).value,
+  ).toBe('');
 });
