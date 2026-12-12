@@ -4,16 +4,8 @@ import { useMemo, type ReactNode } from 'react';
 import { useAccountApi } from '../auth/session.tsx';
 import { useEventSeatMap } from '../events/queries.ts';
 import { LoadError, Skeleton } from '../ui/feedback.tsx';
-import { createCinemaLayout } from './cinema/cinema-layout.ts';
-import { withInventoryRows } from './inventory-layout.ts';
-import {
-  generateVenueLayout,
-  type GeneratedVenueLayout,
-} from './venue-engine.ts';
-import {
-  usesAuditorium,
-  resolveVenueConfigForEvent,
-} from './venue-resolver.ts';
+import { publishedLayout } from './published-layout.ts';
+import type { GeneratedVenueLayout } from './venue-engine.ts';
 
 interface SavedVenue {
   layout: GeneratedVenueLayout;
@@ -36,16 +28,9 @@ export function BookedVenue({
   const map = query.data;
   const saved = useMemo(() => {
     if (!map || map.eventId !== booking.eventId) return;
-    const config = resolveVenueConfigForEvent({
-      category,
-      venue,
-      venueLayout: map.venueLayout,
-    });
-    const layout = usesAuditorium(config.venueType)
-      ? createCinemaLayout(config, map.venueLayout, map.seats)
-      : generateVenueLayout(withInventoryRows(config, map.seats));
-    const unavailableSeatIds = new Set(
-      map.seats.filter((s) => !s.available).map((s) => s.seatId),
+    const { layout, unavailableSeatIds } = publishedLayout(
+      { category, venue },
+      map,
     );
     const booked = booking.seatIds ?? [];
     if (map.bookingMode === 'ASSIGNED_SEATING') {

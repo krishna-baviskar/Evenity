@@ -30,6 +30,11 @@ export interface LoginResponse {
 }
 
 export interface EventCreationInput {
+  city?: string | null | undefined;
+  language?: string | null | undefined;
+  genre?: string | null | undefined;
+  performer?: string | null | undefined;
+  synopsis?: string | null | undefined;
   eventCode: string;
   name: string;
   venue: string;
@@ -64,6 +69,10 @@ export interface EventListResponse {
 }
 
 export interface EventSearchInput {
+  city?: string | undefined;
+  language?: string | undefined;
+  genre?: string | undefined;
+  performer?: string | undefined;
   eventCode?: string | undefined;
   name?: string | undefined;
   venue?: string | undefined;

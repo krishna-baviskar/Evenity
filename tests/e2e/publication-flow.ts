@@ -63,6 +63,12 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
           .getByLabel('Venue', { exact: true })
           .fill('Lantern Theatre, Mumbai');
         await page.getByLabel('Category').fill('theatre');
+        await page.getByText('Programme details', { exact: true }).click();
+        await page.getByLabel('City', { exact: true }).fill('Mumbai');
+        await page.getByLabel('Language', { exact: true }).fill('Marathi');
+        await page
+          .getByLabel('Synopsis', { exact: true })
+          .fill('An intimate chamber performance.');
         await page.getByLabel('Event date and time').fill(schedule.local);
         await page.getByLabel('Ticket price (₹)').fill('798.25');
         await page.getByRole('button', { name: 'Seating layout' }).click();
@@ -114,16 +120,39 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         await expect(featured.getByText(name, { exact: true })).toBeVisible();
         await featured.getByRole('button', { name: 'View details' }).click();
         const details = buyer.getByRole('dialog', { name });
-        await details.getByRole('button', { name: 'Experience venue' }).click({ timeout: 5000 });
-        const preview = details.getByRole('region', { name: 'Auditorium preview' });
-        await expect(preview.getByLabel('Layout seat count')).toContainText('14 seats');
-        await details.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(
+          details.getByText('An intimate chamber performance.'),
+        ).toBeVisible();
+        await details
+          .getByRole('button', { name: 'Experience venue' })
+          .click({ timeout: 5000 });
+        const preview = details.getByRole('region', {
+          name: 'Auditorium preview',
+        });
+        await expect(preview.getByLabel('Layout seat count')).toContainText(
+          '14 seats',
+        );
+        if (rendering === 'WebGL') {
+          await expect(preview.locator('canvas')).toBeVisible();
+          await preview
+            .getByRole('button', { name: 'Plan', exact: true })
+            .click();
+        }
+        await expect(
+          preview.getByRole('img', { name: 'Seating plan with 14 seats' }),
+        ).toBeVisible();
+        await details
+          .getByRole('button', { name: 'Close', exact: true })
+          .click();
 
         await expect(
           buyer.getByRole('link', { name: /Command centre/i }),
         ).toHaveCount(0);
         if (rendering === 'WebGL') await capturePublication(buyer, 'discovery');
         await buyer.getByLabel('Event name').fill(name);
+        await buyer.getByRole('button', { name: 'More filters' }).click();
+        await buyer.getByLabel('City', { exact: true }).fill('Mumbai');
+        await buyer.getByLabel('Event code', { exact: true }).fill(code);
         await buyer.getByRole('button', { name: 'Search events' }).click();
         await expect(buyer.getByRole('article')).toHaveCount(1);
         const bookingLink = featured.getByRole('link', {

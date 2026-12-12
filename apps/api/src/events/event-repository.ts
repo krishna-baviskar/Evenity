@@ -33,6 +33,11 @@ const eventCodeConstraint = z.object({
 const eventFields = {
   id: true,
   eventCode: true,
+  city: true,
+  language: true,
+  genre: true,
+  performer: true,
+  synopsis: true,
   name: true,
   venue: true,
   category: true,
@@ -48,9 +53,15 @@ const eventFields = {
 function toEventDetails(
   event: Prisma.EventGetPayload<{ select: typeof eventFields }>,
 ): EventDetails {
-  const { bookingMode, ...base } = event;
+  const { bookingMode, city, language, genre, performer, synopsis, ...base } =
+    event;
   return {
     ...base,
+    ...(city && { city }),
+    ...(language && { language }),
+    ...(genre && { genre }),
+    ...(performer && { performer }),
+    ...(synopsis && { synopsis }),
     dateTime: event.dateTime.toISOString(),
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
@@ -107,6 +118,11 @@ export async function findUpcomingEvents(
     dateTime,
     ticketPriceMinor,
   };
+  for (const key of ['city', 'genre', 'language'] as const) {
+    if (filters[key])
+      where[key] = { equals: filters[key], mode: 'insensitive' };
+  }
+  if (filters.performer) where.performer = literalSubstring(filters.performer);
   if (filters.eventCode) where.eventCode = filters.eventCode;
   if (filters.name !== undefined) where.name = literalSubstring(filters.name);
   if (filters.venue !== undefined)

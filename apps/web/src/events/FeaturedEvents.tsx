@@ -7,13 +7,15 @@ import {
   MapPin,
   Ticket,
 } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { eventAvailability } from './availability.ts';
 import { eventArtwork } from './event-artwork.ts';
+
+const EventVenuePreview = lazy(() => import('./EventVenuePreview.tsx'));
 
 export function FeaturedEvents({
   events,
@@ -23,6 +25,7 @@ export function FeaturedEvents({
   now: number;
 }) {
   const [chosen, setChosen] = useState<string>();
+  const [previewId, setPreviewId] = useState<string>();
   const [details, setDetails] = useState(false);
   const index = Math.max(
     0,
@@ -65,7 +68,10 @@ export function FeaturedEvents({
           )}
           <button
             className="button button-secondary"
-            onClick={() => setDetails(true)}
+            onClick={() => {
+              setPreviewId(undefined);
+              setDetails(true);
+            }}
           >
             View details
           </button>
@@ -99,6 +105,33 @@ export function FeaturedEvents({
           dismiss={() => setDetails(false)}
           description={
             <>
+              {event.synopsis && <p>{event.synopsis}</p>}
+              <dl className="programme-metadata">
+                {event.city && (
+                  <div>
+                    <dt>City</dt>
+                    <dd>{event.city}</dd>
+                  </div>
+                )}
+                {event.language && (
+                  <div>
+                    <dt>Language</dt>
+                    <dd>{event.language}</dd>
+                  </div>
+                )}
+                {event.genre && (
+                  <div>
+                    <dt>Genre</dt>
+                    <dd>{event.genre}</dd>
+                  </div>
+                )}
+                {event.performer && (
+                  <div>
+                    <dt>Performer</dt>
+                    <dd>{event.performer}</dd>
+                  </div>
+                )}
+              </dl>
               <p>
                 {event.category} · {event.eventCode}
               </p>
@@ -117,7 +150,21 @@ export function FeaturedEvents({
             </>
           }
         >
+          {previewId === event.id && (
+            <Suspense fallback={<p role="status">Opening venue…</p>}>
+              <EventVenuePreview event={event} />
+            </Suspense>
+          )}
           <div className="actions">
+            <button
+              className="button button-secondary"
+              aria-expanded={previewId === event.id}
+              onClick={() =>
+                setPreviewId(previewId === event.id ? undefined : event.id)
+              }
+            >
+              Experience venue
+            </button>
             <button
               className="button button-secondary"
               data-initial-focus

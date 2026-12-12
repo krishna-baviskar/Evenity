@@ -540,7 +540,7 @@ body:has(.workspace-nav) .site-footer {
   align-items: start;
 }
 .programme-intro h1 {
-  font-size: clamp(2.6rem, 4vw, 4rem);
+  font-size: clamp(1.9rem, 3vw, 3rem);
 }
 .programme .search-panel {
   align-self: center;
@@ -649,7 +649,7 @@ body:has(.workspace-nav) .site-footer {
   color: #fffaf1;
   margin: 0.4rem 0 1rem;
   font:
-    500 clamp(2.2rem, 4vw, 4.15rem)/1.03 Georgia,
+    500 clamp(1.85rem, 3.2vw, 3.2rem)/1.03 Georgia,
     serif;
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
@@ -789,7 +789,7 @@ body:has(.workspace-nav) .site-footer {
   border-radius: 0.6rem;
 }
 .checkout-spatial h1 {
-  font-size: clamp(2rem, 3.25vw, 3.4rem);
+  font-size: clamp(1.65rem, 2.6vw, 2.65rem);
 }
 .checkout-spatial .checkout-floating-panel,
 .checkout-spatial .spatial-explorer-shell {
@@ -921,4 +921,31 @@ body:has(.workspace-nav) .main:has(.cinema-room) {
   max-width: none;
   padding: 0;
   margin: 0;
+}
+
+.dialog:has(.discovery-venue) {
+  width: min(52rem, calc(100vw - 2rem));
+  max-height: 90dvh;
+  overflow: auto;
+}
+.discovery-venue .studio-stage {
+  flex: none;
+  height: clamp(14rem, 40dvh, 27rem);
+}
+
+.programme-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+.programme-metadata dt {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.programme-metadata dd {
+  margin: 0;
+}
+.studio-programme summary {
+  cursor: pointer;
+  padding-block: 0.55rem;
 }

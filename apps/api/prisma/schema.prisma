@@ -47,6 +47,11 @@ model Event {
   id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   eventCode        String      @unique @map("code")
   name             String
+  city             String? @db.VarChar(100)
+  language         String? @db.VarChar(100)
+  genre            String? @db.VarChar(100)
+  performer        String? @db.VarChar(100)
+  synopsis         String? @db.VarChar(1200)
   venue            String
   category         String
   dateTime         DateTime    @map("starts_at") @db.Timestamptz(3)

@@ -94,6 +94,34 @@ export function SearchForm({
         </div>
         <div className="advanced-filters filter-grid" hidden={!advanced}>
           <Input
+            name="city"
+            label="City"
+            defaultValue={values.city}
+            error={errors.city?.[0]}
+            maxLength={100}
+          />
+          <Input
+            name="language"
+            label="Language"
+            defaultValue={values.language}
+            error={errors.language?.[0]}
+            maxLength={100}
+          />
+          <Input
+            name="genre"
+            label="Genre"
+            defaultValue={values.genre}
+            error={errors.genre?.[0]}
+            maxLength={100}
+          />
+          <Input
+            name="performer"
+            label="Performer"
+            defaultValue={values.performer}
+            error={errors.performer?.[0]}
+            maxLength={100}
+          />
+          <Input
             name="eventCode"
             label="Event code"
             defaultValue={values.eventCode}

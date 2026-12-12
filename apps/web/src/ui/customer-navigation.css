@@ -132,12 +132,7 @@
 .customer-tabs[data-active='admin'] {
   --command-tab: 11.2em;
   --active-width: var(--command-tab);
-  --active-offset: calc(
-    var(--events-tab) + var(--booking-tab) + var(--wallet-tab)
-  );
-  grid-template-columns:
-    var(--events-tab) var(--booking-tab) var(--wallet-tab)
-    var(--command-tab);
+  grid-template-columns: var(--command-tab);
 }
 .customer-tabs::before {
   content: '';

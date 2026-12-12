@@ -180,6 +180,18 @@ paths:
           description: Trimmed case-insensitive substring of the venue. Wildcard characters are literal.
           schema:
             $ref: '#/components/schemas/EventText'
+        - name: city
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: language
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: genre
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: performer
+          in: query
+          schema: { type: string, maxLength: 100 }
         - name: eventCode
           in: query
           description: Exact event code, ignoring case and surrounding spaces.
@@ -698,6 +710,21 @@ components:
           $ref: '#/components/schemas/EventCodeInput'
         name:
           $ref: '#/components/schemas/EventText'
+        city:
+          type: [string, 'null']
+          maxLength: 100
+        language:
+          type: [string, 'null']
+          maxLength: 100
+        genre:
+          type: [string, 'null']
+          maxLength: 100
+        performer:
+          type: [string, 'null']
+          maxLength: 100
+        synopsis:
+          type: [string, 'null']
+          maxLength: 1200
         venue:
           $ref: '#/components/schemas/EventText'
         category:
@@ -719,6 +746,21 @@ components:
           $ref: '#/components/schemas/EventCodeInput'
         name:
           $ref: '#/components/schemas/EventText'
+        city:
+          type: [string, 'null']
+          maxLength: 100
+        language:
+          type: [string, 'null']
+          maxLength: 100
+        genre:
+          type: [string, 'null']
+          maxLength: 100
+        performer:
+          type: [string, 'null']
+          maxLength: 100
+        synopsis:
+          type: [string, 'null']
+          maxLength: 1200
         venue:
           $ref: '#/components/schemas/EventText'
         category:
@@ -755,6 +797,21 @@ components:
           description: The current canonical code. A deleted row reserves its code.
         name:
           $ref: '#/components/schemas/EventText'
+        city:
+          type: [string, 'null']
+          maxLength: 100
+        language:
+          type: [string, 'null']
+          maxLength: 100
+        genre:
+          type: [string, 'null']
+          maxLength: 100
+        performer:
+          type: [string, 'null']
+          maxLength: 100
+        synopsis:
+          type: [string, 'null']
+          maxLength: 1200
         venue:
           $ref: '#/components/schemas/EventText'
         category:

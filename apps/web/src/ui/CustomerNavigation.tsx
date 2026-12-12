@@ -87,28 +87,34 @@ export function CustomerNavigation({
         data-active={tab}
         aria-label="Main navigation"
       >
-        <Link to="/events" aria-current={tab === 'events' ? 'page' : undefined}>
-          <Compass />
-          Events
-        </Link>
-        <Link
-          to={tab === 'booking' ? checkout : lastBooking}
-          aria-current={tab === 'booking' ? 'page' : undefined}
-        >
-          Booking
-        </Link>
-        <Link
-          to="/bookings"
-          aria-current={tab === 'wallet' ? 'page' : undefined}
-        >
-          <Ticket />
-          My Bookings
-        </Link>
-        {tab === 'admin' && (
+        {tab === 'admin' ? (
           <Link to="/admin" aria-current="page">
             <LayoutDashboard />
             Command centre
           </Link>
+        ) : (
+          <>
+            <Link
+              to="/events"
+              aria-current={tab === 'events' ? 'page' : undefined}
+            >
+              <Compass />
+              Events
+            </Link>
+            <Link
+              to={tab === 'booking' ? checkout : lastBooking}
+              aria-current={tab === 'booking' ? 'page' : undefined}
+            >
+              Booking
+            </Link>
+            <Link
+              to="/bookings"
+              aria-current={tab === 'wallet' ? 'page' : undefined}
+            >
+              <Ticket />
+              My Bookings
+            </Link>
+          </>
         )}
       </nav>
       <div
@@ -118,18 +124,20 @@ export function CustomerNavigation({
           if (!e.currentTarget.contains(e.relatedTarget)) setMenu(null);
         }}
       >
-        <Link
-          to={{
-            pathname: '/events',
-            search: tab === 'events' ? location.search : '',
-            hash: '#event-search',
-          }}
-          className="customer-tool"
-          aria-label="Search events"
-          title="Search events"
-        >
-          <Search />
-        </Link>
+        {tab !== 'admin' && (
+          <Link
+            to={{
+              pathname: '/events',
+              search: tab === 'events' ? location.search : '',
+              hash: '#event-search',
+            }}
+            className="customer-tool"
+            aria-label="Search events"
+            title="Search events"
+          >
+            <Search />
+          </Link>
+        )}
         <button
           className="customer-tool"
           aria-label="Appearance"
