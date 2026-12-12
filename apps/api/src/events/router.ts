@@ -9,9 +9,19 @@ import {
 import type { Clock, createJwtService } from '../auth/tokens.ts';
 import { findUserIdentity } from '../auth/user-repository.ts';
 import { createBookingRouter } from '../bookings/router.ts';
+import { createEventHoldsRouter } from '../bookings/holds.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { withActiveEvent } from './event-lock.ts';
 import { InvalidRequest } from '../http/errors.ts';
+import {
+  classPricingSchema,
+  listEventShowtimes,
+  publicationStatusSchema,
+  scheduleEventShowtimes,
+  scheduleShowtimesSchema,
+  updateEventClassPricing,
+  updateEventPublicationStatus,
+} from './showtimes.ts';
 import {
   addSeatsSchema,
   createEventSchema,
@@ -76,10 +86,65 @@ export function createEventRouter(
     createAuthentication(tokens.verify, (id) => findUserIdentity(database, id)),
   );
   router.use(createBookingRouter(database, clock));
+  router.use(createEventHoldsRouter(database, clock));
   router.get('/:id/seats', async (request, response) => {
     const id = parseEventId(request.params.id);
-    response.json(await getEventSeatMap(database, id));
+    response.json(
+      await getEventSeatMap(database, id, clock(), requireIdentity(request).id),
+    );
   });
+  router.get('/:id/showtimes', async (request, response) => {
+    const id = parseEventId(request.params.id);
+    response.json({ showtimes: await listEventShowtimes(database, id) });
+  });
+  router.post(
+    '/:id/showtimes',
+    adminOnly,
+    parseVenueJson,
+    async (request, response) => {
+      const id = parseEventId(request.params.id);
+      const parsed = scheduleShowtimesSchema.safeParse(request.body);
+      if (!parsed.success) {
+        throw new InvalidRequest('Provide valid showtime occurrences.');
+      }
+      const showtimes = await scheduleEventShowtimes(database, id, parsed.data);
+      response.status(201).json({ showtimes });
+    },
+  );
+  router.put(
+    '/:id/pricing',
+    adminOnly,
+    parseJson,
+    async (request, response) => {
+      const id = parseEventId(request.params.id);
+      const parsed = classPricingSchema.safeParse(request.body);
+      if (!parsed.success) {
+        throw new InvalidRequest('Provide valid seat-class prices in paise.');
+      }
+      response.json(
+        await updateEventClassPricing(database, id, parsed.data.classPrices),
+      );
+    },
+  );
+  router.put(
+    '/:id/publication',
+    adminOnly,
+    parseJson,
+    async (request, response) => {
+      const id = parseEventId(request.params.id);
+      const parsed = publicationStatusSchema.safeParse(request.body);
+      if (!parsed.success) {
+        throw new InvalidRequest('Provide a valid publication status.');
+      }
+      response.json(
+        await updateEventPublicationStatus(
+          database,
+          id,
+          parsed.data.publicationStatus,
+        ),
+      );
+    },
+  );
   router.put(
     '/:id/venue',
     adminOnly,

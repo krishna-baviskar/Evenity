@@ -14,6 +14,9 @@ import {
   BookingCancellationNotAllowed,
   BookingNotFound,
   EventAlreadyStarted,
+  HoldExpired,
+  HoldLimitExceeded,
+  HoldNotFound,
   InsufficientSeats,
   SeatUnavailable,
 } from '../bookings/errors.ts';
@@ -22,6 +25,8 @@ import {
   EventHasActiveBookings,
   EventNotFound,
   InventoryLimitExceeded,
+  ShowtimeOverlap,
+  VenueNotFound,
 } from '../events/errors.ts';
 
 export class InvalidRequest extends Error {}
@@ -90,6 +95,46 @@ export const handleApiError: ErrorRequestHandler = (
 
   if (error instanceof EventNotFound) {
     sendApiError(response, 404, 'EVENT_NOT_FOUND', 'Event not found.');
+    return;
+  }
+
+  if (error instanceof VenueNotFound) {
+    sendApiError(response, 404, 'VENUE_NOT_FOUND', 'Venue or hall not found.');
+    return;
+  }
+
+  if (error instanceof ShowtimeOverlap) {
+    sendApiError(
+      response,
+      409,
+      'SHOWTIME_OVERLAP',
+      'Another performance is already scheduled in this hall during that window.',
+    );
+    return;
+  }
+
+  if (error instanceof HoldNotFound) {
+    sendApiError(response, 404, 'HOLD_NOT_FOUND', 'Seat hold not found.');
+    return;
+  }
+
+  if (error instanceof HoldExpired) {
+    sendApiError(
+      response,
+      409,
+      'HOLD_EXPIRED',
+      'Your temporary seat hold has expired.',
+    );
+    return;
+  }
+
+  if (error instanceof HoldLimitExceeded) {
+    sendApiError(
+      response,
+      429,
+      'HOLD_LIMIT_EXCEEDED',
+      'Too many active seat holds for this performance.',
+    );
     return;
   }
 

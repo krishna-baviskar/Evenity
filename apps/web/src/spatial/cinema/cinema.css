@@ -202,6 +202,35 @@
   font-size: 12px;
   color: var(--sub);
 }
+.cin-showtimes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.cin-showtime-chip {
+  display: grid;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+.cin-showtime-chip small {
+  font-size: 10px;
+}
+.cin-showtime-active {
+  border-color: var(--accent);
+  background: var(--soft);
+  font-weight: 650;
+}
+.cin-showtime-soldout {
+  opacity: 0.55;
+}
 .cin-preview {
   bottom: var(--edge);
   left: var(--edge);

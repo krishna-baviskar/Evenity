@@ -46,6 +46,18 @@ const eventFields = {
   seatsAvailable: true,
   totalCapacity: true,
   bookingMode: true,
+  publicationStatus: true,
+  seriesId: true,
+  venueId: true,
+  hallId: true,
+  durationMinutes: true,
+  classPrices: true,
+  posterUrl: true,
+  bannerUrl: true,
+  trailerUrl: true,
+  ageGuidance: true,
+  organizer: true,
+  cancellationPolicy: true,
   createdAt: true,
   updatedAt: true,
 } as const satisfies Prisma.EventSelect;
@@ -53,8 +65,27 @@ const eventFields = {
 function toEventDetails(
   event: Prisma.EventGetPayload<{ select: typeof eventFields }>,
 ): EventDetails {
-  const { bookingMode, city, language, genre, performer, synopsis, ...base } =
-    event;
+  const {
+    bookingMode,
+    publicationStatus,
+    seriesId,
+    venueId,
+    hallId,
+    durationMinutes,
+    classPrices,
+    posterUrl,
+    bannerUrl,
+    trailerUrl,
+    ageGuidance,
+    organizer,
+    cancellationPolicy,
+    city,
+    language,
+    genre,
+    performer,
+    synopsis,
+    ...base
+  } = event;
   return {
     ...base,
     ...(city && { city }),
@@ -62,6 +93,22 @@ function toEventDetails(
     ...(genre && { genre }),
     ...(performer && { performer }),
     ...(synopsis && { synopsis }),
+    ...(seriesId && { seriesId }),
+    ...(venueId && { venueId }),
+    ...(hallId && { hallId }),
+    ...(durationMinutes !== null && { durationMinutes }),
+    ...(classPrices &&
+      typeof classPrices === 'object' &&
+      !Array.isArray(classPrices) && {
+        classPrices: classPrices as Record<string, number>,
+      }),
+    ...(posterUrl && { posterUrl }),
+    ...(bannerUrl && { bannerUrl }),
+    ...(trailerUrl && { trailerUrl }),
+    ...(ageGuidance && { ageGuidance }),
+    ...(organizer && { organizer }),
+    ...(cancellationPolicy && { cancellationPolicy }),
+    ...(publicationStatus !== 'PUBLISHED' && { publicationStatus }),
     dateTime: event.dateTime.toISOString(),
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
@@ -117,6 +164,7 @@ export async function findUpcomingEvents(
 
   const where: Prisma.EventWhereInput = {
     deletedAt: null,
+    publicationStatus: 'PUBLISHED',
     dateTime,
     ticketPriceMinor,
   };

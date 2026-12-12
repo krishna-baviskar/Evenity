@@ -4,7 +4,12 @@ import { z } from 'zod';
 
 import type { AccountApi } from '../auth/session.tsx';
 import { eventKey } from '../lib/server-state.ts';
-import { fetchEventSeatMap, listEvents, searchEvents } from './api.ts';
+import {
+  fetchEventSeatMap,
+  fetchEventShowtimes,
+  listEvents,
+  searchEvents,
+} from './api.ts';
 
 function eventCollection(
   api: AccountApi,
@@ -40,6 +45,19 @@ export function useEventSeatMap(api: AccountApi, id: string, enabled: boolean) {
     queryKey: [...eventKey(api.accountId), 'seats', id],
     queryFn: ({ signal }) =>
       api.call((token) => fetchEventSeatMap(token, id, signal)),
+    enabled,
+  });
+}
+
+export function useEventShowtimes(
+  api: AccountApi,
+  id: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: [...eventKey(api.accountId), 'showtimes', id],
+    queryFn: ({ signal }) =>
+      api.call((token) => fetchEventShowtimes(token, id, signal)),
     enabled,
   });
 }

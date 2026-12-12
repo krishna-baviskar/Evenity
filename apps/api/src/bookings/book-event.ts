@@ -14,6 +14,7 @@ import {
   InsufficientSeats,
   SeatUnavailable,
 } from './errors.ts';
+import { countActiveHeldTickets, expireStaleHolds } from './holds.ts';
 
 export async function bookEvent(
   database: PrismaClient,
@@ -30,13 +31,23 @@ export async function bookEvent(
       const bookedAt = clock();
       if (event.dateTime <= bookedAt) throw new EventAlreadyStarted();
 
+      await expireStaleHolds(transaction, eventId, bookedAt);
+      const heldByOthers = await countActiveHeldTickets(
+        transaction,
+        eventId,
+        bookedAt,
+        userId,
+      );
+
       if (event.bookingMode === 'GENERAL_ADMISSION') {
         if (seatIds !== undefined) {
           throw new InvalidRequest(
             'General admission events do not accept assigned seat identifiers.',
           );
         }
-        if (tickets > event.seatsAvailable) throw new InsufficientSeats();
+        if (tickets > event.seatsAvailable - heldByOthers) {
+          throw new InsufficientSeats();
+        }
 
         const unitPriceMinor = event.ticketPriceMinor;
         const booking = await reserveBooking(transaction, {
@@ -75,6 +86,20 @@ export async function bookEvent(
       if (lockedSeats.some((seat) => seat.activeBookingId !== null)) {
         throw new SeatUnavailable();
       }
+      const heldSeat = await transaction.seatHoldItem.findFirst({
+        where: {
+          eventSeatId: { in: lockedSeats.map((s) => s.id) },
+          hold: {
+            status: 'ACTIVE',
+            expiresAt: { gt: bookedAt },
+            userId: { not: userId },
+          },
+        },
+        select: { holdId: true },
+      });
+      if (heldSeat) {
+        throw new SeatUnavailable();
+      }
 
       const seatByCode = new Map(
         lockedSeats.map((row) => [row.seatId, row.id]),
@@ -108,6 +133,18 @@ export async function bookEvent(
           seatId,
           sortOrder: index,
         })),
+      });
+
+      await transaction.seatHold.updateMany({
+        where: {
+          eventId,
+          userId,
+          status: 'ACTIVE',
+          items: {
+            some: { eventSeatId: { in: lockedSeats.map((s) => s.id) } },
+          },
+        },
+        data: { status: 'CONSUMED', updatedAt: bookedAt },
       });
 
       return { booking, event, reservedSeatIds: [...seatIds] };

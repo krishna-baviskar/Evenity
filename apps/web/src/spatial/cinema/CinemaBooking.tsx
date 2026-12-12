@@ -1,4 +1,8 @@
-import type { EventDetails, EventSeatMapResponse } from '@evenity/contracts';
+import type {
+  EventDetails,
+  EventSeatMapResponse,
+  ShowtimeSummary,
+} from '@evenity/contracts';
 import {
   Armchair,
   ArrowLeft,
@@ -44,6 +48,7 @@ interface Props {
   event: EventDetails;
   config: VenueConfig;
   seatMap: EventSeatMapResponse | undefined;
+  showtimes?: readonly ShowtimeSummary[] | undefined;
   layoutLoading: boolean;
   mapFailed: boolean;
   eventFailed: boolean;
@@ -269,7 +274,11 @@ export function CinemaBooking(p: Props) {
           </div>
         )}
       </section>
-      <CinemaEventInfo event={event} />
+      <CinemaEventInfo
+        event={event}
+        activeEventId={event.id}
+        showtimes={p.showtimes}
+      />
       <div
         className={
           'cin-preview cin-glass' +
@@ -411,6 +420,7 @@ export function CinemaBooking(p: Props) {
         count={count}
         selected={p.selectedSeats}
         unavailable={unavailable}
+        classPrices={p.seatMap?.classPrices ?? event.classPrices ?? undefined}
         focus={focus}
         heatmap={heatmap}
         setHeatmap={setHeatmap}
@@ -517,7 +527,11 @@ export function CinemaBooking(p: Props) {
           unavailable={unavailable}
           selectedSeats={p.selectedSeats}
           defaultSeatId={focus?.id}
-          priceForSeat={() => event.ticketPriceMinor}
+          priceForSeat={(seatClass) =>
+            p.seatMap?.classPrices?.[seatClass.toLowerCase()] ??
+            event.classPrices?.[seatClass.toLowerCase()] ??
+            event.ticketPriceMinor
+          }
           onPreviewSeat={(seatId) => {
             setInspected(seatId);
             setSeated(seatId);

@@ -42,6 +42,7 @@ interface Props {
   quantity: string;
   selected: string[];
   unavailable: ReadonlySet<string>;
+  classPrices?: Record<string, number> | undefined;
   quality: VenueViewQualitySummary;
   focus?: GeneratedSeat | undefined;
   heatmap: HeatmapMode;
@@ -136,6 +137,9 @@ export function SeatPanel(p: Props) {
                       {rows.length === 1
                         ? 'Row ' + rows[0]
                         : 'Rows ' + rows[0] + '–' + rows.at(-1)}
+                      {p.classPrices?.[id.toLowerCase()] !== undefined
+                        ? ' · ' + formatInr(p.classPrices[id.toLowerCase()]!)
+                        : ''}
                     </small>
                   </div>
                   {p.assigned && p.inventoryReady && <span>{free} free</span>}
