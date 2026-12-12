@@ -185,14 +185,28 @@ test('configures an assigned-seating 3D cinema, inspects first-person sightlines
   await verifyNonBlankWebglCanvas(page, '.auth-portal-canvas');
   await signIn(page, system.operator);
   await expect(page.getByRole('heading', { name: 'Edit event' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open 3D Venue Builder' }).click();
+  const studio = page.getByRole('region', { name: 'Auditorium preview' });
+  await expect(studio.locator('canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'Seating layout' }).click();
   await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
+  await expect(
+    page.getByRole('status', { name: 'Layout seat count' }),
+  ).toContainText('48 seats');
+  const panel = page.getByRole('complementary', { name: 'Event editor' });
+  const stage = await studio.boundingBox();
+  expect(stage!.x + stage!.width).toBeLessThanOrEqual(
+    (await panel.boundingBox())!.x + 1,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(studio.locator('canvas')).toBeInViewport({ ratio: 1 });
+  expect(
+    (await studio.boundingBox())!.y + (await studio.boundingBox())!.height,
+  ).toBeLessThanOrEqual((await panel.boundingBox())!.y + 1);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await checkAccessibility(page);
   await saveShot(page, 'admin-venue-builder', { fullPage: true });
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('button', { name: 'Sign out' })
-    .click();
+  await page.getByRole('button', { name: 'Profile' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
 
   // Customer signs in and enters the 3D Cinema booking workspace via SPA navigation
   await signIn(page, system.customer);

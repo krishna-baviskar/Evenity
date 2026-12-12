@@ -32,6 +32,46 @@ function remove(id: string) {
     .auth(context.adminToken, { type: 'bearer' });
 }
 
+test('saves editor details and numbered seats together and preserves both when a booked layout is rejected', async () => {
+  const event = await context.createEvent(eventInput('STUDIO-EDIT'));
+  const block = {
+    id: 'circle',
+    label: 'Circle',
+    rowLabels: ['A'],
+    seatsPerRow: 3,
+    seatClass: 'prime',
+    seatNumberStart: 7,
+  };
+  const changes = {
+    name: 'Studio premiere',
+    venueConfiguration: {
+      venueType: 'cinema',
+      bookingMode: 'ASSIGNED_SEATING',
+      blocks: [block],
+    },
+  };
+  await update(event.id).send(changes).expect(200);
+  await context.api
+    .post('/api/events/' + event.id + '/book')
+    .auth(context.customerToken, { type: 'bearer' })
+    .send({ tickets: 1, seatIds: ['A8'] })
+    .expect(201);
+  await update(event.id)
+    .send({ ...changes, name: 'Rejected title' })
+    .expect(409);
+  const saved = await context.database.event.findUniqueOrThrow({
+    where: { id: event.id },
+    include: { eventSeats: { orderBy: { seatNumber: 'asc' } } },
+  });
+  expect(saved).toMatchObject({
+    name: changes.name,
+    totalCapacity: 3,
+    seatsAvailable: 2,
+  });
+  expect(saved.eventSeats.map((s) => s.seatId)).toEqual(['A7', 'A8', 'A9']);
+  expect(saved.eventSeats[1]?.activeBookingId).toBeTruthy();
+});
+
 test('an administrator modifies event details and preserves identity, history and inventory', async () => {
   const original = await context.createEvent(eventInput('UPDATE-DETAILS'));
   const changes = {

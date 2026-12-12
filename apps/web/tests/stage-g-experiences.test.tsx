@@ -197,21 +197,17 @@ test('allows administrators to configure 3D venue layouts and blocks layout muta
     if (url.endsWith('/login')) {
       return Response.json({ user: admin, token: 'admin-token' });
     }
-    if (url.endsWith('/venue') && options.method === 'PUT') {
+    if (url.endsWith('/seats'))
+      return Response.json({
+        eventId: concert.id,
+        bookingMode: 'GENERAL_ADMISSION',
+        venueLayout: null,
+        seats: [],
+      });
+    if (options.method === 'PUT') {
       if (blockMutation) {
         return apiError(409, 'EVENT_HAS_ACTIVE_BOOKINGS');
       }
-      return Response.json({
-        venue: {
-          eventId: concert.id,
-          bookingMode: 'ASSIGNED_SEATING',
-          venueType: 'theatre',
-          totalSeats: 24,
-          availableSeats: 24,
-        },
-      });
-    }
-    if (options.method === 'PUT') {
       return Response.json({ event: concert });
     }
     return Response.json({ events: [concert] });
@@ -227,9 +223,7 @@ test('allows administrators to configure 3D venue layouts and blocks layout muta
   await fillLogin(user, admin.email);
   await screen.findByRole('heading', { name: 'Edit event' });
 
-  await user.click(
-    screen.getByRole('button', { name: /Open 3D Venue Builder/i }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Seating layout' }));
   await user.selectOptions(
     screen.getByLabelText('Venue architecture type'),
     'theatre',
@@ -239,23 +233,15 @@ test('allows administrators to configure 3D venue layouts and blocks layout muta
     'ASSIGNED_SEATING',
   );
 
-  await user.click(
-    screen.getByRole('button', { name: /Save venue configuration/i }),
-  );
-  expect(
-    await screen.findByText(
-      /Confirmed bookings exist for this event\. Cancel active bookings before changing the assigned-seat layout/i,
-    ),
-  ).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
+  expect(await screen.findByText(/confirmed bookings.*layout/i)).toBeTruthy();
 
   blockMutation = false;
-  await user.click(
-    screen.getByRole('button', { name: /Save venue configuration/i }),
-  );
-  expect(await screen.findByText(/Venue configuration saved/i)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
+  expect(await screen.findByText(/was updated/i)).toBeTruthy();
 
-  const venueWrites = fetch.mock.calls.filter(([url]) =>
-    url.endsWith('/venue'),
+  const venueWrites = fetch.mock.calls.filter(
+    ([, options]) => options.method === 'PUT',
   );
   expect(venueWrites).toHaveLength(2);
 });

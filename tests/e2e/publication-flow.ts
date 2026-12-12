@@ -65,9 +65,7 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         await page.getByLabel('Category').fill('theatre');
         await page.getByLabel('Event date and time').fill(schedule.local);
         await page.getByLabel('Ticket price (₹)').fill('798.25');
-        await page
-          .getByRole('button', { name: 'Open 3D Venue Builder' })
-          .click();
+        await page.getByRole('button', { name: 'Seating layout' }).click();
         await page
           .getByLabel('Venue architecture type')
           .selectOption('theatre');

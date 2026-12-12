@@ -22,6 +22,17 @@ test('publishes the final venue draft and generated capacity in the event reques
   });
   const { user } = renderApp('/admin/events/new');
   await fillLogin(user, admin.email);
+  const tabs = screen.getByRole('navigation', { name: 'Main navigation' });
+  for (const name of ['Events', 'Booking', 'My Bookings', 'Command centre'])
+    expect(within(tabs).getByRole('link', { name, exact: true })).toBeTruthy();
+  expect(
+    within(tabs)
+      .getByRole('link', { name: 'Command centre' })
+      .getAttribute('aria-current'),
+  ).toBe('page');
+  expect(
+    await screen.findByRole('region', { name: 'Auditorium preview' }),
+  ).toBeTruthy();
   await user.type(await screen.findByLabelText('Event name'), 'Stalls opening');
   await user.type(screen.getByLabelText('Event code'), 'STALLS-1');
   await user.type(
@@ -33,9 +44,7 @@ test('publishes the final venue draft and generated capacity in the event reques
     target: { value: '2099-02-10T19:30' },
   });
   await user.type(screen.getByLabelText('Ticket price (₹)'), '798.25');
-  await user.click(
-    screen.getByRole('button', { name: 'Open 3D Venue Builder' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Seating layout' }));
   await user.selectOptions(
     screen.getByLabelText('Seating reservation mode'),
     'ASSIGNED_SEATING',
@@ -50,6 +59,9 @@ test('publishes the final venue draft and generated capacity in the event reques
   fireEvent.change(screen.getByLabelText('Centre seats per row'), {
     target: { value: '2' },
   });
+  expect(
+    screen.getByRole('status', { name: 'Layout seat count' }).textContent,
+  ).toContain('6 seats');
   await user.click(screen.getByRole('button', { name: 'Publish event' }));
   const publish = fetch.mock.calls.find(
     ([url, options]) => url === '/api/events' && options.method === 'POST',
@@ -120,7 +132,7 @@ test('creates a real event with exact price and handles a duplicate code', async
     .filter(([, options]) => options.method === 'POST')
     .slice(1);
   expect(writes).toHaveLength(2);
-  expect(JSON.parse(String(writes[1]?.[1].body))).toEqual({
+  expect(JSON.parse(String(writes[1]?.[1].body))).toMatchObject({
     eventCode: 'STUDIO-001',
     name: 'Studio Live',
     venue: 'Hall West',
@@ -128,6 +140,76 @@ test('creates a real event with exact price and handles a duplicate code', async
     dateTime: new Date('2099-02-10T19:30').toISOString(),
     ticketPriceMinor: 99949,
     seatsAvailable: 8,
+  });
+});
+
+test('opens the saved sections in the editor and preserves their seat numbers when editing one section', async () => {
+  const event = {
+    ...concert,
+    category: 'movie',
+    bookingMode: 'ASSIGNED_SEATING',
+    seatsAvailable: 4,
+    totalCapacity: 4,
+  };
+  const block = {
+    id: 'circle',
+    label: 'Circle',
+    idPrefix: 'T-',
+    rowLabels: ['J'],
+    seatNumberStart: 7,
+    seatsPerRow: 4,
+    seatClass: 'prime',
+  };
+  const fetch = mockApi((url, options) => {
+    if (url.endsWith('/login')) return signedIn();
+    if (url.endsWith('/seats'))
+      return Response.json({
+        eventId: event.id,
+        bookingMode: event.bookingMode,
+        venueLayout: {
+          venueType: 'cinema',
+          bookingMode: event.bookingMode,
+          blocks: [block],
+        },
+        seats: [7, 8, 9, 10].map((n) => ({
+          seatId: 'T-J' + n,
+          blockId: 'circle',
+          rowLabel: 'J',
+          seatNumber: n,
+          seatClass: 'prime',
+          available: true,
+        })),
+      });
+    if (options.method === 'PUT') return Response.json({ event });
+    return Response.json({ events: [event] });
+  });
+  const { user } = renderApp('/admin/events/' + event.id + '/edit');
+  await fillLogin(user, admin.email);
+  await screen.findByRole('region', { name: 'Auditorium preview' });
+  await user.type(screen.getByLabelText('Event name'), ' Live');
+  await user.click(screen.getByRole('button', { name: 'Seating layout' }));
+  expect(
+    (await screen.findByLabelText<HTMLSelectElement>('Seating section')).value,
+  ).toBe('circle');
+  expect(
+    screen.getByRole('status', { name: 'Layout seat count' }).textContent,
+  ).toContain('4 seats');
+  fireEvent.change(screen.getByLabelText('Seats per row'), {
+    target: { value: '5' },
+  });
+  expect(
+    screen.getByRole('status', { name: 'Layout seat count' }).textContent,
+  ).toContain('5 seats');
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
+  await screen.findByRole('heading', { name: 'Command centre' });
+  const writes = fetch.mock.calls.filter(([, o]) => o.method === 'PUT');
+  expect(writes).toHaveLength(1);
+  expect(JSON.parse(String(writes[0]![1].body))).toMatchObject({
+    name: event.name + ' Live',
+    venueConfiguration: {
+      bookingMode: event.bookingMode,
+      blocks: [{ ...block, seatsPerRow: 5 }],
+    },
   });
 });
 
