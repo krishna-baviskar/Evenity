@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { ApiError } from '../lib/http.ts';
 import { ErrorMessage } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
-import { AuthEntrancePortal } from '../spatial/AuthEntrancePortal.tsx';
+import { useOutletContext } from 'react-router-dom';
+import type { AuthDraft } from './AuthLayout.tsx';
 import { register } from './api.ts';
 
 const registrationForm = z
@@ -40,6 +41,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
+  const draft = useOutletContext<AuthDraft>();
   const [fields, setFields] = useState<FieldErrors>({});
   const [error, setError] = useState('');
 
@@ -85,60 +87,58 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="auth-stage-layout">
-      <AuthEntrancePortal
-        doorState={pending ? 'authenticating' : 'closed'}
-        destinationRole="CUSTOMER"
-        subtitle="Create your Evenity pass to unlock interactive 3D venue discovery."
-      />
-      <section className="auth-panel" data-scene="sign-up">
-        <h1>Create your account</h1>
-        <p>Keep your live event tickets together in your Evenity wallet.</p>
-        <form onSubmit={submit} noValidate>
-          <Input
-            name="name"
-            label="Name"
-            autoComplete="name"
-            required
-            error={fields.name?.[0]}
-          />
-          <Input
-            name="email"
-            label="Email"
-            type="email"
-            autoComplete="email"
-            required
-            error={fields.email?.[0]}
-          />
-          <Input
-            name="password"
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            required
-            hint="Use at least 15 characters."
-            error={fields.password?.[0]}
-          />
-          <Input
-            name="confirmation"
-            label="Confirm password"
-            type="password"
-            autoComplete="new-password"
-            required
-            error={fields.confirmation?.[0]}
-          />
-          {error && <ErrorMessage>{error}</ErrorMessage>}
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Creating account…' : 'Create account'}
-          </Button>
-        </form>
-        <p>
-          Already have an account?{' '}
-          <Link to="/login" state={location.state}>
-            Sign in
-          </Link>
-        </p>
-      </section>
-    </div>
+    <section className="auth-fields" data-scene="sign-up">
+      <h1>Create your account.</h1>
+      <p>Your next unforgettable experience starts here.</p>
+      <form onSubmit={submit} noValidate>
+        <Input
+          name="name"
+          label="Name"
+          autoComplete="name"
+          required
+          error={fields.name?.[0]}
+        />
+        <Input
+          name="email"
+          defaultValue={draft.email.current}
+          onChange={(event) => {
+            draft.email.current = event.target.value;
+          }}
+          placeholder="Enter your email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          error={fields.email?.[0]}
+        />
+        <Input
+          name="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          required
+          hint="Use at least 15 characters."
+          error={fields.password?.[0]}
+        />
+        <Input
+          name="confirmation"
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          required
+          error={fields.confirmation?.[0]}
+        />
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Creating account…' : 'Create account'}
+        </Button>
+      </form>
+      <p>
+        Already have an account?{' '}
+        <Link to="/login" state={location.state}>
+          Log in
+        </Link>
+      </p>
+    </section>
   );
 }

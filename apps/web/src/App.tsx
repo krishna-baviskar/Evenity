@@ -8,6 +8,7 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 
+import AuthLayout from './auth/AuthLayout.tsx';
 import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
 import { RequireSession } from './auth/navigation.tsx';
@@ -33,6 +34,7 @@ const EventEditorPage = lazy(() => import('./admin/EventEditorPage.tsx'));
 
 function AppRoutes() {
   const { pathname, hash } = useLocation();
+  const authPage = /^\/(login|register)\/?$/i.test(pathname);
   const navigationType = useNavigationType();
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
@@ -53,15 +55,25 @@ function AppRoutes() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Navigation />
-      <div className="page-content" ref={pageContent}>
-        <main className="shell main" id="main" tabIndex={-1} ref={main}>
-          <RouteBoundary key={pathname}>
+      {!authPage && <Navigation />}
+      <div
+        className={authPage ? 'auth-page' : 'page-content'}
+        ref={pageContent}
+      >
+        <main
+          className={authPage ? 'auth-main' : 'shell main'}
+          id="main"
+          tabIndex={-1}
+          ref={main}
+        >
+          <RouteBoundary key={authPage ? 'auth' : pathname}>
             <Suspense fallback={<Skeleton message="Loading page…" />}>
               <Routes>
                 <Route path="/" element={<LandingPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/login" element={<LoginPage />} />
+                <Route element={<AuthLayout />}>
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                </Route>
                 <Route element={<RequireSession />}>
                   <Route
                     path="/favourites"
@@ -103,7 +115,7 @@ function AppRoutes() {
             </Suspense>
           </RouteBoundary>
         </main>
-        <Footer />
+        {!authPage && <Footer />}
       </div>
     </>
   );

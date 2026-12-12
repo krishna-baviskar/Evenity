@@ -26,9 +26,9 @@ test('remembers an internal discovery destination and blocks customer admin navi
   await navigate('/admin');
   await screen.findByRole('heading', { name: 'Administrator access required' });
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
-  await screen.findByRole('heading', { name: 'Sign in' });
+  await screen.findByRole('heading', { name: 'Welcome back.' });
   await navigate('/admin');
-  await screen.findByRole('heading', { name: 'Sign in' });
+  await screen.findByRole('heading', { name: 'Welcome back.' });
 });
 
 test('uses the server administrator role and ignores an external return location', async () => {
@@ -60,14 +60,14 @@ test('shows safe login errors for bad credentials and rate limits', async () => 
         ),
   );
   const { user } = renderApp('/login');
-  const password = screen.getByLabelText('Password', { exact: true });
+  const password = screen.getByLabelText('Your password', { exact: true });
   await user.click(screen.getByRole('button', { name: 'Show password' }));
   expect(password.getAttribute('type')).toBe('text');
   await fillLogin(user);
   expect((await screen.findByRole('alert')).textContent).toBe(
     'Invalid email or password.',
   );
-  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
   expect(
     await screen.findByText(
       'Too many sign-in attempts. Try again in 20 seconds.',

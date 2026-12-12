@@ -160,7 +160,9 @@ test('customer registers, searches, books, cancels and verifies the restored sea
     .getByRole('region', { name: 'Profile' })
     .getByRole('button', { name: 'Sign out' })
     .click();
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Welcome back.' }),
+  ).toBeVisible();
   expect(
     await system.database.booking.count({ where: { status: 'CANCELLED' } }),
   ).toBe(1);
@@ -395,8 +397,10 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   const browse = page.getByRole('link', { name: 'Discover events' });
   await browse.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await page.getByLabel('Email').focus();
+  await expect(
+    page.getByRole('heading', { name: 'Welcome back.' }),
+  ).toBeVisible();
+  await page.getByLabel('Your email address').focus();
   await page.keyboard.type(system.customer.email);
   await page.keyboard.press('Tab');
   await page.keyboard.type(system.customer.password);

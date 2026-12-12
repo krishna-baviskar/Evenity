@@ -26,7 +26,7 @@ test('lets visitors understand the booking journey and enter a chosen category a
     within(screen.getByRole('contentinfo')).getByText('Go Beyond. Go Live.'),
   ).toBeTruthy();
   await user.click(screen.getByRole('link', { name: 'Concerts' }));
-  await screen.findByRole('heading', { name: 'Sign in' });
+  await screen.findByRole('heading', { name: 'Welcome back.' });
   expect(fetch).not.toHaveBeenCalled();
   await fillLogin(user);
   expect(router.state.location.search).toBe('?category=concert');
