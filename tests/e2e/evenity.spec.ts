@@ -155,7 +155,11 @@ test('customer registers, searches, books, cancels and verifies the restored sea
       .getByRole('article', { name: sampleConcert.name })
       .getByText('12 seats available'),
   ).toBeVisible();
-  await navigation(page).getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Profile' }).click();
+  await page
+    .getByRole('region', { name: 'Profile' })
+    .getByRole('button', { name: 'Sign out' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   expect(
     await system.database.booking.count({ where: { status: 'CANCELLED' } }),
@@ -405,8 +409,36 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   );
   await capture(page, 'mobile-discovery');
   await accessibility(page);
+  const tabs = navigation(page);
+  for (const name of ['Events', 'Booking', 'My Bookings'])
+    await expect(
+      tabs.getByRole('link', { name, exact: true }),
+    ).toBeInViewport();
+  const wallet = tabs.getByRole('link', { name: 'My Bookings' });
+  await wallet.focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'My Bookings' }),
+  ).toBeVisible();
+  await expect(wallet).toHaveAttribute('aria-current', 'page');
+  const highlight = (property: string) =>
+    tabs.evaluate(
+      (bar, key) => getComputedStyle(bar, '::before').getPropertyValue(key),
+      property,
+    );
+  expect(await highlight('transition-duration')).toBe('0s');
   await page.setViewportSize({ width: 768, height: 960 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     768,
   );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await highlight('transition-duration')).not.toBe('0s');
+  const walletPosition = await highlight('transform');
+  await tabs.getByRole('link', { name: 'Events', exact: true }).click();
+  await expect(
+    tabs.getByRole('link', { name: 'Events', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
+  await expect.poll(() => highlight('transform')).not.toBe(walletPosition);
+  await page.goBack();
+  await expect(wallet).toHaveAttribute('aria-current', 'page');
 });

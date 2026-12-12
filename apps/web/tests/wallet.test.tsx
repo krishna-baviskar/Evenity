@@ -171,6 +171,7 @@ test('discards one account’s wallet when a different account signs in', async 
   const { user, navigate } = renderApp('/bookings');
   await fillLogin(user);
   await screen.findByText(historyEntry.id);
+  await user.click(screen.getByRole('button', { name: 'Profile' }));
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
   expect(screen.queryByText(historyEntry.id)).toBeNull();
   await navigate('/bookings');
