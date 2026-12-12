@@ -47,7 +47,7 @@ const assignedCinemaEvent = {
 };
 
 test(
-  'delivers 3D architectural auth entrance, post-booking 3D ticket reveal, and live booked-seat showtime experience',
+  'opens the same booked-seat auditorium from the confirmed 3D ticket and My Bookings',
   { timeout: 15_000 },
   async () => {
     const bookedSeatIds = ['G4', 'G5'];
@@ -163,27 +163,31 @@ test(
     await user.click(screen.getByRole('button', { name: 'View ticket' }));
     expect(screen.getByTestId('post-booking-3d-showcase')).toBeTruthy();
 
-    // Switch from 3D Ticket Pass into Live Seated Showtime 3D Experience
-    await user.click(
-      screen.getByRole('button', {
-        name: /Experience from your booked seat/i,
-      }),
+    const path = '/bookings/' + confirmation.booking.id + '/experience';
+    const experience = screen.getByRole('link', {
+      name: /Experience from your booked seat/i,
+    });
+    expect(experience.getAttribute('href')).toBe(path);
+    await user.click(experience);
+    expect(router.state.location.pathname).toBe(path);
+    await screen.findByRole('region', { name: 'Cinema auditorium' });
+    const seats = screen.getByRole<HTMLSelectElement>('combobox', {
+      name: 'Booked seat',
+    });
+    expect(Array.from(seats.options, (option) => option.value)).toEqual(
+      bookedSeatIds,
     );
-    await user.click(
-      await screen.findByRole('button', { name: /Seat G5 view/i }),
-    );
-    expect(screen.getByRole('button', { name: /House lights/i })).toBeTruthy();
-
-    // Also available from My Bookings wallet
-    await user.click(screen.getByRole('link', { name: 'View My Bookings' }));
+    expect(seats.value).toBe('G4');
+    await user.selectOptions(seats, 'G5');
+    expect(screen.getByRole('meter', { name: 'Sightline' })).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Your ticket' })).toBeNull();
+    await user.click(screen.getByRole('link', { name: 'My Bookings' }));
     await screen.findByRole('heading', { name: 'My Bookings' });
-    await user.click(
-      await screen.findByRole('link', { name: /Experience in 3D/i }),
-    );
     expect(
-      await screen.findByRole('region', { name: 'Cinema auditorium' }),
-    ).toBeTruthy();
-    expect(screen.getByLabelText('Booked seat')).toBeTruthy();
+      (
+        await screen.findByRole('link', { name: 'Experience in 3D' })
+      ).getAttribute('href'),
+    ).toBe(path);
   },
 );
 

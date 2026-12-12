@@ -263,18 +263,46 @@ test('configures an assigned-seating 3D cinema, inspects first-person sightlines
     page.getByRole('heading', { name: 'Booking confirmed' }),
   ).toBeVisible();
   await saveShot(page, 'confirmed-booking', { fullPage: true });
+  const receipt = page.getByRole('dialog', { name: 'Booking confirmed' });
+  const bookingId = await receipt.locator('code').innerText();
+  const panelColor = await receipt
+    .locator('.cin-reference')
+    .evaluate((reference) => getComputedStyle(reference).backgroundColor);
   await page.getByRole('button', { name: 'View ticket' }).click();
   await verifyNonBlankWebglCanvas(page, '.ticket-3d-canvas-frame');
+  const viewer = page.getByRole('dialog', { name: 'Your ticket' });
+  await expect(viewer.locator('.post-booking-showcase')).toHaveCSS(
+    'background-color',
+    panelColor,
+  );
   await checkAccessibility(page);
   await saveShot(page, 'ticket-3d-reveal');
 
-  // Experience the booked seat live in 3D after booking (dimmed showtime cinema!)
-  await page
-    .getByRole('button', {
-      name: /Experience from your booked seat/i,
-    })
-    .click();
-  await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
+  const experience = viewer.getByRole('link', {
+    name: /Experience from your booked seat/i,
+  });
+  const path = '/bookings/' + bookingId + '/experience';
+  await expect(experience).toHaveAttribute('href', path);
+  await experience.click();
+  await expect(page).toHaveURL(system.base + path);
+  await verifyNonBlankWebglCanvas(page, '.cin-booked-room .cin-hall');
+  const quality = page.getByRole('complementary', {
+    name: 'Booked seat view quality',
+  });
+  const reserved = await system.database.bookingSeat.findMany({
+    where: { bookingId },
+    select: { seatId: true },
+  });
+  const options = quality
+    .getByRole('combobox', { name: 'Booked seat' })
+    .locator('option');
+  expect((await options.allTextContents()).sort()).toEqual(
+    reserved.map((seat) => seat.seatId).sort(),
+  );
+  await expect(page.locator('.cin-hall canvas')).toHaveAttribute(
+    'aria-label',
+    /from your seat/i,
+  );
   await page.waitForTimeout(850);
   await saveShot(page, 'post-booking-live-seat-3d');
 
