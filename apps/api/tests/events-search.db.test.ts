@@ -239,3 +239,13 @@ test.each([
     expect(response.body.error.code).toBe('INVALID_INPUT');
   },
 );
+
+test('publishes programme metadata and discovers it by city, language, genre and performer', async () => {
+  const metadata = { city: 'Pune', language: 'Marathi', genre: 'Drama', performer: 'River Ensemble', synopsis: 'A chamber production.' };
+  const event = await context.createEvent({ ...eventInput('CITY-DRAMA'), ...metadata });
+  expect(event).toMatchObject(metadata);
+  const result = await search().query({ city: 'pune', language: 'marathi', genre: 'drama', performer: 'ensemble' }).expect(200);
+  expect(result.body.events.map((item: {id: string}) => item.id)).toEqual([event.id]);
+  await context.api.put('/api/events/' + event.id).auth(context.adminToken, {type: 'bearer'}).send({city: null}).expect(200);
+  await expectCodes({city: 'Pune'}, []);
+});
