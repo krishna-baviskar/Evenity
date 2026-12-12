@@ -19,6 +19,45 @@ async function capturePublication(page: Page, name: string) {
   });
 }
 
+async function captureSiteReference(page: Page, name: string) {
+  if (process.env.EVENITY_CAPTURE_REFERENCES !== '1') return;
+  const directory = new URL(
+    '../../docs/design-references/final/',
+    import.meta.url,
+  );
+  await mkdir(directory, { recursive: true });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  if (name === '01-customer-booking') {
+    await expect
+      .poll(
+        async () =>
+          page
+            .locator('.cin-hall canvas')
+            .first()
+            .evaluate((canvas) => {
+              const sample = document.createElement('canvas');
+              sample.width = 40;
+              sample.height = 24;
+              const context = sample.getContext('2d')!;
+              context.drawImage(canvas as HTMLCanvasElement, 0, 0, 40, 24);
+              const data = context.getImageData(0, 0, 40, 24).data;
+              let bright = 0;
+              for (let i = 0; i < data.length; i += 4) {
+                if (Math.max(data[i]!, data[i + 1]!, data[i + 2]!) > 70)
+                  bright++;
+              }
+              return bright;
+            }),
+        { timeout: 30000 },
+      )
+      .toBeGreaterThan(30);
+  }
+  await page.screenshot({
+    path: fileURLToPath(new URL(name + '.png', directory)),
+    animations: 'disabled',
+  });
+}
+
 export function verifyPublication(rendering: 'WebGL' | 'accessible') {
   const captureRun =
     rendering === 'WebGL' && process.env.EVENITY_CAPTURE_PUBLICATION === '1';
@@ -112,6 +151,14 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         });
         await expect(selected.getByRole('heading', { name })).toBeVisible();
         await expect(selected.getByText(code)).toBeVisible();
+        await selected.getByRole('button', { name: 'Preview venue' }).click();
+        const adminPreview = page.getByRole('dialog', { name });
+        await expect(
+          adminPreview.getByLabel('Layout seat count'),
+        ).toContainText('14 seats');
+        await adminPreview.getByRole('button', { name: 'Close' }).click();
+        if (rendering === 'WebGL')
+          await captureSiteReference(page, '03-admin-command-centre');
         if (captureRun) await capturePublication(page, 'published');
         const refresh = buyer.getByRole('button', { name: 'Refresh events' });
         await expect(refresh).toBeVisible();
@@ -134,6 +181,12 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         );
         if (rendering === 'WebGL') {
           await expect(preview.locator('canvas')).toBeVisible();
+          if (process.env.EVENITY_CAPTURE_DISCOVERY === '1') {
+            await details.screenshot({
+              path: 'docs/screenshots/discovery/venue-preview.png',
+              animations: 'disabled',
+            });
+          }
           await preview
             .getByRole('button', { name: 'Plan', exact: true })
             .click();
@@ -148,7 +201,30 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         await expect(
           buyer.getByRole('link', { name: /Command centre/i }),
         ).toHaveCount(0);
-        if (rendering === 'WebGL') await capturePublication(buyer, 'discovery');
+        if (rendering === 'WebGL') {
+          await captureSiteReference(buyer, '02-customer-events');
+          await capturePublication(buyer, 'discovery');
+        }
+        const eventCard = buyer.getByRole('article', { name, exact: true });
+        const heart = eventCard.getByRole('button', {
+          name: 'Favourite ' + name,
+        });
+        await heart.click();
+        await expect(heart).toHaveAttribute('aria-pressed', 'true');
+        await buyer
+          .getByRole('link', { name: 'Favourites', exact: true })
+          .click();
+        await expect(
+          buyer.getByRole('heading', { name: 'Favourites', exact: true }),
+        ).toBeVisible();
+        await expect(eventCard).toBeVisible();
+        await heart.click();
+        await expect(
+          buyer.getByRole('heading', { name: 'No upcoming favourites' }),
+        ).toBeVisible();
+        await buyer
+          .getByRole('link', { name: 'Discover events', exact: true })
+          .click();
         await buyer.getByLabel('Event name').fill(name);
         await buyer.getByRole('button', { name: 'More filters' }).click();
         await buyer.getByLabel('City', { exact: true }).fill('Mumbai');
@@ -171,6 +247,7 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
           await expect(
             buyer.locator('.venue-canvas-frame canvas').first(),
           ).toBeVisible();
+          await captureSiteReference(buyer, '01-customer-booking');
           await buyer
             .getByRole('button', { name: 'Seat list', exact: true })
             .click();

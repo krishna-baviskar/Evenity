@@ -81,6 +81,7 @@ const priceQuery = z
 
 export const eventSearchSchema = z
   .strictObject({
+    sort: z.enum(['upcoming', 'recent', 'price-asc', 'price-desc']).optional(),
     eventCode: createEventSchema.shape.eventCode.optional(),
     city: text.max(100).optional(),
     language: text.max(100).optional(),

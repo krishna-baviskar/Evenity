@@ -103,7 +103,9 @@ export async function createEvent(
 export async function findUpcomingEvents(
   database: PrismaClient,
   now: Date,
-  filters: EventSearch = {},
+  filters: EventSearch,
+  userId: string,
+  favouritesOnly = false,
 ): Promise<EventDetails[]> {
   const dateTime: Prisma.DateTimeFilter<'Event'> = { gt: now };
   if (filters.startDate) dateTime.gte = filters.startDate;
@@ -129,12 +131,24 @@ export async function findUpcomingEvents(
     where.venue = literalSubstring(filters.venue);
   if (filters.category !== undefined) where.category = filters.category;
 
+  const orderBy: Prisma.EventOrderByWithRelationInput[] = [];
+  if (filters.sort === 'recent') orderBy.push({ createdAt: 'desc' });
+  if (filters.sort === 'price-asc') orderBy.push({ ticketPriceMinor: 'asc' });
+  if (filters.sort === 'price-desc') orderBy.push({ ticketPriceMinor: 'desc' });
+  orderBy.push({ dateTime: 'asc' }, { id: 'asc' });
+  if (favouritesOnly) where.favourites = { some: { userId } };
   const events = await database.event.findMany({
     where,
-    orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
-    select: eventFields,
+    orderBy,
+    select: {
+      ...eventFields,
+      _count: { select: { favourites: { where: { userId } } } },
+    },
   });
-  return events.map(toEventDetails);
+  return events.map(({ _count, ...event }) => ({
+    ...toEventDetails(event),
+    ...(_count.favourites > 0 && { favourite: true }),
+  }));
 }
 
 export async function findManagedEvents(

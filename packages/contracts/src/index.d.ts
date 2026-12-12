@@ -53,6 +53,7 @@ export interface EventPublicationInput extends EventCreationInput {
 }
 
 export interface EventDetails extends EventCreationInput {
+  favourite?: boolean | undefined;
   id: string;
   totalCapacity: number;
   createdAt: string;
@@ -69,6 +70,7 @@ export interface EventListResponse {
 }
 
 export interface EventSearchInput {
+  sort?: 'upcoming' | 'recent' | 'price-asc' | 'price-desc' | undefined;
   city?: string | undefined;
   language?: string | undefined;
   genre?: string | undefined;

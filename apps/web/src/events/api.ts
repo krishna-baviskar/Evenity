@@ -13,6 +13,7 @@ export const eventInteger = z.int().min(0).max(maxEventInteger);
 
 export const eventSchema = z.object({
   id: z.uuid(),
+  favourite: z.boolean().optional(),
   eventCode: z.string(),
   name: z.string(),
   city: z.string().nullish(),
@@ -52,10 +53,10 @@ const seatMapSchema = z.object({
 export function listEvents(
   token: string,
   signal: AbortSignal,
-  scope: 'upcoming' | 'managed' = 'upcoming',
+  scope: 'upcoming' | 'managed' | 'favourites' = 'upcoming',
 ): Promise<EventListResponse> {
   return request(
-    scope === 'managed' ? '/events/managed' : '/events',
+    scope === 'upcoming' ? '/events' : '/events/' + scope,
     200,
     listResponse,
     { token, signal },
@@ -87,5 +88,14 @@ export function fetchEventSeatMap(
     200,
     seatMapSchema,
     { token, signal },
+  );
+}
+
+export function saveFavourite(token: string, eventId: string, save: boolean) {
+  return request(
+    '/events/' + encodeURIComponent(eventId) + '/favourite',
+    204,
+    z.undefined(),
+    { token, method: save ? 'PUT' : 'DELETE' },
   );
 }

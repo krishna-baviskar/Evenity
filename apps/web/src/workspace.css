@@ -949,3 +949,23 @@ body:has(.workspace-nav) .main:has(.cinema-room) {
   cursor: pointer;
   padding-block: 0.55rem;
 }
+
+.discovery-venue .studio-preview-head h2,
+.discovery-venue .studio-preview-head p {
+  display: none;
+}
+.dialog:has(.discovery-venue) > h2 {
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+}
+.event-card-body > .button-secondary {
+  justify-self: start;
+  min-height: 2.5rem;
+  font-size: 0.85rem;
+}
+
+.programme-intro .page-heading > .field {
+  display: inline-grid;
+  min-width: min(13rem, 100%);
+  margin-inline-end: 1rem;
+  vertical-align: middle;
+}

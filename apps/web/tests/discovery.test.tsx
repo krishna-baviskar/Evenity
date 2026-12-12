@@ -46,7 +46,9 @@ test('the featured carousel links each administrator-created event to its own bo
   expect(screen.getByRole('button', { name: 'new genre' })).toBeTruthy();
   const card = screen.getByRole('article', { name: concert.name });
   await user.click(within(card).getByRole('button', { name: 'View details' }));
-  expect(await screen.findByRole('dialog', { name: concert.name })).toBeTruthy();
+  expect(
+    await screen.findByRole('dialog', { name: concert.name }),
+  ).toBeTruthy();
 });
 
 test('loads authenticated events and disables booking for sold-out or started events', async () => {
@@ -225,16 +227,22 @@ test('restores the selected city for the same customer on returning to discovery
 });
 
 test('offers a recently viewed collection and lets the customer clear it', async () => {
-  mockApi((url) => url.endsWith('/login')
-    ? Response.json({token:'customer-token', user:customer})
-    : Response.json({events:[concert]}));
-  const {user} = renderApp('/events');
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : Response.json({ events: [concert] }),
+  );
+  const { user } = renderApp('/events');
   await fillLogin(user);
-  const card = await screen.findByRole('article', {name:concert.name});
-  await user.click(within(card).getByRole('button', {name:'View details'}));
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', {name:'Close'}));
-  await user.click(screen.getByRole('button', {name:'Recently viewed'}));
-  expect(screen.getByRole('article', {name:concert.name})).toBeTruthy();
-  await user.click(screen.getByRole('button', {name:'Clear viewing history'}));
-  expect(screen.queryByRole('button', {name:'Recently viewed'})).toBeNull();
+  const card = await screen.findByRole('article', { name: concert.name });
+  await user.click(within(card).getByRole('button', { name: 'View details' }));
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Recently viewed' }));
+  expect(screen.getByRole('article', { name: concert.name })).toBeTruthy();
+  await user.click(
+    screen.getByRole('button', { name: 'Clear viewing history' }),
+  );
+  expect(screen.queryByRole('button', { name: 'Recently viewed' })).toBeNull();
 });

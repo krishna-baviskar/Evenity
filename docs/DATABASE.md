@@ -120,3 +120,7 @@ Standard output is a single JSON object. Counts and confirmed ticket totals use 
 - **Audit record** captures authorized admin and material booking changes with restricted access and retention.
 
 See [database setup](../README.md#database-setup) for separate development and test instances.
+
+## Programme discovery and favourites
+
+The additive programme migration introduces optional city, language, genre, performer and synopsis columns. Older events keep null values until an administrator supplies details. The favourites migration adds one association per account and event, enforced by a composite primary key. Removing a favourite affects only the authenticated owner's association. The collection reads current event availability and filters out deleted and past performances.

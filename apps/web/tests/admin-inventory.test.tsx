@@ -57,10 +57,14 @@ test('selects persisted events and calculates occupancy across upcoming capacity
       .getAttribute('href'),
   ).toBe('/admin/events/' + next.id + '/edit');
   expect(screen.getByRole('row', { name: /Past performance/ })).toBeTruthy();
-  await user.click(within(panel).getByRole('button', { name: 'Preview venue' }));
-  const preview = await screen.findByRole('dialog', {name:'Matinee'});
-  expect(within(preview).queryByRole('link', {name:'Book tickets'})).toBeNull();
-  await user.click(within(preview).getByRole('button', {name:'Close'}));
+  await user.click(
+    within(panel).getByRole('button', { name: 'Preview venue' }),
+  );
+  const preview = await screen.findByRole('dialog', { name: 'Matinee' });
+  expect(
+    within(preview).queryByRole('link', { name: 'Book tickets' }),
+  ).toBeNull();
+  await user.click(within(preview).getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 

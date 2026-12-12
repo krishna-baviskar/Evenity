@@ -93,3 +93,7 @@ For ENH-01 and ENH-02, the customer wallet opens the booked-seat auditorium at `
 ## Cinema reconstruction
 
 Milestones A and B exercise the existing booking contract through a full-screen cinema. The assigned-seat journey on `/book/:eventId` checks configured inventory, pointer and keyboard inspection, camera preview, view quality, seated perspective, theme changes, portrait controls and the committed PostgreSQL assignment. The general-admission journey on `/events/:eventId` checks configured sightlines and quantity-only checkout. Developer visual approval is pending. [Browser journeys](../tests/webgl-e2e/cinema-gate.spec.ts) · [Screenshots and results](../reports/cinema-visual-gate.md)
+
+## Commercial discovery
+
+The publication journey creates a future assigned-seat event, supplies programme metadata, opens its saved auditorium in a separate customer session, saves and removes a favourite, searches by city and event code, then books and cancels a materialized seat. Both browser configurations exercise PostgreSQL. Database tests also cover favourite ownership and idempotency, clearing metadata, and combined search filters. [Browser journey](../tests/e2e/publication-flow.ts) | [Database regressions](../apps/api/tests/events-search.db.test.ts) | [Captured preview](screenshots/discovery/venue-preview.png)

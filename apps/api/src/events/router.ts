@@ -1,11 +1,16 @@
 import type { EventListResponse, EventResponse } from '@evenity/contracts';
 import { json, Router, type RequestHandler, type Response } from 'express';
 
-import { createAuthentication, requireRoles } from '../auth/access.ts';
+import {
+  createAuthentication,
+  requireIdentity,
+  requireRoles,
+} from '../auth/access.ts';
 import type { Clock, createJwtService } from '../auth/tokens.ts';
 import { findUserIdentity } from '../auth/user-repository.ts';
 import { createBookingRouter } from '../bookings/router.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
+import { withActiveEvent } from './event-lock.ts';
 import { InvalidRequest } from '../http/errors.ts';
 import {
   addSeatsSchema,
@@ -121,9 +126,43 @@ export function createEventRouter(
       response.status(201).json(body);
     },
   );
-  router.get('/', async (_request, response) => {
+  router.get('/favourites', async (request, response) => {
+    response.json({
+      events: await findUpcomingEvents(
+        database,
+        clock(),
+        {},
+        requireIdentity(request).id,
+        true,
+      ),
+    });
+  });
+  router.put('/:id/favourite', async (request, response) => {
+    const eventId = parseEventId(request.params.id);
+    const userId = requireIdentity(request).id;
+    await withActiveEvent(database, eventId, async (tx) => {
+      await tx.favourite.createMany({
+        data: [{ userId, eventId }],
+        skipDuplicates: true,
+      });
+    });
+    response.sendStatus(204);
+  });
+  router.delete('/:id/favourite', async (request, response) => {
+    const eventId = parseEventId(request.params.id);
+    await database.favourite.deleteMany({
+      where: { eventId, userId: requireIdentity(request).id },
+    });
+    response.sendStatus(204);
+  });
+  router.get('/', async (request, response) => {
     const body: EventListResponse = {
-      events: await findUpcomingEvents(database, clock()),
+      events: await findUpcomingEvents(
+        database,
+        clock(),
+        {},
+        requireIdentity(request).id,
+      ),
     };
     response.json(body);
   });
@@ -146,7 +185,12 @@ export function createEventRouter(
     if (!query.success) throw new InvalidRequest(invalidQueryMessage);
 
     const body: EventListResponse = {
-      events: await findUpcomingEvents(database, clock(), query.data),
+      events: await findUpcomingEvents(
+        database,
+        clock(),
+        query.data,
+        requireIdentity(request).id,
+      ),
     };
     response.json(body);
   });

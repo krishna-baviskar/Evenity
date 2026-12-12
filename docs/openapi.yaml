@@ -145,6 +145,34 @@ paths:
           $ref: '#/components/responses/AuthenticationRequired'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/events/favourites:
+    get:
+      operationId: listMyFavouriteEvents
+      summary: List the authenticated account's upcoming saved events
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          $ref: '#/components/responses/EventCollection'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+  /api/events/{id}/favourite:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: saveFavouriteEvent
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Saved or already saved by this account }
+        '404': { description: Event unavailable }
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+    delete:
+      operationId: removeFavouriteEvent
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Removed or already absent for this account }
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
   /api/events/managed:
     get:
       operationId: listManagedEvents
@@ -192,6 +220,11 @@ paths:
         - name: performer
           in: query
           schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          description: Ties are resolved by scheduled start and event ID.
+          schema:
+            { type: string, enum: [upcoming, recent, price-asc, price-desc] }
         - name: eventCode
           in: query
           description: Exact event code, ignoring case and surrounding spaces.
@@ -789,6 +822,9 @@ components:
           updatedAt,
         ]
       properties:
+        favourite:
+          type: boolean
+          description: True when saved by the requesting account. Omitted otherwise.
         id:
           type: string
           format: uuid

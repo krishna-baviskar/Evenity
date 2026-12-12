@@ -1,7 +1,7 @@
 import type { EventDetails } from '@evenity/contracts';
 import {
   Armchair,
-  ArrowUpRight,
+  Box,
   CalendarDays,
   ChartColumn,
   ChevronLeft,
@@ -12,12 +12,16 @@ import {
   Trash2,
   UsersRound,
 } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { Dialog } from '../ui/Dialog.tsx';
 import { Link } from 'react-router-dom';
 
 import { eventArtwork } from '../events/event-artwork.ts';
 import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
 import type { EventAction } from './EventActionDialog.tsx';
+
+const EventVenuePreview = lazy(() => import('../events/EventVenuePreview.tsx'));
 
 export function CommandDisplay({
   upcoming,
@@ -32,6 +36,7 @@ export function CommandDisplay({
   select(id: string): void;
   manage(action: EventAction, event: EventDetails): void;
 }) {
+  const [inspecting, setInspecting] = useState<string>();
   const capacity = upcoming.reduce(
     (sum, event) => sum + BigInt(event.totalCapacity),
     0n,
@@ -200,13 +205,32 @@ export function CommandDisplay({
                 <Armchair size={16} />
                 Manage seats
               </button>
-              {upcoming.some((event) => event.id === selected.id) && (
-                <Link
-                  className="button button-secondary selection-wide"
-                  to={'/book/' + selected.id}
+              <button
+                className="button button-secondary selection-wide"
+                onClick={() => setInspecting(selected.id)}
+              >
+                <Box size={16} /> Preview venue
+              </button>
+              {inspecting === selected.id && (
+                <Dialog
+                  title={selected.name}
+                  description={selected.venue}
+                  busy={false}
+                  dismiss={() => setInspecting(undefined)}
                 >
-                  Preview as customer <ArrowUpRight size={16} />
-                </Link>
+                  <Suspense
+                    fallback={<p role="status">Loading venue layout...</p>}
+                  >
+                    <EventVenuePreview event={selected} />
+                  </Suspense>
+                  <button
+                    className="button button-secondary"
+                    data-initial-focus
+                    onClick={() => setInspecting(undefined)}
+                  >
+                    Close
+                  </button>
+                </Dialog>
               )}
               <button
                 className="selection-delete"

@@ -8,7 +8,7 @@ import { fetchEventSeatMap, listEvents, searchEvents } from './api.ts';
 
 function eventCollection(
   api: AccountApi,
-  scope: 'upcoming' | 'managed',
+  scope: 'upcoming' | 'managed' | 'favourites',
   filters?: EventSearchInput,
 ) {
   const key = eventKey(api.accountId);
@@ -25,6 +25,10 @@ function eventCollection(
 
 export function discoveryEvents(api: AccountApi, filters?: EventSearchInput) {
   return eventCollection(api, 'upcoming', filters);
+}
+
+export function favouriteEvents(api: AccountApi) {
+  return eventCollection(api, 'favourites');
 }
 
 export function managedEvents(api: AccountApi) {

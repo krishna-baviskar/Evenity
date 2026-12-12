@@ -7,26 +7,24 @@ import {
   MapPin,
   Ticket,
 } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
-import { Dialog } from '../ui/Dialog.tsx';
 import { eventAvailability } from './availability.ts';
 import { eventArtwork } from './event-artwork.ts';
 
-const EventVenuePreview = lazy(() => import('./EventVenuePreview.tsx'));
+import { EventDetailsButton } from './EventDetailsButton.tsx';
 
 export function FeaturedEvents({
   events,
   now,
+  onView,
 }: {
   events: EventDetails[];
   now: number;
+  onView(id: string): void;
 }) {
   const [chosen, setChosen] = useState<string>();
-  const [previewId, setPreviewId] = useState<string>();
-  const [details, setDetails] = useState(false);
   const index = Math.max(
     0,
     events.findIndex((event) => event.id === chosen),
@@ -66,15 +64,7 @@ export function FeaturedEvents({
               Book tickets <ArrowRight size={16} />
             </Link>
           )}
-          <button
-            className="button button-secondary"
-            onClick={() => {
-              setPreviewId(undefined);
-              setDetails(true);
-            }}
-          >
-            View details
-          </button>
+          <EventDetailsButton event={event} now={now} onView={onView} />
         </div>
       </div>
       {events.length > 1 && (
@@ -97,88 +87,6 @@ export function FeaturedEvents({
             <ChevronRight />
           </button>
         </div>
-      )}
-      {details && (
-        <Dialog
-          title={event.name}
-          busy={false}
-          dismiss={() => setDetails(false)}
-          description={
-            <>
-              {event.synopsis && <p>{event.synopsis}</p>}
-              <dl className="programme-metadata">
-                {event.city && (
-                  <div>
-                    <dt>City</dt>
-                    <dd>{event.city}</dd>
-                  </div>
-                )}
-                {event.language && (
-                  <div>
-                    <dt>Language</dt>
-                    <dd>{event.language}</dd>
-                  </div>
-                )}
-                {event.genre && (
-                  <div>
-                    <dt>Genre</dt>
-                    <dd>{event.genre}</dd>
-                  </div>
-                )}
-                {event.performer && (
-                  <div>
-                    <dt>Performer</dt>
-                    <dd>{event.performer}</dd>
-                  </div>
-                )}
-              </dl>
-              <p>
-                {event.category} · {event.eventCode}
-              </p>
-              <p>
-                {event.venue} · <Time value={event.dateTime} />
-              </p>
-              <p>
-                {formatInr(event.ticketPriceMinor)} per ticket ·{' '}
-                {unavailable ?? event.seatsAvailable + ' seats available'}
-              </p>
-              <p>
-                {event.bookingMode === 'ASSIGNED_SEATING'
-                  ? 'Assigned seating'
-                  : 'General admission'}
-              </p>
-            </>
-          }
-        >
-          {previewId === event.id && (
-            <Suspense fallback={<p role="status">Opening venue…</p>}>
-              <EventVenuePreview event={event} />
-            </Suspense>
-          )}
-          <div className="actions">
-            <button
-              className="button button-secondary"
-              aria-expanded={previewId === event.id}
-              onClick={() =>
-                setPreviewId(previewId === event.id ? undefined : event.id)
-              }
-            >
-              Experience venue
-            </button>
-            <button
-              className="button button-secondary"
-              data-initial-focus
-              onClick={() => setDetails(false)}
-            >
-              Close
-            </button>
-            {!unavailable && (
-              <Link className="button" to={'/book/' + event.id}>
-                Book tickets
-              </Link>
-            )}
-          </div>
-        </Dialog>
       )}
     </section>
   );

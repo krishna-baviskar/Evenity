@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { timeZone } from '../lib/time.tsx';
 import { ErrorMessage } from '../ui/feedback.tsx';
-import { Button, Input, focusField } from '../ui/forms.tsx';
+import { Button, Input, Select, focusField } from '../ui/forms.tsx';
 import {
   readFilters,
   searchFilters,
@@ -93,6 +93,12 @@ export function SearchForm({
           </Button>
         </div>
         <div className="advanced-filters filter-grid" hidden={!advanced}>
+          <Select name="sort" label="Sort by" defaultValue={values.sort ?? ''}>
+            <option value="">Upcoming first</option>
+            <option value="recent">Recently added</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+          </Select>
           <Input
             name="city"
             label="City"

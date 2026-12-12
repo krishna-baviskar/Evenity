@@ -1,5 +1,9 @@
 import type { EventDetails } from '@evenity/contracts';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, Heart, MapPin } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAccountApi } from '../auth/session.tsx';
+import { refreshQueries } from '../lib/server-state.ts';
+import { saveFavourite } from './api.ts';
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -7,16 +11,26 @@ import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
 import { Button } from '../ui/forms.tsx';
 import { eventAvailability } from './availability.ts';
+import { EventDetailsButton } from './EventDetailsButton.tsx';
 import { eventArtwork } from './event-artwork.ts';
 
 export function EventCard({
   event,
   now,
+  onView,
 }: {
   event: EventDetails;
   now: number;
+  onView(id: string): void;
 }) {
   const titleId = useId();
+  const api = useAccountApi();
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: () =>
+      api.call((token) => saveFavourite(token, event.id, !event.favourite)),
+    onSuccess: () => refreshQueries(client, api, 'events'),
+  });
   const unavailable = eventAvailability(event, now);
   return (
     <article className="event-card" aria-labelledby={titleId}>
@@ -39,6 +53,16 @@ export function EventCard({
           {unavailable ?? event.seatsAvailable + ' seats available'}
         </p>
         <div className="event-card-actions">
+          <button
+            type="button"
+            className="round-control"
+            aria-pressed={Boolean(event.favourite)}
+            aria-label={'Favourite ' + event.name}
+            disabled={save.isPending}
+            onClick={() => save.mutate()}
+          >
+            <Heart size={16} fill={event.favourite ? 'currentColor' : 'none'} />
+          </button>
           <strong>{formatInr(event.ticketPriceMinor)}</strong>
           {unavailable ? (
             <Button disabled>Book tickets</Button>
@@ -52,6 +76,10 @@ export function EventCard({
             </Link>
           )}
         </div>
+        <EventDetailsButton event={event} now={now} onView={onView} />
+        {save.isError && (
+          <p role="alert">Could not update favourites. Try again.</p>
+        )}
       </div>
     </article>
   );

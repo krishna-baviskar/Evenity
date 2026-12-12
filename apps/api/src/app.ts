@@ -28,7 +28,7 @@ export function createApp(options?: AppOptions) {
   if (options?.corsOrigin) {
     app.use(
       createCors(options.corsOrigin, (path) =>
-        /^\/api\/events\/[^/]+\/?$/i.test(path)
+        /^\/api\/events\/[^/]+(?:\/favourite)?\/?$/i.test(path)
           ? 'GET, POST, PUT, DELETE'
           : 'GET, POST',
       ),

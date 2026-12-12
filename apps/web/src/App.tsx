@@ -62,6 +62,10 @@ function AppRoutes() {
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route element={<RequireSession />}>
+                  <Route
+                    path="/favourites"
+                    element={<EventsPage favouritesOnly />}
+                  />
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/book" element={<EventsPage choosingEvent />} />
                   <Route path="/book/:eventId" element={<BookPage />} />
