@@ -91,6 +91,7 @@ async function expectCodes(query: object, expected: readonly string[]) {
 }
 
 test.each([
+  ['an event code', { eventCode: ' glow-city ' }, ['GLOW-CITY']],
   ['a full name', { name: 'Night Glow Live' }, ['GLOW-CITY']],
   [
     'partial and mixed-case names',
