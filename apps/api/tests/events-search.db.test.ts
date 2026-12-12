@@ -264,3 +264,9 @@ test('customers can save and remove favourites repeatedly without sharing their 
   for (let i = 0; i < 2; i++) await context.api.delete(target).auth(context.customerToken, {type:'bearer'}).expect(204);
   expect((await list(context.customerToken)).body.events).toEqual([]);
 });
+
+test('sorts matching events by ticket price, using schedule and event ID to break ties', async () => {
+  await expectCodes({name:'Night Glow',sort:'price-desc'}, ['GLOW-CITY','GLOW-RIVER']);
+  await expectCodes({name:'Night Glow',sort:'price-asc'}, ['GLOW-RIVER','GLOW-CITY']);
+  await search().query({sort:'random'}).expect(400);
+});
