@@ -79,6 +79,11 @@ test('validates quantity, submits once while pending, and reveals the committed 
   const ticket = screen.getByRole('article', { name: concert.name });
   expect(within(ticket).getByText('₹2,000.02')).toBeTruthy();
   expect(within(ticket).getByText(confirmation.booking.id)).toBeTruthy();
+  expect(
+    screen
+      .getByRole('link', { name: /Explore the venue/i })
+      .getAttribute('href'),
+  ).toBe('/bookings/' + confirmation.booking.id + '/experience');
   expect(screen.getByText(/price changed/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Confirm booking' })).toBeNull();
   await waitFor(() =>

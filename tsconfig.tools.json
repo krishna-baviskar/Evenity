@@ -12,6 +12,8 @@
     "vitest.db.config.ts",
     "vitest.coverage.config.ts",
     "playwright.config.ts",
-    "tests/e2e/**/*.ts"
+    "playwright.webgl.config.ts",
+    "tests/e2e/**/*.ts",
+    "tests/webgl-e2e/**/*.ts"
   ]
 }

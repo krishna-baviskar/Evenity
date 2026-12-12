@@ -26,7 +26,8 @@
     "test": "vitest run",
     "test:coverage": "node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --config vitest.coverage.config.ts --coverage",
     "test:db": "node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --config vitest.db.config.ts",
-    "test:e2e": "node --env-file-if-exists=.env ./node_modules/playwright/cli.js test"
+    "test:e2e": "node --env-file-if-exists=.env ./node_modules/playwright/cli.js test",
+    "test:e2e:webgl": "node --env-file-if-exists=.env ./node_modules/playwright/cli.js test --config playwright.webgl.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

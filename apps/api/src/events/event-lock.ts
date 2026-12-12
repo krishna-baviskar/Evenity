@@ -1,7 +1,11 @@
-import type { Prisma, PrismaClient } from '../generated/prisma/client.ts';
+import type {
+  BookingMode,
+  Prisma,
+  PrismaClient,
+} from '../generated/prisma/client.ts';
 import { EventNotFound } from './errors.ts';
 
-interface LockedEvent {
+export interface LockedEvent {
   eventCode: string;
   name: string;
   venue: string;
@@ -10,6 +14,7 @@ interface LockedEvent {
   ticketPriceMinor: number;
   seatsAvailable: number;
   totalCapacity: number;
+  bookingMode: BookingMode;
   deletedAt: Date | null;
 }
 
@@ -50,6 +55,7 @@ export async function lockEvent(
     SELECT "code" AS "eventCode", "name", "venue", "category",
            "starts_at" AS "dateTime", "ticket_price_minor" AS "ticketPriceMinor",
            "available_seats" AS "seatsAvailable", "total_capacity" AS "totalCapacity",
+           "booking_mode" AS "bookingMode",
            "deleted_at" AS "deletedAt"
     FROM "events"
     WHERE "id" = ${id}::uuid AND (${includeDeleted} OR "deleted_at" IS NULL)

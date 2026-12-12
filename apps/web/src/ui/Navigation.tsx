@@ -1,16 +1,57 @@
-import { Ticket } from 'lucide-react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Moon, Sun, Ticket } from 'lucide-react';
+import {
+  Link,
+  matchPath,
+  NavLink,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 
 import { useAuth } from '../auth/session.tsx';
 import { Button } from './forms.tsx';
+import { useAppearance } from './Appearance.tsx';
+import { CustomerNavigation } from './CustomerNavigation.tsx';
 
 export function Navigation() {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const appearance = useAppearance();
+  const checkout =
+    matchPath('/book/:eventId?', pathname) ??
+    matchPath('/events/:eventId', pathname);
+  const adminWorkspace =
+    session?.user.role === 'ADMIN' && /^\/admin(?:\/|$)/.test(pathname);
+  const tab = adminWorkspace
+    ? 'admin'
+    : checkout
+      ? 'booking'
+      : matchPath('/events', pathname)
+        ? 'events'
+        : matchPath('/bookings/*', pathname)
+          ? 'wallet'
+          : undefined;
+  if (session && tab) {
+    return (
+      <CustomerNavigation
+        key={session.user.id}
+        tab={tab}
+        eventId={checkout?.params.eventId}
+        appearance={appearance}
+      />
+    );
+  }
+  const workspace = Boolean(session && /^\/(admin|book|events)/.test(pathname));
   return (
-    <header className="site-header">
+    <header
+      className={'site-header' + (workspace ? ' workspace-nav' : '')}
+      data-theme={appearance.light ? 'light' : 'dark'}
+    >
       <nav className="shell nav" aria-label="Main navigation">
-        <Link className="wordmark" to="/">
+        <Link
+          className="wordmark"
+          to={workspace ? (adminWorkspace ? '/admin' : '/events') : '/'}
+        >
           <span className="brand-mark" aria-hidden="true">
             <Ticket size={21} />
           </span>{' '}
@@ -19,12 +60,42 @@ export function Navigation() {
         <div className="nav-links">
           {session ? (
             <>
-              <NavLink to="/events">Events</NavLink>
-              <NavLink to="/bookings">My Bookings</NavLink>
+              {!adminWorkspace && (
+                <>
+                  <NavLink to="/events">Events</NavLink>
+                  <NavLink to="/bookings">My Bookings</NavLink>
+                </>
+              )}
               {session.user.role === 'ADMIN' && (
                 <NavLink to="/admin">Command centre</NavLink>
               )}
-              <span className="account-name">{session.user.name}</span>
+              {workspace && (
+                <button
+                  className="nav-icon"
+                  aria-label={
+                    appearance.light
+                      ? 'Switch to dark theme'
+                      : 'Switch to light theme'
+                  }
+                  title={appearance.light ? 'Dark theme' : 'Light theme'}
+                  onClick={() =>
+                    appearance.choose(appearance.light ? 'dark' : 'light')
+                  }
+                >
+                  {appearance.light ? <Moon /> : <Sun />}
+                </button>
+              )}
+              <span className="account-name" title={session.user.name}>
+                {workspace
+                  ? session.user.name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((word) => word[0])
+                      .join('')
+                      .toUpperCase()
+                  : session.user.name}
+              </span>
               <Button
                 className="button-secondary"
                 onClick={() => {

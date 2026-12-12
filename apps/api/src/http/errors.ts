@@ -15,6 +15,7 @@ import {
   BookingNotFound,
   EventAlreadyStarted,
   InsufficientSeats,
+  SeatUnavailable,
 } from '../bookings/errors.ts';
 import {
   EventCodeConflict,
@@ -137,6 +138,16 @@ export const handleApiError: ErrorRequestHandler = (
     return;
   }
 
+  if (error instanceof SeatUnavailable) {
+    sendApiError(
+      response,
+      409,
+      'SEAT_UNAVAILABLE',
+      'One or more selected seats are already reserved.',
+    );
+    return;
+  }
+
   if (error instanceof InventoryLimitExceeded) {
     sendApiError(
       response,
@@ -209,7 +220,11 @@ export const handleApiError: ErrorRequestHandler = (
       response,
       413,
       'BODY_TOO_LARGE',
-      'Request body exceeds 8 KiB.',
+      error instanceof Error &&
+        'limit' in error &&
+        typeof error.limit === 'number'
+        ? 'Request body exceeds ' + error.limit / 1024 + ' KiB.'
+        : 'Request body exceeds the size limit.',
     );
     return;
   }

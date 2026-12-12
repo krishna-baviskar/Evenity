@@ -67,10 +67,14 @@ export function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-export function renderApp(entry: InitialEntry = '/') {
-  const router = createMemoryRouter([{ path: '*', element: <App /> }], {
-    initialEntries: [entry],
-  });
+export function renderApp(
+  entry: InitialEntry = '/',
+  props?: Parameters<typeof App>[0],
+) {
+  const router = createMemoryRouter(
+    [{ path: '*', element: <App {...props} /> }],
+    { initialEntries: [entry] },
+  );
   const { unmount } = render(<RouterProvider router={router} />);
   return {
     router,

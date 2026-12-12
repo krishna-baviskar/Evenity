@@ -1,9 +1,12 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../auth/session.tsx';
 
 export function Footer() {
   const { session } = useAuth();
+  const { pathname } = useLocation();
+  if (session?.user.role === 'ADMIN' && pathname.startsWith('/admin'))
+    return null;
   return (
     <footer className="site-footer">
       <div className="shell footer-inner">

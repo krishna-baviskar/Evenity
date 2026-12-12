@@ -21,24 +21,28 @@ export function signedInDestination(
   const url = URL.parse(candidate, origin);
   if (!url || url.origin !== origin) return home;
   const allowedForEveryone =
-    /^\/(?:events(?:\/[a-f0-9-]+)?|book\/[a-f0-9-]+|bookings)\/?$/i;
+    /^\/(?:(?:events|book)(?:\/[a-f0-9-]+)?|bookings(?:\/[a-f0-9-]+\/experience)?)\/?$/i;
   const allowedForAdmin =
     /^\/admin(?:\/events(?:\/new|\/[a-f0-9-]+\/edit)?)?\/?$/i;
   if (
     allowedForEveryone.test(url.pathname) ||
     (role === 'ADMIN' && allowedForAdmin.test(url.pathname))
   ) {
-    return url.pathname + url.search;
+    return url.pathname + url.search + url.hash;
   }
   return home;
 }
 
 export function RequireSession({ adminOnly = false }: { adminOnly?: boolean }) {
   const { session } = useAuth();
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
   if (!session)
     return (
-      <Navigate to="/login" replace state={{ returnTo: pathname + search }} />
+      <Navigate
+        to="/login"
+        replace
+        state={{ returnTo: pathname + search + hash }}
+      />
     );
   if (adminOnly && session.user.role !== 'ADMIN') {
     return (

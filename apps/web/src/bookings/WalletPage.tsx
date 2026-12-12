@@ -17,14 +17,9 @@ import {
 } from '../ui/feedback.tsx';
 import { Button, Select } from '../ui/forms.tsx';
 import { cancelBooking } from './api.ts';
+import { isUpcomingBooking } from './booking-state.ts';
 import { bookingHistory, readFreshHistory } from './queries.ts';
 import { TicketCard } from './TicketCard.tsx';
-
-function eligible(ticket: BookingHistoryEntry, now: number) {
-  return (
-    ticket.status === 'CONFIRMED' && Date.parse(ticket.event.dateTime) > now
-  );
-}
 
 const rejectionMessages: Record<string, string> = {
   BOOKING_ALREADY_CANCELLED: 'This booking was already cancelled.',
@@ -51,7 +46,7 @@ export default function WalletPage() {
   const tickets = history.data?.bookings ?? [];
   const now = useStartClock(tickets.map((ticket) => ticket.event.dateTime));
   const visible = tickets.filter((ticket) => {
-    if (view === 'upcoming') return eligible(ticket, now);
+    if (view === 'upcoming') return isUpcomingBooking(ticket, now);
     if (view === 'past') return Date.parse(ticket.event.dateTime) <= now;
     if (view === 'cancelled') return ticket.status === 'CANCELLED';
     return true;
@@ -62,7 +57,7 @@ export default function WalletPage() {
     const current = history.data?.bookings.find(
       (booking) => booking.id === selected.id,
     );
-    if (!current || !eligible(current, Date.now())) {
+    if (!current || !isUpcomingBooking(current, Date.now())) {
       setSelected(undefined);
       setFeedback({
         tone: 'error',
@@ -193,13 +188,21 @@ export default function WalletPage() {
                   event={ticket.event}
                   cancelledAt={ticket.cancelledAt}
                 >
-                  {eligible(ticket, now) && (
-                    <Button
-                      className="button-secondary"
-                      onClick={() => setSelected(ticket)}
-                    >
-                      Cancel booking
-                    </Button>
+                  {isUpcomingBooking(ticket, now) && (
+                    <div className="actions">
+                      <Link
+                        className="button button-secondary"
+                        to={'/bookings/' + ticket.id + '/experience'}
+                      >
+                        Experience in 3D
+                      </Link>
+                      <Button
+                        className="button-secondary"
+                        onClick={() => setSelected(ticket)}
+                      >
+                        Cancel booking
+                      </Button>
+                    </div>
                   )}
                 </TicketCard>
               ))}

@@ -75,6 +75,36 @@ const authenticationError = {
   },
 };
 
+test('the managed catalogue includes past and future events and is restricted to administrators', async () => {
+  const past = await context.createEvent(
+    eventInput('MANAGED-PAST', { dateTime: eventTime(-1) }),
+  );
+  const future = await context.createEvent(eventInput('MANAGED-FUTURE'));
+  const deleted = await context.createEvent(eventInput('MANAGED-DELETED'));
+  await context.database.event.update({
+    where: { id: deleted.id },
+    data: { deletedAt: testClock() },
+  });
+  const path = '/api/events/managed';
+  const result = await context.api
+    .get(path)
+    .auth(context.adminToken, { type: 'bearer' })
+    .expect(200);
+  expect(result.body.events).toEqual(expect.arrayContaining([past, future]));
+  expect(result.body.events).not.toContainEqual(deleted);
+  await context.api
+    .get(path)
+    .auth(context.customerToken, { type: 'bearer' })
+    .expect(403);
+  await context.api.get(path).expect(401);
+  const discovery = await context.api
+    .get('/api/events')
+    .auth(context.customerToken, { type: 'bearer' })
+    .expect(200);
+  expect(discovery.body.events).toContainEqual(future);
+  expect(discovery.body.events).not.toContainEqual(past);
+});
+
 test.each(['/api/events', '/api/events/search'])(
   'requires a bearer token on %s',
   async (path) => {

@@ -7,6 +7,7 @@ import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
 import { Button } from '../ui/forms.tsx';
 import { eventAvailability } from './availability.ts';
+import { eventArtwork } from './event-artwork.ts';
 
 export function EventCard({
   event,
@@ -20,6 +21,7 @@ export function EventCard({
   return (
     <article className="event-card" aria-labelledby={titleId}>
       <div className="event-card-band" data-category={event.category}>
+        <img src={eventArtwork(event.category)} loading="lazy" alt="" />
         <span className="category">{event.category}</span>
         <span className="event-code">{event.eventCode}</span>
       </div>

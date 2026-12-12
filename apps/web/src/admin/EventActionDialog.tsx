@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 
 import { useAccountApi } from '../auth/session.tsx';
-import { discoveryEvents } from '../events/queries.ts';
+import { managedEvents } from '../events/queries.ts';
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
 import { maxEventInteger, parseWholeNumber } from '../lib/numbers.ts';
 import { refreshQueries } from '../lib/server-state.ts';
@@ -71,7 +71,7 @@ export function EventActionDialog({
               addEventSeats(token, event.id, { seats }),
             );
       if (!api.isCurrent()) return;
-      const { queryKey } = discoveryEvents(api);
+      const { queryKey } = managedEvents(api);
       await client.cancelQueries({ queryKey });
       if (!api.isCurrent()) return;
       client.setQueryData(

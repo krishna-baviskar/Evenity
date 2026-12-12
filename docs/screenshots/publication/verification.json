@@ -1,0 +1,18 @@
+{
+  "eventId": "9cbaac03-9e0d-4a0d-81ca-7e5a2a40442d",
+  "eventCode": "AMBER-413FC9CD",
+  "name": "An Evening in Amber",
+  "startsAt": "2026-12-18T14:00:00.000Z",
+  "venue": "Lantern Theatre, Mumbai",
+  "bookingMode": "ASSIGNED_SEATING",
+  "capacity": 14,
+  "availableAtPublication": 14,
+  "bookingId": "343d609e-1ea7-4f2e-b238-b04aec00c20f",
+  "seat": "C-A1",
+  "unitPriceMinor": 79825,
+  "totalPriceMinor": "79825",
+  "currency": "INR",
+  "availableAfterBooking": 13,
+  "availableAfterCancellation": 14,
+  "finalBookingStatus": "CANCELLED"
+}

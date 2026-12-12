@@ -1,14 +1,22 @@
-import type { BookingResponse } from '@evenity/contracts';
+import type { BookingHistoryEntry, BookingResponse } from '@evenity/contracts';
 
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
+
+export function isUpcomingBooking(ticket: BookingHistoryEntry, now: number) {
+  return (
+    ticket.status === 'CONFIRMED' && Date.parse(ticket.event.dateTime) > now
+  );
+}
 
 export interface BookingReview {
   tickets: number;
   estimateMinor: bigint;
+  seatIds?: string[] | undefined;
 }
 
 type BookingConflict =
   | 'INSUFFICIENT_SEATS'
+  | 'SEAT_UNAVAILABLE'
   | 'EVENT_UNAVAILABLE'
   | 'EVENT_ALREADY_STARTED'
   | 'AUTHENTICATION_REQUIRED'
@@ -36,6 +44,7 @@ export function bookingRejection(error: unknown): BookingState {
 
   if (error instanceof ApiError) {
     if (error.status === 401) return { stage: 'AUTHENTICATION_REQUIRED' };
+    if (error.code === 'SEAT_UNAVAILABLE') return { stage: 'SEAT_UNAVAILABLE' };
     if (error.code === 'INSUFFICIENT_SEATS')
       return { stage: 'INSUFFICIENT_SEATS' };
     if (error.code === 'EVENT_ALREADY_STARTED')
@@ -49,6 +58,8 @@ export function bookingMessage(stage: BookingState['stage']) {
   switch (stage) {
     case 'INSUFFICIENT_SEATS':
       return 'There are fewer seats available. Choose a new quantity.';
+    case 'SEAT_UNAVAILABLE':
+      return 'One or more selected seats were just reserved. Choose another available seat.';
     case 'EVENT_ALREADY_STARTED':
       return 'This event has already started.';
     case 'EVENT_UNAVAILABLE':

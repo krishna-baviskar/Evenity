@@ -37,6 +37,7 @@ export function createBookingRouter(database: PrismaClient, clock: Clock) {
         userId,
         input.data.tickets,
         clock,
+        input.data.seatIds,
       );
       response.status(201).json(booking);
     },
@@ -53,8 +54,11 @@ export function createPersonalBookingRouter(
     const { id: userId } = requireIdentity(request);
     const bookings = await findPersonalBookings(database, userId);
     const body: BookingHistoryResponse = {
-      bookings: bookings.map(({ event, ...booking }) => ({
-        ...toBookingLifecycleDetails(booking),
+      bookings: bookings.map(({ event, bookingSeats, ...booking }) => ({
+        ...toBookingLifecycleDetails(
+          booking,
+          bookingSeats.map((row) => row.seatId),
+        ),
         event: toBookingEventDetails(event),
       })),
     };

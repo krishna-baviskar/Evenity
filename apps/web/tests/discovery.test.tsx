@@ -12,6 +12,40 @@ import {
   renderApp,
 } from './render-app.tsx';
 
+test('the featured carousel links each administrator-created event to its own booking route', async () => {
+  const second = {
+    ...concert,
+    id: 'c8daed80-340f-4ae3-ae41-d48a86815d6e',
+    category: 'new genre',
+    name: 'Second performance',
+  };
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : Response.json({ events: [concert, second] }),
+  );
+  const { user } = renderApp('/events');
+  await fillLogin(user);
+  const feature = await screen.findByRole('region', {
+    name: 'Featured events',
+  });
+  expect(
+    within(feature)
+      .getByRole('link', { name: 'Book tickets' })
+      .getAttribute('href'),
+  ).toBe('/book/' + concert.id);
+  await user.click(
+    within(feature).getByRole('button', { name: 'Next featured event' }),
+  );
+  expect(within(feature).getByText(second.name)).toBeTruthy();
+  expect(
+    within(feature)
+      .getByRole('link', { name: 'Book tickets' })
+      .getAttribute('href'),
+  ).toBe('/book/' + second.id);
+  expect(screen.getByRole('button', { name: 'new genre' })).toBeTruthy();
+});
+
 test('loads authenticated events and disables booking for sold-out or started events', async () => {
   const listing = deferred<Response>();
   const fetch = mockApi((url) =>
@@ -84,6 +118,57 @@ test('leaves a retry control on read errors and shows the empty list after recov
   available = true;
   await user.click(retry);
   expect(await screen.findByText('No upcoming events')).toBeTruthy();
+});
+
+test('customers can refresh the empty programme and book the newly published event', async () => {
+  let published = false;
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ token: 'customer-token', user: customer })
+      : Response.json({ events: published ? [concert] : [] }),
+  );
+  const { user } = renderApp('/events');
+  await fillLogin(user);
+  const programme = await screen.findByRole('region', {
+    name: 'No upcoming events',
+  });
+  expect(screen.queryByRole('link', { name: /Book tickets/i })).toBeNull();
+
+  published = true;
+  await user.click(
+    within(programme).getByRole('button', { name: 'Refresh events' }),
+  );
+  const featured = await screen.findByRole('region', {
+    name: 'Featured events',
+  });
+  expect(
+    within(featured)
+      .getByRole('link', { name: 'Book tickets' })
+      .getAttribute('href'),
+  ).toBe('/book/' + concert.id);
+});
+
+test('customers can browse the published programme directly from an empty search', async () => {
+  mockApi((url) => {
+    if (url.endsWith('/login'))
+      return Response.json({ token: 'customer-token', user: customer });
+    return Response.json({ events: url.includes('/search?') ? [] : [concert] });
+  });
+  const { user, router } = renderApp('/events?name=missing&category=cinema');
+  await fillLogin(user);
+  const results = await screen.findByRole('region', {
+    name: 'No matching events',
+  });
+  expect(screen.queryByRole('link', { name: /Book tickets/i })).toBeNull();
+  await user.click(
+    within(results).getByRole('link', { name: 'Browse all events' }),
+  );
+  expect(router.state.location.search).toBe('');
+  expect(
+    await screen.findByRole('link', {
+      name: 'Book tickets for ' + concert.name,
+    }),
+  ).toBeTruthy();
 });
 
 test('ends the current session when the server rejects its bearer token', async () => {

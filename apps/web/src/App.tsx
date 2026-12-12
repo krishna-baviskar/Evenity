@@ -1,6 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Link,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 
 import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
@@ -8,7 +14,9 @@ import { RequireSession } from './auth/navigation.tsx';
 import { AuthProvider } from './auth/session.tsx';
 import LandingPage from './LandingPage.tsx';
 import { retryRead } from './lib/server-state.ts';
+import { ExperienceModeProvider } from './spatial/experience-mode.tsx';
 import { Footer } from './ui/Footer.tsx';
+import { AppearanceProvider } from './ui/Appearance.tsx';
 import { Navigation } from './ui/Navigation.tsx';
 import { RouteBoundary } from './ui/RouteBoundary.tsx';
 import { Skeleton } from './ui/feedback.tsx';
@@ -16,17 +24,28 @@ import { Skeleton } from './ui/feedback.tsx';
 const EventsPage = lazy(() => import('./events/EventsPage.tsx'));
 const BookPage = lazy(() => import('./bookings/BookPage.tsx'));
 const WalletPage = lazy(() => import('./bookings/WalletPage.tsx'));
+const BookingExperiencePage = lazy(
+  () => import('./bookings/BookingExperiencePage.tsx'),
+);
 const AdminEventsPage = lazy(() => import('./admin/AdminEventsPage.tsx'));
 const EventEditorPage = lazy(() => import('./admin/EventEditorPage.tsx'));
 
 function AppRoutes() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (pathname !== previousPath.current) main.current?.focus();
+  const pageContent = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (pathname !== previousPath.current && hash !== '#event-search') {
+      main.current?.focus({ preventScroll: true });
+      if (navigationType !== 'POP') {
+        document.documentElement.scrollTop = 0;
+        if (pageContent.current) pageContent.current.scrollTop = 0;
+      }
+    }
     previousPath.current = pathname;
-  }, [pathname]);
+  }, [pathname, hash, navigationType]);
 
   return (
     <>
@@ -34,47 +53,61 @@ function AppRoutes() {
         Skip to content
       </a>
       <Navigation />
-      <main className="shell main" id="main" tabIndex={-1} ref={main}>
-        <RouteBoundary key={pathname}>
-          <Suspense fallback={<Skeleton message="Loading page…" />}>
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route element={<RequireSession />}>
-                <Route path="/events" element={<EventsPage />} />
-                <Route path="/book/:eventId" element={<BookPage />} />
-                <Route path="/events/:eventId" element={<BookPage />} />
-                <Route path="/bookings" element={<WalletPage />} />
-              </Route>
-              <Route element={<RequireSession adminOnly />}>
-                <Route path="/admin" element={<AdminEventsPage />} />
-                <Route path="/admin/events" element={<AdminEventsPage />} />
-                <Route path="/admin/events/new" element={<EventEditorPage />} />
+      <div className="page-content" ref={pageContent}>
+        <main className="shell main" id="main" tabIndex={-1} ref={main}>
+          <RouteBoundary key={pathname}>
+            <Suspense fallback={<Skeleton message="Loading page…" />}>
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route element={<RequireSession />}>
+                  <Route path="/events" element={<EventsPage />} />
+                  <Route path="/book" element={<EventsPage choosingEvent />} />
+                  <Route path="/book/:eventId" element={<BookPage />} />
+                  <Route path="/events/:eventId" element={<BookPage />} />
+                  <Route path="/bookings" element={<WalletPage />} />
+                  <Route
+                    path="/bookings/:bookingId/experience"
+                    element={<BookingExperiencePage />}
+                  />
+                </Route>
+                <Route element={<RequireSession adminOnly />}>
+                  <Route path="/admin" element={<AdminEventsPage />} />
+                  <Route path="/admin/events" element={<AdminEventsPage />} />
+                  <Route
+                    path="/admin/events/new"
+                    element={<EventEditorPage />}
+                  />
+                  <Route
+                    path="/admin/events/:id/edit"
+                    element={<EventEditorPage />}
+                  />
+                </Route>
                 <Route
-                  path="/admin/events/:id/edit"
-                  element={<EventEditorPage />}
+                  path="*"
+                  element={
+                    <section>
+                      <h1>Page not found</h1>
+                      <Link to="/">Back to Evenity</Link>
+                    </section>
+                  }
                 />
-              </Route>
-              <Route
-                path="*"
-                element={
-                  <section>
-                    <h1>Page not found</h1>
-                    <Link to="/">Back to Evenity</Link>
-                  </section>
-                }
-              />
-            </Routes>
-          </Suspense>
-        </RouteBoundary>
-      </main>
-      <Footer />
+              </Routes>
+            </Suspense>
+          </RouteBoundary>
+        </main>
+        <Footer />
+      </div>
     </>
   );
 }
 
-export function App() {
+export function App({
+  webglSupportedOverride,
+}: {
+  webglSupportedOverride?: boolean;
+} = {}) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -87,7 +120,15 @@ export function App() {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <AppRoutes />
+        <ExperienceModeProvider
+          {...(webglSupportedOverride !== undefined
+            ? { webglSupported: webglSupportedOverride }
+            : {})}
+        >
+          <AppearanceProvider>
+            <AppRoutes />
+          </AppearanceProvider>
+        </ExperienceModeProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

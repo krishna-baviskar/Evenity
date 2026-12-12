@@ -20,6 +20,7 @@ type BookingDetailsRecord = Pick<
 
 export function toBookingDetails(
   booking: BookingDetailsRecord,
+  seatIds?: readonly string[],
 ): BookingDetails {
   return {
     id: booking.id,
@@ -30,14 +31,16 @@ export function toBookingDetails(
     currency: booking.currency,
     bookedAt: booking.bookedAt.toISOString(),
     status: booking.status,
+    ...(seatIds && seatIds.length > 0 ? { seatIds: [...seatIds] } : {}),
   };
 }
 
 export function toBookingLifecycleDetails(
   booking: BookingDetailsRecord & Pick<Booking, 'cancelledAt'>,
+  seatIds?: readonly string[],
 ): BookingLifecycleDetails {
   return {
-    ...toBookingDetails(booking),
+    ...toBookingDetails(booking, seatIds),
     cancelledAt: booking.cancelledAt?.toISOString() ?? null,
   };
 }

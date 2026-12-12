@@ -15,6 +15,12 @@ import {
   type EventUpdate,
 } from './event-input.ts';
 import { withActiveEvent } from './event-lock.ts';
+import {
+  materializeSeats,
+  replaceVenueSeats,
+  type VenueConfiguration,
+} from './venue-seating.ts';
+import { InvalidRequest } from '../http/errors.ts';
 
 const eventCodeConstraint = z.object({
   driverAdapterError: z.object({
@@ -34,6 +40,7 @@ const eventFields = {
   ticketPriceMinor: true,
   seatsAvailable: true,
   totalCapacity: true,
+  bookingMode: true,
   createdAt: true,
   updatedAt: true,
 } as const satisfies Prisma.EventSelect;
@@ -41,21 +48,41 @@ const eventFields = {
 function toEventDetails(
   event: Prisma.EventGetPayload<{ select: typeof eventFields }>,
 ): EventDetails {
+  const { bookingMode, ...base } = event;
   return {
-    ...event,
+    ...base,
     dateTime: event.dateTime.toISOString(),
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
+    ...(bookingMode === 'ASSIGNED_SEATING' ? { bookingMode } : {}),
   };
 }
 
 export async function createEvent(
   database: PrismaClient,
   input: EventCreation,
+  venue?: VenueConfiguration,
 ): Promise<EventDetails> {
+  const seats =
+    venue?.bookingMode === 'ASSIGNED_SEATING'
+      ? materializeSeats(venue.blocks ?? [])
+      : undefined;
+  if (seats && seats.length !== input.seatsAvailable)
+    throw new InvalidRequest(
+      'Capacity must match the number of assigned seats.',
+    );
+
   const event = await database.event
     .create({
-      data: { ...input, totalCapacity: input.seatsAvailable },
+      data: {
+        ...input,
+        totalCapacity: input.seatsAvailable,
+        ...(venue && {
+          bookingMode: venue.bookingMode,
+          venueLayout: venue as Prisma.InputJsonObject,
+        }),
+        ...(seats && { eventSeats: { createMany: { data: seats } } }),
+      },
       select: eventFields,
     })
     .catch(translateEventCodeConflict);
@@ -93,11 +120,37 @@ export async function findUpcomingEvents(
   return events.map(toEventDetails);
 }
 
+export async function findManagedEvents(
+  database: PrismaClient,
+): Promise<EventDetails[]> {
+  const events = await database.event.findMany({
+    where: { deletedAt: null },
+    orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
+    select: eventFields,
+  });
+  return events.map(toEventDetails);
+}
+
 export async function updateEvent(
   database: PrismaClient,
   id: string,
-  changes: EventUpdate,
+  { venueConfiguration, ...changes }: EventUpdate,
 ): Promise<EventDetails> {
+  if (venueConfiguration) {
+    return withActiveEvent(database, id, async (transaction) => {
+      const layout = await replaceVenueSeats(
+        transaction,
+        id,
+        venueConfiguration,
+      );
+      const event = await transaction.event.update({
+        where: { id },
+        data: { ...changes, ...layout },
+        select: eventFields,
+      });
+      return toEventDetails(event);
+    }).catch(translateEventCodeConflict);
+  }
   const [event] = await database.event
     .updateManyAndReturn({
       where: { id, deletedAt: null },
@@ -134,20 +187,50 @@ export async function addEventSeats(
   id: string,
   seats: number,
 ): Promise<EventDetails> {
-  const event = await withActiveEvent(database, id, (transaction, current) => {
-    if (seats > maxEventInteger - current.totalCapacity) {
-      throw new InventoryLimitExceeded();
-    }
+  const event = await withActiveEvent(
+    database,
+    id,
+    async (transaction, current) => {
+      if (seats > maxEventInteger - current.totalCapacity) {
+        throw new InventoryLimitExceeded();
+      }
 
-    return transaction.event.update({
-      where: { id },
-      data: {
-        seatsAvailable: { increment: seats },
-        totalCapacity: { increment: seats },
-      },
-      select: eventFields,
-    });
-  });
+      if (current.bookingMode === 'ASSIGNED_SEATING') {
+        if (seats > 2_000 - current.totalCapacity) {
+          throw new InventoryLimitExceeded();
+        }
+        const previous = await transaction.eventSeat.aggregate({
+          where: { eventId: id, seatId: { startsWith: 'EXT-' } },
+          _max: { seatNumber: true },
+        });
+        const lastNumber = Math.max(
+          current.totalCapacity,
+          previous._max.seatNumber ?? 0,
+        );
+        const overflowSeats = Array.from({ length: seats }, (_, idx) => {
+          const seatNumber = lastNumber + idx + 1;
+          return {
+            eventId: id,
+            seatId: `EXT-${seatNumber}`,
+            blockId: 'overflow',
+            rowLabel: 'EXT',
+            seatNumber,
+            seatClass: 'classic',
+          };
+        });
+        await transaction.eventSeat.createMany({ data: overflowSeats });
+      }
+
+      return transaction.event.update({
+        where: { id },
+        data: {
+          seatsAvailable: { increment: seats },
+          totalCapacity: { increment: seats },
+        },
+        select: eventFields,
+      });
+    },
+  );
   return toEventDetails(event);
 }
 

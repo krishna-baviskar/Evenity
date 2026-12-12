@@ -1,21 +1,16 @@
 import type { EventDetails } from '@evenity/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { List, Plus, RefreshCw } from 'lucide-react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
-import { discoveryEvents } from '../events/queries.ts';
+import { managedEvents } from '../events/queries.ts';
 import { formatInr } from '../lib/money.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
-import {
-  EmptyState,
-  ErrorMessage,
-  LoadError,
-  Notice,
-  Skeleton,
-} from '../ui/feedback.tsx';
+import { ErrorMessage, LoadError, Notice, Skeleton } from '../ui/feedback.tsx';
 import { Button } from '../ui/forms.tsx';
+import { CommandDisplay } from './CommandDisplay.tsx';
 import {
   EventActionDialog,
   type ActionFeedback,
@@ -25,19 +20,18 @@ import {
 function EventInventory({
   events,
   manage,
+  title,
+  select,
 }: {
   events: EventDetails[];
   manage(kind: EventAction, event: EventDetails): void;
+  title: string;
+  select(id: string): void;
 }) {
   return (
-    <div
-      className="table-scroll"
-      role="region"
-      aria-label="Event management"
-      tabIndex={0}
-    >
+    <div className="table-scroll" role="region" aria-label={title} tabIndex={0}>
       <table className="event-table">
-        <caption>Upcoming event inventory</caption>
+        <caption>{title}</caption>
         <thead>
           <tr>
             <th scope="col">Event</th>
@@ -53,7 +47,12 @@ function EventInventory({
           {events.map((event) => (
             <tr key={event.id}>
               <th scope="row">
-                <strong>{event.name}</strong>
+                <button
+                  className="inventory-select"
+                  onClick={() => select(event.id)}
+                >
+                  {event.name}
+                </button>
                 <small>
                   {event.venue} · {event.eventCode}
                 </small>
@@ -95,8 +94,9 @@ function EventInventory({
 
 export default function AdminEventsPage() {
   const api = useAccountApi();
-  const events = useQuery(discoveryEvents(api));
+  const events = useQuery(managedEvents(api));
   const location = useLocation();
+  const [params, setParams] = useSearchParams();
   const [selection, setSelection] = useState<{
     kind: EventAction;
     event: EventDetails;
@@ -106,29 +106,51 @@ export default function AdminEventsPage() {
   const all = events.data?.events ?? [];
   const now = useStartClock(all.map((event) => event.dateTime));
   const upcoming = all.filter((event) => Date.parse(event.dateTime) > now);
-  const seatTotal = upcoming.reduce(
-    (sum, event) => sum + BigInt(event.seatsAvailable),
-    0n,
-  );
-  const reserved = upcoming.reduce(
-    (sum, event) => sum + BigInt(event.totalCapacity - event.seatsAvailable),
-    0n,
-  );
+  const historical = all
+    .filter((event) => Date.parse(event.dateTime) <= now)
+    .reverse();
+  const selected =
+    all.find((event) => event.id === params.get('event')) ??
+    upcoming[0] ??
+    historical[0];
+  const programme =
+    selected && historical.some((event) => event.id === selected.id)
+      ? historical
+      : upcoming;
+  const select = (id: string) => setParams({ event: id }, { replace: true });
+  const manage = (kind: EventAction, event: EventDetails) =>
+    setSelection({ kind, event });
   const change = location.state?.eventChange;
 
   return (
-    <section className="page-stack" data-scene="command-centre">
-      <header className="page-heading page-heading-split">
+    <section className="page-stack command-centre" data-scene="command-centre">
+      <header className="page-heading command-heading">
         <div>
           <p className="eyebrow">Event administration</p>
           <h1 ref={heading} tabIndex={-1}>
-            Command centre
+            Command <span>centre</span>
           </h1>
-          <p>Manage upcoming active events and their ticket inventory.</p>
         </div>
-        <Link className="button" to="/admin/events/new">
-          <Plus size={18} aria-hidden="true" /> Create event
-        </Link>
+        <nav className="command-actions" aria-label="Event operations">
+          {all.length > 0 && (
+            <a className="button button-secondary" href="#managed-inventory">
+              <List size={16} />
+              All events
+            </a>
+          )}
+          <button
+            className="button button-secondary"
+            disabled={events.isFetching}
+            onClick={() => void events.refetch()}
+          >
+            <RefreshCw size={16} />
+            Refresh inventory
+          </button>
+          <Link className="button" to="/admin/events/new">
+            <Plus size={17} />
+            Create event
+          </Link>
+        </nav>
       </header>
       {feedback?.tone === 'success' && <Notice>{feedback.text}</Notice>}
       {feedback?.tone === 'error' && (
@@ -140,8 +162,6 @@ export default function AdminEventsPage() {
         (change.type === 'created' || change.type === 'updated') && (
           <Notice>
             {change.name} was {change.type}.
-            {change.upcoming === false &&
-              ' Events that have started do not appear in this view.'}
           </Notice>
         )}
       {events.isPending ? (
@@ -153,29 +173,32 @@ export default function AdminEventsPage() {
         />
       ) : (
         <>
-          <dl className="stat-grid">
-            <div>
-              <dt>Upcoming events</dt>
-              <dd>{upcoming.length}</dd>
+          <CommandDisplay
+            upcoming={upcoming}
+            programme={programme}
+            selected={selected}
+            select={select}
+            manage={manage}
+          />
+          {all.length > 0 && (
+            <div id="managed-inventory" className="managed-inventory">
+              {upcoming.length > 0 && (
+                <EventInventory
+                  title="Upcoming event inventory"
+                  events={upcoming}
+                  manage={manage}
+                  select={select}
+                />
+              )}
+              {historical.length > 0 && (
+                <EventInventory
+                  title="Historical events"
+                  events={historical}
+                  manage={manage}
+                  select={select}
+                />
+              )}
             </div>
-            <div>
-              <dt>Available seats</dt>
-              <dd>{seatTotal.toLocaleString('en-IN')}</dd>
-            </div>
-            <div>
-              <dt>Reserved seats</dt>
-              <dd>{reserved.toLocaleString('en-IN')}</dd>
-            </div>
-          </dl>
-          {upcoming.length ? (
-            <EventInventory
-              events={upcoming}
-              manage={(kind, event) => setSelection({ kind, event })}
-            />
-          ) : (
-            <EmptyState title="No upcoming events to manage">
-              Create an event to make it available in discovery.
-            </EmptyState>
           )}
         </>
       )}

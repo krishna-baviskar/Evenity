@@ -1,12 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
 import { eventAvailability } from '../events/availability.ts';
-import { useEventDetails } from '../events/queries.ts';
+import { eventArtwork } from '../events/event-artwork.ts';
+import { useEventDetails, useEventSeatMap } from '../events/queries.ts';
 import { formatInr, multiplyPaise } from '../lib/money.ts';
 import { parseWholeNumber } from '../lib/numbers.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
+import { PostBookingExperience3D } from '../spatial/PostBookingExperience3D.tsx';
+import { useExperienceMode } from '../spatial/experience-mode.tsx';
+import { CinemaBooking } from '../spatial/cinema/CinemaBooking.tsx';
+import { resolveVenueConfigForEvent } from '../spatial/venue-resolver.ts';
+import { VenueBookingExplorer } from '../spatial/VenueBookingExplorer.tsx';
 import {
   EmptyState,
   ErrorMessage,
@@ -21,16 +27,28 @@ import { useBookingWorkflow } from './useBookingWorkflow.ts';
 
 export default function BookPage() {
   const { eventId } = useParams();
-  return <BookingWorkflow key={eventId} id={eventId ?? ''} />;
+  const id = eventId?.toLowerCase() ?? '';
+  return <BookingWorkflow key={id} id={id} />;
 }
 
 function BookingWorkflow({ id }: { id: string }) {
   const api = useAccountApi();
+  const { mode } = useExperienceMode();
   const details = useEventDetails(api, id);
   const event = details.data;
+  const isAssignedSeating = event?.bookingMode === 'ASSIGNED_SEATING';
+
+  const seatMap = useEventSeatMap(
+    api,
+    id,
+    Boolean(event && (event.bookingMode || mode !== 'classic')),
+  );
+
   const now = useStartClock(event ? [event.dateTime] : []);
   const [quantity, setQuantity] = useState('1');
   const [quantityError, setQuantityError] = useState<string>();
+  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [mobileSheetCollapsed, setMobileSheetCollapsed] = useState(false);
   const { state, selectQuantity, reviewQuantity, confirm } =
     useBookingWorkflow(api);
   const outcomeHeading = useRef<HTMLHeadingElement>(null);
@@ -39,10 +57,90 @@ function BookingWorkflow({ id }: { id: string }) {
     outcomeHeading.current?.focus();
   }, [state.stage]);
 
+  const availableSeatIds = useMemo(() => {
+    if (
+      !isAssignedSeating ||
+      seatMap.data?.eventId !== id ||
+      seatMap.data.bookingMode !== 'ASSIGNED_SEATING'
+    )
+      return undefined;
+    return new Set(
+      seatMap.data.seats
+        .filter((seat) => seat.available)
+        .map((seat) => seat.seatId),
+    );
+  }, [id, isAssignedSeating, seatMap.data]);
+  const inventoryReady =
+    !isAssignedSeating || Boolean(availableSeatIds && !seatMap.isError);
+
+  // Drop any selected seat that became unavailable after a refresh
+  useEffect(() => {
+    if (!availableSeatIds) return;
+    setSelectedSeats((prev) =>
+      prev.filter((seatId) => availableSeatIds.has(seatId)),
+    );
+  }, [availableSeatIds]);
+
+  const venueConfig = useMemo(
+    () =>
+      event
+        ? resolveVenueConfigForEvent({
+            category: event.category,
+            venue: event.venue,
+            venueLayout: seatMap.data?.venueLayout,
+          })
+        : undefined,
+    [event, seatMap.data?.venueLayout],
+  );
+
+  const cinema =
+    seatMap.data?.venueLayout?.venueType === 'cinema' ||
+    /cinema|imax|screening|movie|film/i.test(
+      (event?.category ?? '') + ' ' + (event?.venue ?? ''),
+    );
+  if (
+    event &&
+    venueConfig &&
+    ((cinema && venueConfig.venueType === 'cinema') ||
+      venueConfig.venueType === 'theatre') &&
+    mode !== 'classic'
+  ) {
+    return (
+      <CinemaBooking
+        event={event}
+        config={venueConfig}
+        seatMap={seatMap.data}
+        layoutLoading={seatMap.isLoading}
+        mapFailed={isAssignedSeating && seatMap.isError}
+        eventFailed={details.isError}
+        retry={() => {
+          void details.refetch();
+          if (isAssignedSeating) void seatMap.refetch();
+        }}
+        unavailable={eventAvailability(event, now)}
+        state={state}
+        quantity={quantity}
+        changeQuantity={setQuantity}
+        selectedSeats={selectedSeats}
+        changeSeats={setSelectedSeats}
+        review={reviewQuantity}
+        edit={selectQuantity}
+        confirm={() =>
+          void confirm(event, () => {
+            if (isAssignedSeating) void seatMap.refetch();
+          })
+        }
+      />
+    );
+  }
+
   if (state.stage === 'CONFIRMED') {
     const { receipt, review } = state;
     return (
-      <section className="page-stack receipt" data-scene="ticket-reveal">
+      <section
+        className="page-stack receipt receipt-spatial"
+        data-scene="ticket-reveal"
+      >
         <h1 ref={outcomeHeading} tabIndex={-1}>
           Booking confirmed
         </h1>
@@ -54,6 +152,7 @@ function BookingWorkflow({ id }: { id: string }) {
             booking-time amount.
           </p>
         )}
+        <PostBookingExperience3D {...receipt} />
         <TicketCard booking={receipt.booking} event={receipt.event} />
         <div className="actions">
           <Link className="button" to="/bookings">
@@ -115,129 +214,263 @@ function BookingWorkflow({ id }: { id: string }) {
   const review = 'review' in state ? state.review : null;
   const pending = state.stage === 'SUBMITTING';
   const selected = parseWholeNumber(quantity, 1, event.seatsAvailable);
+  const canConfirm =
+    inventoryReady &&
+    !details.isError &&
+    !unavailable &&
+    (!review?.seatIds ||
+      review.seatIds.every((seatId) => availableSeatIds?.has(seatId)));
 
   return (
-    <section className="page-stack checkout" data-scene="ticket-counter">
-      <Link className="back-link" to="/events">
-        ← Back to events
-      </Link>
-      <header className="page-heading">
-        <p className="eyebrow">
-          {event.category} · {event.eventCode}
-        </p>
-        <h1>{event.name}</h1>
-        <p>
-          {event.venue} · <Time value={event.dateTime} />
-        </p>
-      </header>
-      <div className="checkout-panel">
-        <dl className="details-grid">
-          <div>
-            <dt>Price per ticket</dt>
-            <dd>{formatInr(event.ticketPriceMinor)}</dd>
-          </div>
-          <div>
-            <dt>Availability</dt>
-            <dd>
-              {unavailable ??
-                (event.seatsAvailable === 1
-                  ? '1 seat available'
-                  : event.seatsAvailable + ' seats available')}
-            </dd>
-          </div>
-        </dl>
-        {message && <ErrorMessage>{message}</ErrorMessage>}
-        {details.isError && (
-          <LoadError
-            message="We could not refresh this event."
-            retry={() => void details.refetch()}
-          />
-        )}
-        {review ? (
-          <form
-            className="form-stack"
-            onSubmit={(formEvent) => {
-              formEvent.preventDefault();
-              if (!details.isError) void confirm(event);
-            }}
-          >
-            <h2 ref={pending ? undefined : outcomeHeading} tabIndex={-1}>
-              Review your booking
-            </h2>
+    <section
+      className="page-stack checkout checkout-spatial"
+      data-scene="ticket-counter"
+    >
+      <div className="checkout-top-bar">
+        <div>
+          <Link className="back-link" to="/events">
+            ← Back to events
+          </Link>
+          <header className="page-heading">
+            <img
+              className="booking-poster"
+              src={eventArtwork(event.category)}
+              alt=""
+            />
+            <p className="eyebrow">
+              {event.category} · {event.eventCode}
+              {isAssignedSeating ? ' · Assigned seating' : ''}
+            </p>
+            <h1>{event.name}</h1>
             <p>
-              {review.tickets} {review.tickets === 1 ? 'ticket' : 'tickets'}
+              {event.venue} · <Time value={event.dateTime} />
             </p>
-            <p className="estimate">
-              Estimated total <strong>{formatInr(review.estimateMinor)}</strong>
-            </p>
-            <p>
-              Evenity checks availability and price when you confirm your
-              reservation.
-            </p>
-            <div className="actions">
-              <Button
-                type="submit"
-                disabled={pending || Boolean(unavailable) || details.isError}
-              >
-                {pending ? 'Confirming booking…' : 'Confirm booking'}
-              </Button>
-              <Button
-                className="button-secondary"
-                disabled={pending}
-                onClick={selectQuantity}
-              >
-                Change quantity
-              </Button>
-            </div>
-            {pending && <p role="status">Waiting for the booking server.</p>}
-          </form>
-        ) : unavailable ? (
-          <p role="status">Booking is unavailable for this event.</p>
-        ) : (
-          <form
-            className="form-stack"
-            noValidate
-            onSubmit={(formEvent) => {
-              formEvent.preventDefault();
-              const count = parseWholeNumber(quantity, 1, event.seatsAvailable);
-              if (count === undefined) {
-                setQuantityError(
-                  'Enter a whole number from 1 to ' +
-                    event.seatsAvailable +
-                    '.',
-                );
-                focusField(formEvent.currentTarget, 'quantity');
-                return;
-              }
-              setQuantityError(undefined);
-              reviewQuantity(count, event.ticketPriceMinor);
-            }}
-          >
-            <QuantitySelector
-              label="Ticket quantity"
-              value={quantity}
-              max={event.seatsAvailable}
-              error={quantityError}
-              onChange={(value) => {
-                setQuantity(value);
+          </header>
+        </div>
+
+        <button
+          type="button"
+          className="button button-secondary button-small mobile-sheet-toggle"
+          aria-expanded={!mobileSheetCollapsed}
+          onClick={() => setMobileSheetCollapsed((v) => !v)}
+        >
+          {mobileSheetCollapsed ? 'Open booking panel' : 'Full-screen venue'}
+        </button>
+      </div>
+
+      <div className="checkout-spatial-grid">
+        {inventoryReady ? (
+          <VenueBookingExplorer
+            config={venueConfig}
+            eventTitle={event.name}
+            bookingMode={
+              isAssignedSeating ? 'ASSIGNED_SEATING' : 'GENERAL_ADMISSION'
+            }
+            ticketQuantity={selected ?? 1}
+            unitPriceMinor={event.ticketPriceMinor}
+            availableSeatIds={availableSeatIds}
+            inventory={seatMap.data?.seats}
+            selectedSeatIds={selectedSeats}
+            onChangeSelectedSeats={(nextSeats) => {
+              setSelectedSeats(nextSeats);
+              if (
+                nextSeats.length > 0 &&
+                nextSeats.length <= event.seatsAvailable
+              ) {
+                setQuantity(String(nextSeats.length));
                 setQuantityError(undefined);
                 selectQuantity();
-              }}
-            />
-            <p className="estimate">
-              Estimated total{' '}
-              <strong>
-                {selected === undefined
-                  ? '—'
-                  : formatInr(multiplyPaise(event.ticketPriceMinor, selected))}
-              </strong>
-            </p>
-            <p>Final availability is checked when you confirm.</p>
-            <Button type="submit" disabled={details.isError}>
-              Review booking
-            </Button>
-          </form>
+              }
+            }}
+          />
+        ) : seatMap.isError || seatMap.data ? (
+          <LoadError
+            message="We could not load the seat map."
+            retry={() => void seatMap.refetch()}
+          />
+        ) : (
+          <Skeleton message="Loading the seat map…" />
         )}
+
+        <aside
+          className={
+            mobileSheetCollapsed
+              ? 'checkout-panel checkout-floating-panel checkout-panel-collapsed'
+              : 'checkout-panel checkout-floating-panel'
+          }
+          aria-label="Ticket reservation panel"
+        >
+          <ol className="reservation-steps" aria-label="Reservation progress">
+            <li aria-current={!review ? 'step' : undefined}>
+              {isAssignedSeating ? 'Seats' : 'Tickets'}
+            </li>
+            <li aria-current={review ? 'step' : undefined}>Review</li>
+            <li>Confirmation</li>
+          </ol>
+          <h2 className="reservation-title">
+            {isAssignedSeating ? 'Choose your seats' : 'Your reservation'}
+          </h2>
+          <dl className="details-grid">
+            <div>
+              <dt>Price per ticket</dt>
+              <dd>{formatInr(event.ticketPriceMinor)}</dd>
+            </div>
+            <div>
+              <dt>Availability</dt>
+              <dd>
+                {unavailable ??
+                  (event.seatsAvailable === 1
+                    ? '1 seat available'
+                    : event.seatsAvailable + ' seats available')}
+              </dd>
+            </div>
+          </dl>
+
+          {selectedSeats.length > 0 && (
+            <p className="selected-positions-pill">
+              {isAssignedSeating
+                ? 'Selected seats: '
+                : 'Previewing sightline: '}
+              <strong>{selectedSeats.join(', ')}</strong>
+              {isAssignedSeating ? '' : ' (General admission)'}
+            </p>
+          )}
+
+          {message && <ErrorMessage>{message}</ErrorMessage>}
+          {details.isError && (
+            <LoadError
+              message="We could not refresh this event."
+              retry={() => void details.refetch()}
+            />
+          )}
+          {review ? (
+            <form
+              className="form-stack"
+              onSubmit={(formEvent) => {
+                formEvent.preventDefault();
+                if (canConfirm) {
+                  void confirm(event, () => {
+                    if (isAssignedSeating) void seatMap.refetch();
+                  });
+                }
+              }}
+            >
+              <h2 ref={pending ? undefined : outcomeHeading} tabIndex={-1}>
+                Review your booking
+              </h2>
+              <p>
+                {review.tickets} {review.tickets === 1 ? 'ticket' : 'tickets'}
+                {review.seatIds && review.seatIds.length > 0
+                  ? ` · Seats ${review.seatIds.join(', ')}`
+                  : ''}
+              </p>
+              <p className="estimate">
+                Estimated total{' '}
+                <strong>{formatInr(review.estimateMinor)}</strong>
+              </p>
+              <p>
+                Evenity checks availability and price when you confirm your
+                reservation.
+              </p>
+              <div className="actions">
+                <Button type="submit" disabled={pending || !canConfirm}>
+                  {pending ? 'Confirming booking…' : 'Confirm booking'}
+                </Button>
+                <Button
+                  className="button-secondary"
+                  disabled={pending}
+                  onClick={selectQuantity}
+                >
+                  Change quantity
+                </Button>
+              </div>
+              {pending && <p role="status">Waiting for the booking server.</p>}
+            </form>
+          ) : unavailable ? (
+            <p role="status">Booking is unavailable for this event.</p>
+          ) : (
+            <form
+              className="form-stack"
+              noValidate
+              onSubmit={(formEvent) => {
+                formEvent.preventDefault();
+                if (!inventoryReady || details.isError) return;
+                const count = parseWholeNumber(
+                  quantity,
+                  1,
+                  event.seatsAvailable,
+                );
+                if (count === undefined) {
+                  setQuantityError(
+                    'Enter a whole number from 1 to ' +
+                      event.seatsAvailable +
+                      '.',
+                  );
+                  focusField(formEvent.currentTarget, 'quantity');
+                  return;
+                }
+                if (
+                  isAssignedSeating &&
+                  (selectedSeats.length !== count ||
+                    !selectedSeats.every((seatId) =>
+                      availableSeatIds?.has(seatId),
+                    ))
+                ) {
+                  setQuantityError(
+                    `Select ${count} available ${count === 1 ? 'seat' : 'seats'} in the venue to continue.`,
+                  );
+                  return;
+                }
+                setQuantityError(undefined);
+                reviewQuantity(
+                  count,
+                  event.ticketPriceMinor,
+                  isAssignedSeating ? selectedSeats : undefined,
+                );
+              }}
+            >
+              <QuantitySelector
+                label="Ticket quantity"
+                value={quantity}
+                max={event.seatsAvailable}
+                error={quantityError}
+                onChange={(value) => {
+                  setQuantity(value);
+                  setQuantityError(undefined);
+                  selectQuantity();
+                  const parsedCount = parseWholeNumber(
+                    value,
+                    1,
+                    event.seatsAvailable,
+                  );
+                  if (
+                    parsedCount !== undefined &&
+                    selectedSeats.length > parsedCount
+                  ) {
+                    setSelectedSeats(selectedSeats.slice(0, parsedCount));
+                  }
+                }}
+              />
+              <p className="estimate">
+                Estimated total{' '}
+                <strong>
+                  {selected === undefined
+                    ? '—'
+                    : formatInr(
+                        multiplyPaise(event.ticketPriceMinor, selected),
+                      )}
+                </strong>
+              </p>
+              <p>Final availability is checked when you confirm.</p>
+              <Button
+                type="submit"
+                disabled={details.isError || !inventoryReady}
+              >
+                Review booking
+              </Button>
+            </form>
+          )}
+        </aside>
       </div>
     </section>
   );

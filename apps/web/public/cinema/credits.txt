@@ -1,0 +1,20 @@
+EVENITY CINEMA · PROJECTION AND TYPE
+
+Tidal Crossing is a locally composed two-shot projection. Its cropped and
+colour-graded photographic plates use these CC0 1.0 public-domain dedications.
+
+Golden Gate Bridge. — Bernard Spragg. NZ
+https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge._(19566389252).jpg
+
+Golden Gate Fog — Romain Guy
+https://commons.wikimedia.org/wiki/File:Golden_Gate_Fog_-_Flickr_-_romainguy.jpg
+
+CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Evenity supplies the animation, screen mesh, auditorium and seating geometry.
+The photographs are category artwork used for the in-venue screening.
+
+Manrope, Inter and JetBrains Mono are bundled locally through Fontsource.
+Their SIL Open Font License notices accompany this file in licenses/.
+Lucide supplies the interface icons under the ISC license.

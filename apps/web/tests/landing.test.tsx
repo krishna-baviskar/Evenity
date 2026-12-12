@@ -31,8 +31,14 @@ test('lets visitors understand the booking journey and enter a chosen category a
   await fillLogin(user);
   expect(router.state.location.search).toBe('?category=concert');
   await waitFor(() =>
-    expect(fetch.mock.calls[1]?.[0]).toBe(
+    expect(fetch.mock.calls.map(([url]) => url)).toContain(
       '/api/events/search?category=concert',
     ),
   );
+  const navigation = within(
+    screen.getByRole('navigation', { name: 'Main navigation' }),
+  );
+  expect(navigation.getByRole('link', { name: 'My Bookings' })).toBeTruthy();
+  expect(navigation.queryByLabelText('Experience settings')).toBeNull();
+  expect(navigation.queryByLabelText('Experience mode')).toBeNull();
 });

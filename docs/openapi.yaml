@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Evenity API
-  version: 0.5.0
+  version: 0.6.0
   description: Registration and login use JSON and return Cache-Control no-store. All event and booking operations require bearer authentication.
 paths:
   /api/auth/register:
@@ -96,7 +96,7 @@ paths:
     post:
       operationId: createEvent
       summary: Create an event as an administrator
-      description: Sets total capacity to the supplied available seat count. Administrators can submit historical schedules.
+      description: Publishes the event and optional venue configuration atomically. For assigned seating, the initial capacity must match the generated seats. Event details allow 8 KiB within a configured request of up to 64 KiB. Administrators can submit historical schedules.
       security:
         - bearerAuth: []
       requestBody:
@@ -145,6 +145,19 @@ paths:
           $ref: '#/components/responses/AuthenticationRequired'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/events/managed:
+    get:
+      operationId: listManagedEvents
+      summary: List upcoming and historical non-deleted events for administration
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/EventCollection'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/InsufficientPermissions'
   /api/events/search:
     get:
       operationId: searchUpcomingEvents
@@ -207,7 +220,7 @@ paths:
     put:
       operationId: updateEvent
       summary: Update active event details as an administrator
-      description: Applies one or more supplied fields. Omitted fields, identity, creation time and inventory keep their existing values.
+      description: Saves the supplied event fields and optional venue configuration in one transaction. Assigned seating derives capacity from the section layout and retained inventory additions. Confirmed bookings protect layout changes. Event details allow 8 KiB within a configured request of up to 64 KiB.
       security:
         - bearerAuth: []
       requestBody:
@@ -235,7 +248,11 @@ paths:
         '404':
           $ref: '#/components/responses/EventNotFound'
         '409':
-          $ref: '#/components/responses/EventCodeConflict'
+          description: EVENT_CODE_CONFLICT for a duplicate event code or EVENT_HAS_ACTIVE_BOOKINGS for a layout change with confirmed reservations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '413':
           $ref: '#/components/responses/BodyTooLarge'
         '500':
@@ -313,7 +330,7 @@ paths:
         '404':
           $ref: '#/components/responses/EventNotFound'
         '409':
-          description: EVENT_ALREADY_STARTED at or after the start, or INSUFFICIENT_SEATS for an inventory shortage
+          description: EVENT_ALREADY_STARTED at or after the start, INSUFFICIENT_SEATS for an inventory shortage, or SEAT_UNAVAILABLE when an assigned seat is already reserved
           content:
             application/json:
               schema:
@@ -329,8 +346,77 @@ paths:
                     error:
                       code: INSUFFICIENT_SEATS
                       message: The requested tickets exceed the available seats.
+                seatUnavailable:
+                  value:
+                    error:
+                      code: SEAT_UNAVAILABLE
+                      message: One or more selected seats are already reserved.
         '413':
           $ref: '#/components/responses/BodyTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/events/{id}/seats:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getEventSeatMap
+      summary: Read booking mode, venue layout and per-seat availability for an active event
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current booking mode, venue configuration and per-seat availability
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSeatMapResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/events/{id}/venue:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: configureEventVenue
+      summary: Configure 3D venue architecture and assigned-seat inventory as an administrator
+      description: >
+        Configures general-admission or assigned-seating mode and materializes deterministic
+        event_seats under the event row lock. Rejected with EVENT_HAS_ACTIVE_BOOKINGS when any
+        confirmed booking exists for the event.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventVenueConfigurationInput'
+      responses:
+        '200':
+          description: Committed venue configuration summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventVenueConfigurationResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/InsufficientPermissions'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '409':
+          description: EVENT_HAS_ACTIVE_BOOKINGS when confirmed bookings exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/events/{id}/add-seats:
@@ -617,6 +703,8 @@ components:
           $ref: '#/components/schemas/EventPrice'
         seatsAvailable:
           $ref: '#/components/schemas/EventNonnegativeInteger'
+        venueConfiguration:
+          $ref: '#/components/schemas/EventVenueConfigurationInput'
     EventUpdateInput:
       type: object
       additionalProperties: false
@@ -634,6 +722,8 @@ components:
           $ref: '#/components/schemas/EventTimestampInput'
         ticketPriceMinor:
           $ref: '#/components/schemas/EventPrice'
+        venueConfiguration:
+          $ref: '#/components/schemas/EventVenueConfigurationInput'
     EventDetails:
       type: object
       additionalProperties: false
@@ -676,6 +766,10 @@ components:
           $ref: '#/components/schemas/EventUtcTimestamp'
         updatedAt:
           $ref: '#/components/schemas/EventUtcTimestamp'
+        bookingMode:
+          type: string
+          enum: [GENERAL_ADMISSION, ASSIGNED_SEATING]
+          description: Present when the event is configured for ASSIGNED_SEATING.
     EventCode:
       type: string
       pattern: '^[A-Z0-9][A-Z0-9._-]{0,63}$'
@@ -739,6 +833,14 @@ components:
       properties:
         tickets:
           $ref: '#/components/schemas/PositiveSeatCount'
+        seatIds:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$'
+          description: Required for ASSIGNED_SEATING events (must match tickets count); rejected on GENERAL_ADMISSION events.
     AddSeatsInput:
       type: object
       additionalProperties: false
@@ -780,6 +882,109 @@ components:
           const: INR
         bookedAt:
           $ref: '#/components/schemas/EventUtcTimestamp'
+        seatIds:
+          type: array
+          items:
+            type: string
+          description: Included only when assigned seats were persisted for the reservation.
+    EventVenueConfigurationInput:
+      type: object
+      additionalProperties: false
+      required: [bookingMode, venueType]
+      properties:
+        bookingMode:
+          type: string
+          enum: [GENERAL_ADMISSION, ASSIGNED_SEATING]
+        venueType:
+          type: string
+          enum: [cinema, concert, theatre, sports, conference, festival]
+        blocks:
+          type: array
+          maxItems: 16
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, rowLabels, seatsPerRow, seatClass]
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              rowLabels:
+                type: array
+                items:
+                  type: string
+              seatsPerRow:
+                type: integer
+                minimum: 1
+                maximum: 60
+              seatClass:
+                type: string
+              idPrefix:
+                type: string
+              seatNumberStart:
+                type: integer
+                minimum: 1
+        venueConfig:
+          type: object
+    EventVenueConfigurationResponse:
+      type: object
+      additionalProperties: false
+      required: [venue]
+      properties:
+        venue:
+          type: object
+          additionalProperties: false
+          required:
+            [eventId, bookingMode, venueType, totalSeats, availableSeats]
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            bookingMode:
+              type: string
+              enum: [GENERAL_ADMISSION, ASSIGNED_SEATING]
+            venueType:
+              type: string
+            totalSeats:
+              type: integer
+            availableSeats:
+              type: integer
+    EventSeatMapResponse:
+      type: object
+      additionalProperties: false
+      required: [eventId, bookingMode, venueLayout, seats]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        bookingMode:
+          type: string
+          enum: [GENERAL_ADMISSION, ASSIGNED_SEATING]
+        venueLayout:
+          anyOf:
+            - type: object
+            - type: 'null'
+        seats:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [seatId, blockId, rowLabel, seatNumber, seatClass, available]
+            properties:
+              seatId:
+                type: string
+              blockId:
+                type: string
+              rowLabel:
+                type: string
+              seatNumber:
+                type: integer
+              seatClass:
+                type: string
+              available:
+                type: boolean
     BookingLifecycleFields:
       type: object
       required: [status, cancelledAt]
@@ -948,7 +1153,7 @@ components:
           schema:
             $ref: '#/components/schemas/ApiError'
     BodyTooLarge:
-      description: BODY_TOO_LARGE for JSON exceeding 8 KiB
+      description: BODY_TOO_LARGE when JSON exceeds the operation's request size limit
       content:
         application/json:
           schema:

@@ -102,8 +102,9 @@ test('customer registers, searches, books, cancels and verifies the restored sea
   await accessibility(page);
 
   await page.getByLabel('Event name').fill('Neon');
+  await page.getByRole('button', { name: 'More filters' }).click();
   await page.getByLabel('Venue').fill('Orbit');
-  await page.getByLabel('Category').fill('concert');
+  await page.getByLabel('Category', { exact: true }).fill('concert');
   await page.getByLabel('From date').fill('2027-01-15');
   await page.getByLabel('Before date').fill('2027-01-17');
   await page.getByLabel('Minimum price (₹)').fill('1200.25');
@@ -154,7 +155,11 @@ test('customer registers, searches, books, cancels and verifies the restored sea
       .getByRole('article', { name: sampleConcert.name })
       .getByText('12 seats available'),
   ).toBeVisible();
-  await navigation(page).getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Profile' }).click();
+  await page
+    .getByRole('region', { name: 'Profile' })
+    .getByRole('button', { name: 'Sign out' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   expect(
     await system.database.booking.count({ where: { status: 'CANCELLED' } }),
@@ -404,8 +409,59 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   );
   await capture(page, 'mobile-discovery');
   await accessibility(page);
+  const tabs = navigation(page);
+  for (const name of ['Events', 'Booking', 'My Bookings'])
+    await expect(
+      tabs.getByRole('link', { name, exact: true }),
+    ).toBeInViewport();
+  const wallet = tabs.getByRole('link', { name: 'My Bookings' });
+  const events = tabs.getByRole('link', { name: 'Events', exact: true });
+  await wallet.focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'My Bookings' }),
+  ).toBeVisible();
+  await expect(wallet).toHaveAttribute('aria-current', 'page');
+  const highlight = (property: string) =>
+    tabs.evaluate(
+      (bar, key) => getComputedStyle(bar, '::before').getPropertyValue(key),
+      property,
+    );
+  expect(await highlight('transition-duration')).toBe('0s');
+  await events.click();
+  const heading = page.getByRole('heading', { name: 'Events', exact: true });
+  await expect(heading).toBeVisible();
+  const header = await page.getByRole('banner').boundingBox();
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(
+    header!.y + header!.height,
+  );
+  await page.mouse.move(48, header!.height + 90);
+  await page.mouse.wheel(0, 32);
+  await expect
+    .poll(async () => (await heading.boundingBox())!.y)
+    .toBeLessThan(header!.height);
+  const visibleTop = await heading.evaluate(
+    (title) =>
+      new Promise<number>((resolve) => {
+        const observer = new IntersectionObserver(([entry]) => {
+          observer.disconnect();
+          resolve(entry!.intersectionRect.top);
+        });
+        observer.observe(title);
+      }),
+  );
+  expect(visibleTop).toBeGreaterThanOrEqual(header!.height);
+  await wallet.click();
   await page.setViewportSize({ width: 768, height: 960 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     768,
   );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await highlight('transition-duration')).not.toBe('0s');
+  const walletPosition = await highlight('transform');
+  await events.click();
+  await expect(events).toHaveAttribute('aria-current', 'page');
+  await expect.poll(() => highlight('transform')).not.toBe(walletPosition);
+  await page.goBack();
+  await expect(wallet).toHaveAttribute('aria-current', 'page');
 });

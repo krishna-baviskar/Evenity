@@ -6,7 +6,11 @@ Evenity is an event ticket booking system for Incubyte’s TDD Kata. Its React a
 
 ## Development status
 
-Phase 6 delivers the customer and administrator application using all eleven assessment operations. The Playwright suite runs the compiled frontend and API with isolated PostgreSQL. Submission still requires the developer’s AI reflection and reconciliation of the original session exports. [Phase 6 verification](reports/phase-6.md) · [Phase 5 backend verification](reports/phase-5.md)
+On `visual/cinema-booking`, the administrator can publish a performance and select it in the Command Centre. A customer in a separate session can discover it, reserve an assigned seat and reopen the ticket in My Bookings. The verification follows one event UUID through both accounts and PostgreSQL. [Publication, booking and cancellation evidence](reports/event-publication.md)
+
+Milestones A and B are ready for developer visual review. Customers can inspect the full-screen cinema, preview a seat and reserve it through confirmation. General-admission screenings use their saved layout for sightlines and sell tickets by quantity. The review includes twelve Edge captures and PostgreSQL-backed journeys through both booking URLs. [1440 × 900 overview](docs/screenshots/cinema-gate/01-overview.png) · [Visual gate report and reproduction](reports/cinema-visual-gate.md)
+
+Phase 7 extends the verified eleven-endpoint booking platform into a universal interactive 3D venue booking universe powered by Three.js and React Three Fiber, while preserving full Classic non-WebGL accessibility. Customers can preview six procedural 3D environments (Cinema, Concert Arena, Theatre, Sports Stadium, Conference Auditorium, and Open-Air Festival), inspect live first-person seat sightlines via a secondary `WebGLRenderTarget` camera, compare 0–100 View Quality heatmaps, use the deterministic Smart Seat Finder, reserve either General Admission quantities or persistent row-locked Assigned Seats, inspect their 3D brushed-titanium ticket pass, and step directly into a post-booking live 3D showtime view from their booked seat. Submission still requires the developer’s AI reflection and reconciliation of the original session exports. [Phase 7 verification](reports/phase-7.md) · [Phase 6 verification](reports/phase-6.md) · [Phase 5 backend verification](reports/phase-5.md)
 
 | Location             | Role                                                                  |
 | -------------------- | --------------------------------------------------------------------- |
@@ -93,16 +97,21 @@ The migrations create users, events, the active discovery index and bookings. Th
 
 - Create a customer account, sign in, and search upcoming events. The **From date** includes the displayed day’s local midnight. **Before date** excludes the displayed day. Price limits are inclusive and accept rupees with up to two decimal places.
 - Choose an available event, select the ticket count and review the estimated total. Confirmation shows the booking reference and booking-time price returned by the server. In **My Bookings**, a confirmed ticket can be cancelled before its scheduled start. If a confirmation response is lost, check **My Bookings** before creating another reservation.
-- Provision an administrator using the operator command below. Sign in to open the **Command centre**. Create or edit events, add seats, and confirm eligible deletions. Management displays upcoming active events from discovery. Confirmed bookings must be cancelled by their owners before the event can be deleted.
+- Provision an administrator using the operator command below. Sign in to open the **Command centre**. Publication saves the event and its configured seats together and selects the event immediately. The managed list includes upcoming and historical events. Its occupancy summary covers upcoming events. Confirmed bookings must be cancelled by their owners before the event can be deleted.
+- If the customer dashboard shows **No upcoming events**, open **Create event** in the administrator’s Command Centre, choose a future date and time and select **Publish event**. In the customer tab, choose **Refresh events**, then **Book tickets**. If a search returns no matches, **Browse all events** clears its filters. Use **Refresh inventory** in the Command Centre to see reservations and cancellations. [Verified local dashboard and seat selection](reports/event-publication.md#running-local-customer-dashboard)
 - Authentication stays in the running app’s memory. Reloading the tab requires signing in again. Signing out clears private query data. A protected request rejected with `401` returns the user to sign-in.
 
 ### Application screenshots
 
-| Public landing                                                                        | Customer discovery                                                                                 | Administrator dashboard                                                                    |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [![Evenity landing page](docs/screenshots/landing.png)](docs/screenshots/landing.png) | [![Customer discovery and search](docs/screenshots/discovery.png)](docs/screenshots/discovery.png) | [![Administrator event inventory](docs/screenshots/admin.png)](docs/screenshots/admin.png) |
+| 3D Public Landing                                                                                                                                | 3D Cinema Seat Sightline                                                                                                                       | Post-Booking 3D Ticket Pass                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Public 3D landing](docs/screenshots/phase7/public-immersive-landing.png)](docs/screenshots/phase7/public-immersive-landing.png)               | [![First-person cinema seat view](docs/screenshots/phase7/cinema-first-person-seat.png)](docs/screenshots/phase7/cinema-first-person-seat.png) | [![3D titanium ticket reveal](docs/screenshots/phase7/ticket-3d-reveal.png)](docs/screenshots/phase7/ticket-3d-reveal.png)            |
+| **Post-Booking Live Seated Showtime**                                                                                                            | **Concert Arena (3D)**                                                                                                                         | **Sports Stadium (3D)**                                                                                                               |
+| [![Post-booking live showtime 3D](docs/screenshots/phase7/post-booking-live-seat-3d.png)](docs/screenshots/phase7/post-booking-live-seat-3d.png) | [![3D concert arena](docs/screenshots/phase7/concert-arena.png)](docs/screenshots/phase7/concert-arena.png)                                    | [![3D sports stadium](docs/screenshots/phase7/sports-stadium.png)](docs/screenshots/phase7/sports-stadium.png)                        |
+| **Classic Landing (WebGL disabled)**                                                                                                             | **Customer Discovery**                                                                                                                         | **Administrator 3D Venue Builder**                                                                                                    |
+| [![Evenity Classic landing](docs/screenshots/landing.png)](docs/screenshots/landing.png)                                                         | [![Customer discovery after publication](docs/screenshots/publication/discovery.png)](docs/screenshots/publication/discovery.png)              | [![Administrator 3D venue builder](docs/screenshots/phase7/admin-venue-builder.png)](docs/screenshots/phase7/admin-venue-builder.png) |
 
-Playwright captured these screens with isolated test events and accounts. [All Phase 6 screenshots](reports/phase-6.md#visual-evidence)
+Playwright captured both the WebGL-enabled 3D scenes (including short WebM screen recordings) and the WebGL-disabled Classic views against isolated PostgreSQL fixtures. [All Phase 7 3D screenshots and recordings](reports/phase-7.md#visual-evidence) · [All Phase 6 Classic screenshots](reports/phase-6.md#visual-evidence)
 
 ## Customer registration
 
@@ -192,15 +201,16 @@ The command applies registration validation, normalizes the email and inserts a 
 
 ## Event API
 
-| Method and path          | Access            | Success                                |
-| ------------------------ | ----------------- | -------------------------------------- |
-| `POST /api/events`       | Admin             | `201` with `{ event }`                 |
-| `GET /api/events`        | Customer or admin | `200` with `{ events }`                |
-| `GET /api/events/search` | Customer or admin | `200` with `{ events }`                |
-| `PUT /api/events/:id`    | Admin             | `200` with the updated `{ event }`     |
-| `DELETE /api/events/:id` | Admin             | `204` with an empty body when eligible |
+| Method and path           | Access            | Success                                   |
+| ------------------------- | ----------------- | ----------------------------------------- |
+| `POST /api/events`        | Admin             | `201` with `{ event }`                    |
+| `GET /api/events`         | Customer or admin | `200` with `{ events }`                   |
+| `GET /api/events/managed` | Admin             | `200` with upcoming and historical events |
+| `GET /api/events/search`  | Customer or admin | `200` with `{ events }`                   |
+| `PUT /api/events/:id`     | Admin             | `200` with the updated `{ event }`        |
+| `DELETE /api/events/:id`  | Admin             | `204` with an empty body when eligible    |
 
-Create an event with this JSON body. Event responses add the UUID `id`, `totalCapacity`, `createdAt` and `updatedAt`. Create and update accept JSON bodies up to 8 KiB. The configured CORS origin can preflight event writes.
+Create an event with this JSON body. An optional `venueConfiguration` publishes the layout in the same transaction. For assigned seating, `seatsAvailable` must equal the number of seats generated by the submitted blocks. Event responses add the UUID `id`, `totalCapacity`, `createdAt` and `updatedAt`. Create and update accept JSON bodies up to 8 KiB. The configured CORS origin can preflight event writes.
 
 ```json
 {
@@ -217,7 +227,7 @@ Create an event with this JSON body. Event responses add the UUID `id`, `totalCa
 - The API trims text and requires a nonblank name, venue and category. It stores category in lowercase and accepts any nonblank category text. Codes are trimmed and uppercased. They contain 1–64 ASCII letters, digits, dots, underscores or hyphens and start with a letter or digit. This format gives the API and PostgreSQL the same canonical code.
 - Timestamps require seconds, an explicit `Z` or `±HH:MM` offset and up to three fractional digits. The resulting UTC year must be 0001–9999. The API returns UTC with millisecond precision. Administrators can create and reschedule historical events.
 - Ticket prices are integer INR paise. Prices and initial seats each range from 0 to 2,147,483,647. Creation sets capacity to the supplied seat count. Update accepts one or more of `eventCode`, `name`, `venue`, `category`, `dateTime` and `ticketPriceMinor`. Use add-seats to increase capacity.
-- Discovery returns every active event whose start is strictly after the current time. Results sort by start time and then UUID ascending. Deleted events disappear from both reads. Unknown or deleted IDs return `404 EVENT_NOT_FOUND` on updates and deletes, including delete retries.
+- Discovery returns every active event whose start is strictly after the current time. Results sort by start time and then UUID ascending. The managed catalogue also includes historical events. All three collections exclude deleted events. Unknown or deleted IDs return `404 EVENT_NOT_FOUND` on updates and deletes, including delete retries.
 - PostgreSQL resolves code conflicts on create and update as `409 EVENT_CODE_CONFLICT`. Renaming an active code releases its previous value. Deletion returns `409 EVENT_HAS_ACTIVE_BOOKINGS` while any booking is confirmed. An eligible deletion retains the row, its current code and any cancelled history.
 
 Search applies all supplied filters together. With no filters it returns the same collection as listing.
@@ -234,10 +244,12 @@ For example, `GET /api/events/search?venue=River&category=concert&minPrice=0&max
 
 ## Booking and seat replenishment
 
-| Method and path                  | Access            | JSON body          | Success                         |
-| -------------------------------- | ----------------- | ------------------ | ------------------------------- |
-| `POST /api/events/:id/book`      | Customer or admin | `{ "tickets": 2 }` | `201` with `{ booking, event }` |
-| `POST /api/events/:id/add-seats` | Admin             | `{ "seats": 50 }`  | `200` with updated `{ event }`  |
+| Method and path                  | Access            | JSON body                                                         | Success                                          |
+| -------------------------------- | ----------------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| `POST /api/events/:id/book`      | Customer or admin | `{ "tickets": 2 }` or `{ "tickets": 2, "seatIds": ["A4", "A5"] }` | `201` with `{ booking, event }`                  |
+| `GET /api/events/:id/seats`      | Customer or admin | Omit                                                              | `200` with `{ bookingMode, venueLayout, seats }` |
+| `PUT /api/events/:id/venue`      | Admin             | `{ "bookingMode": "ASSIGNED_SEATING", ... }`                      | `200` with `{ venue }`                           |
+| `POST /api/events/:id/add-seats` | Admin             | `{ "seats": 50 }`                                                 | `200` with updated `{ event }`                   |
 
 Send a bearer token and `Content-Type: application/json`. Each body accepts only its required whole number from 1 to 2,147,483,647 and has an 8 KiB limit. A booking belongs to the authenticated caller. Booking requires an active event that starts strictly after the clock sample taken under the row lock. An admin can replenish any active event, including a historical one. Replenishment increases `seatsAvailable` and `totalCapacity` by the same amount.
 
@@ -301,17 +313,18 @@ Cancellation accepts an empty JSON object up to 8 KiB or an absent body. The own
 
 ## Verification commands
 
-| Command                           | Scope                                                     |
-| --------------------------------- | --------------------------------------------------------- |
-| `npm run format:check`            | Formatting                                                |
-| `npm run lint`                    | TypeScript and JavaScript lint                            |
-| `npm run typecheck`               | Strict TypeScript workspaces and test configuration       |
-| `npm test`                        | API unit, isolated HTTP and React component tests         |
-| `npm run test:coverage`           | API, PostgreSQL and React tests with V8 coverage          |
-| `npm run test:db`                 | Isolated PostgreSQL API and operator tests                |
-| `npm run build`                   | API JavaScript output and Vite production bundle          |
-| `npm run test:e2e`                | Compiled browser workflows and accessibility checks       |
-| `npm run --silent bookings:audit` | Read-only reconciliation of inventory and booking records |
+| Command                           | Scope                                                                |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `npm run format:check`            | Formatting                                                           |
+| `npm run lint`                    | TypeScript and JavaScript lint                                       |
+| `npm run typecheck`               | Strict TypeScript workspaces and test configuration                  |
+| `npm test`                        | API unit, isolated HTTP and React component tests                    |
+| `npm run test:coverage`           | API, PostgreSQL and React tests with V8 coverage                     |
+| `npm run test:db`                 | Isolated PostgreSQL API and operator tests                           |
+| `npm run build`                   | API JavaScript output and Vite production bundle                     |
+| `npm run test:e2e`                | Compiled Classic browser workflows (`--disable-webgl`) and axe scans |
+| `npm run test:e2e:webgl`          | Compiled real-WebGL 3D venue, assigned-seat and showtime workflows   |
+| `npm run --silent bookings:audit` | Read-only reconciliation of inventory, assigned seats and bookings   |
 
 Build with the default same-origin `/api` configuration for browser verification. Install Chromium and run the suite with the test database configuration above.
 
@@ -338,5 +351,7 @@ OpenAI Codex read the assessment PDF, mapped the routes and deliverables, drafte
 In Phase 5, Codex read the original PDF and checked the existing booking migration, recorded the observed history and cancellation TDD cycles, implemented the two endpoints, and verified the booking lifecycle with lock contention, fault injection and the compiled workflow. It updated the API contracts and audited the local transcript inventory. [Phase 5 verification and transcript status](reports/phase-5.md)
 
 In Phase 6, Codex reread the PDF, wrote and ran the frontend RED tests, integrated the React app with the existing API and created the static CSS design. It tested the compiled browser journeys with isolated PostgreSQL, captured the screenshots, checked keyboard and reduced-motion interactions and added the read-only booking integrity audit. The commit messages describe the actual contribution and observed results. [Phase 6 verification and transcript status](reports/phase-6.md)
+
+In Phase 7, Antigravity implemented the universal procedural Three.js / React Three Fiber venue engine across seven RED-GREEN TDD stages: the 12-row procedural cinema and experience modes (`Cinematic`, `Performance`, `Classic`), bounded camera poses and throttled `12 fps` secondary `WebGLRenderTarget` live preview, normalized 0–100 View Quality Engine and aisle-aware Smart Seat Finder, lazy-loaded 3D public landing and spatial booking dashboard, Concert/Theatre/Sports/Conference/Festival architectures, version-controlled PostgreSQL assigned-seating migrations and concurrency tests, and 3D architectural auth portals, brushed-titanium 3D ticket reveal, post-booking live seated showtime 3D walkthrough, and administrator 3D Venue Builder. Both WebGL-disabled and WebGL-enabled Playwright suites verified accessibility and captured real 3D screenshots and WebM recordings. [Phase 7 verification](reports/phase-7.md)
 
 **Developer reflection to complete before submission.** Record any prior ChatGPT planning or other AI use that contributed, with the corresponding original sessions. Describe where each tool helped, what you reviewed or changed, and how its use affected your workflow. Use examples from your own work and be ready to discuss them in the interview.

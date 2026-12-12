@@ -26,7 +26,7 @@ export async function cancelBooking(
   userId: string,
   clock: Clock,
 ): Promise<BookingCancellationResponse> {
-  const { booking, event } = await withEventTransaction(
+  const { booking, event, seatIds } = await withEventTransaction(
     database,
     async (transaction) => {
       const reference = await findOwnedBookingEvent(transaction, id, userId);
@@ -50,18 +50,42 @@ export async function cancelBooking(
       if (confirmedTickets !== event.totalCapacity - event.seatsAvailable) {
         throw new Error('Event inventory does not match confirmed bookings.');
       }
-      const booking = await releaseBooking(
+      const releasedBooking = await releaseBooking(
         transaction,
         ownedBooking,
         locked.ticketQuantity,
         cancelledAt,
       );
-      return { booking, event };
+
+      if (
+        event.bookingMode === 'ASSIGNED_SEATING' ||
+        releasedBooking.bookingSeats.length > 0
+      ) {
+        const releasedSeats = await transaction.eventSeat.updateMany({
+          where: { eventId, activeBookingId: id },
+          data: { activeBookingId: null },
+        });
+        if (
+          event.bookingMode === 'ASSIGNED_SEATING' &&
+          releasedSeats.count !== locked.ticketQuantity
+        ) {
+          throw new Error(
+            'Assigned seat inventory does not match released booking quantity.',
+          );
+        }
+      }
+
+      const { bookingSeats, ...booking } = releasedBooking;
+      return {
+        booking,
+        event,
+        seatIds: bookingSeats.map((row) => row.seatId),
+      };
     },
   );
 
   return {
-    booking: toBookingLifecycleDetails(booking),
+    booking: toBookingLifecycleDetails(booking, seatIds),
     event: toBookingEventDetails(event),
   };
 }
