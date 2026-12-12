@@ -2,6 +2,7 @@ import type { EventDetails, EventSeatMapResponse } from '@evenity/contracts';
 import {
   Armchair,
   ArrowLeft,
+  Columns2,
   Eye,
   EyeOff,
   Grid2X2,
@@ -33,6 +34,7 @@ import { createCinemaLayout } from './cinema-layout.ts';
 import { useAppearance } from '../../ui/Appearance.tsx';
 import { ReservationDialogs } from './ReservationDialogs.tsx';
 import { CinemaEventInfo } from './CinemaEventInfo.tsx';
+import { SeatComparisonDialog } from './SeatComparisonDialog.tsx';
 import { SeatPanel } from './SeatPanel.tsx';
 import './cinema.css';
 
@@ -98,6 +100,7 @@ export function CinemaBooking(p: Props) {
     null,
   );
   const [showList, setShowList] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const [row, setRow] = useState('');
   const [sheet, setSheet] = useState(false);
   const [showtime, setShowtime] = useState(false);
@@ -355,6 +358,18 @@ export function CinemaBooking(p: Props) {
           </button>
         )}
         <button
+          title="Compare seats"
+          aria-label="Compare seats"
+          disabled={!hasLayout || layout.seats.length < 2}
+          onClick={() => {
+            setHovered(undefined);
+            setComparing(true);
+          }}
+        >
+          <Columns2 />
+          <span>Compare seats</span>
+        </button>
+        <button
           title="Seat list"
           aria-label="Seat list"
           disabled={!hasLayout}
@@ -493,6 +508,22 @@ export function CinemaBooking(p: Props) {
             <X size={15} />
           </button>
         </Dialog>
+      )}
+      {comparing && (
+        <SeatComparisonDialog
+          layout={layout}
+          quality={quality}
+          assigned={assigned}
+          unavailable={unavailable}
+          selectedSeats={p.selectedSeats}
+          defaultSeatId={focus?.id}
+          priceForSeat={() => event.ticketPriceMinor}
+          onPreviewSeat={(seatId) => {
+            setInspected(seatId);
+            setSeated(seatId);
+          }}
+          dismiss={() => setComparing(false)}
+        />
       )}
       <ReservationDialogs
         state={state}

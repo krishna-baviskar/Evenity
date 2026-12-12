@@ -19,6 +19,7 @@ import { Link } from 'react-router-dom';
 import { eventArtwork } from '../events/event-artwork.ts';
 import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
+import { InlineVenueStage3D } from '../spatial/InlineVenueStage3D.tsx';
 import type { EventAction } from './EventActionDialog.tsx';
 
 const EventVenuePreview = lazy(() => import('../events/EventVenuePreview.tsx'));
@@ -37,6 +38,7 @@ export function CommandDisplay({
   manage(action: EventAction, event: EventDetails): void;
 }) {
   const [inspecting, setInspecting] = useState<string>();
+  const [liveStage, setLiveStage] = useState(false);
   const capacity = upcoming.reduce(
     (sum, event) => sum + BigInt(event.totalCapacity),
     0n,
@@ -92,6 +94,22 @@ export function CommandDisplay({
       </section>
       <div className="command-deck">
         <div className="control-room">
+          {selected && (
+            <div className="control-room-head">
+              <span className="control-room-kicker">
+                Spatial Command Chamber
+              </span>
+              <button
+                type="button"
+                className="inline-stage-btn"
+                aria-pressed={liveStage}
+                onClick={() => setLiveStage((v) => !v)}
+              >
+                <Box size={13} />
+                {liveStage ? 'Hide 3D hall' : 'Live 3D hall'}
+              </button>
+            </div>
+          )}
           {selected ? (
             <div
               className="display-gallery"
@@ -128,11 +146,17 @@ export function CommandDisplay({
               <p>Publish your first event to open bookings.</p>
             </div>
           )}
-          <img
-            className="operations-console"
-            src="/programme/operations-console.png"
-            alt=""
-          />
+          {selected && liveStage ? (
+            <div className="command-live-stage">
+              <InlineVenueStage3D key={selected.id} event={selected} compact />
+            </div>
+          ) : (
+            <img
+              className="operations-console"
+              src="/programme/operations-console.png"
+              alt=""
+            />
+          )}
         </div>
         {selected && (
           <aside className="command-selection" aria-label="Selected event">

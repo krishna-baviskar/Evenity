@@ -16,6 +16,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 
 import { useAuth } from '../auth/session.tsx';
+import {
+  useExperienceMode,
+  type ExperiencePreference,
+} from '../spatial/experience-mode.tsx';
 import type { useAppearance } from './Appearance.tsx';
 import './customer-navigation.css';
 
@@ -29,6 +33,7 @@ export function CustomerNavigation({
   eventId: string | undefined;
 }) {
   const { session, signOut } = useAuth();
+  const experience = useExperienceMode();
   const navigate = useNavigate();
   const location = useLocation();
   const [lastBooking, setLastBooking] = useState('/book');
@@ -180,6 +185,30 @@ export function CustomerNavigation({
                         ? 'Dark'
                         : 'Light'}
                     {appearance.preference === value && <Check size={16} />}
+                  </button>
+                ))}
+                <hr className="customer-menu-rule" />
+                <h2>Rendering</h2>
+                {(
+                  [
+                    ['auto', 'Auto'],
+                    ['cinematic', 'Cinematic 3D'],
+                    ['performance', 'Performance 3D'],
+                    ['classic', 'Classic 2D'],
+                  ] as const satisfies ReadonlyArray<
+                    [ExperiencePreference, string]
+                  >
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    aria-pressed={experience.preference === value}
+                    onClick={() => {
+                      experience.choosePreference(value);
+                      closeMenu();
+                    }}
+                  >
+                    {label}
+                    {experience.preference === value && <Check size={16} />}
                   </button>
                 ))}
               </>
