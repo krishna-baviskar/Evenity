@@ -243,6 +243,12 @@ function SeatBank({ model, inspect, ...p }: SeatProps & { model: Model }) {
       const mesh = child as T.InstancedMesh;
       p.seats.forEach((seat, i) => {
         matrix.position.set(...seat.position);
+        // Full width of the sculpted chair, including both armrests.
+        const modelWidth =
+          seat.seatStyle === 'recliner' || seat.classId === 'vip'
+            ? 0.942
+            : 0.819;
+        matrix.scale.set(seat.seatWidth / modelWidth, 1, 1);
         const turn =
           T.MathUtils.euclideanModulo(seat.rotationY, Math.PI * 2) - Math.PI;
         matrix.rotation.set(

@@ -5,6 +5,7 @@ This matrix tracks the Incubyte requirements and Evenity enhancements. Each stat
 - The publication journey connects EVT-01, EVT-02, SEARCH-01, BOOK-01 and the customer and administrator screens. Independent browser sessions check the event UUID, selected seat, booked price and restored PostgreSQL inventory. [Publication evidence and reproduction](../reports/event-publication.md)
 - UI-03 and UI-04 also cover refreshing an empty programme after publication and clearing a search with zero matches. The running development app was checked on desktop and at a 390 px viewport. [Local customer verification](../reports/event-publication.md#running-local-customer-dashboard)
 - For UI-08, the same navigation bar connects Events, Booking and My Bookings. The mobile browser journey checks keyboard activation, browser Back, reduced motion and the position of the page heading below the bar. [Navigation verification](../reports/event-publication.md#shared-customer-navigation)
+- The administrator event editor connects the shared navigation to event creation and editing. The browser check follows a new seat from the edited auditorium through customer checkout and into the booked-seat view. [Command Centre editor evidence](../reports/event-publication.md#command-centre-event-editor)
 
 - Phase 2 verified bearer and role middleware on test-only routes. [Phase 2 report](../reports/phase-2.md)
 - Phase 3 verified bearer authentication on the five event endpoints and role authorization on the three event writes. [Phase 3 report][phase-3]

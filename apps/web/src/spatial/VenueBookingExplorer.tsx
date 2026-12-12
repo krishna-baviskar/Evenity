@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import type { EventSeatStatus } from '@evenity/contracts';
+import { withInventoryRows } from './inventory-layout.ts';
 
 import { resolveCameraTargetPose, type CameraMode } from './camera-math.ts';
 import { CameraHudControls } from './components/CameraHudControls.tsx';
@@ -26,6 +28,7 @@ export function VenueBookingExplorer({
   ticketQuantity,
   unitPriceMinor,
   availableSeatIds,
+  inventory,
   selectedSeatIds,
   onChangeSelectedSeats,
 }: {
@@ -35,12 +38,16 @@ export function VenueBookingExplorer({
   ticketQuantity: number;
   unitPriceMinor: number;
   availableSeatIds?: ReadonlySet<string> | undefined;
+  inventory?: EventSeatStatus[] | undefined;
   selectedSeatIds: readonly string[];
   onChangeSelectedSeats(seatIds: string[]): void;
 }) {
   const { mode, webglAvailable, intenseLighting, setIntenseLighting } =
     useExperienceMode();
-  const layout = useMemo(() => generateVenueLayout(config), [config]);
+  const layout = useMemo(
+    () => generateVenueLayout(withInventoryRows(config, inventory)),
+    [config, inventory],
+  );
   const qualitySummary = useMemo(
     () => evaluateVenueViewQuality(layout),
     [layout],

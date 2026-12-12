@@ -111,68 +111,82 @@ export async function configureEventVenue(
   eventId: string,
   input: VenueConfiguration,
 ): Promise<EventVenueConfigurationResponse> {
-  return withActiveEvent(database, eventId, async (transaction, current) => {
-    const activeBooking = await transaction.booking.findFirst({
-      where: { eventId, status: 'CONFIRMED' },
-      select: { id: true },
-    });
-    if (activeBooking) {
-      throw new EventHasActiveBookings();
-    }
-
-    await transaction.eventSeat.deleteMany({ where: { eventId } });
-
-    const storedLayout = input as unknown as Prisma.InputJsonObject;
-
-    if (input.bookingMode === 'ASSIGNED_SEATING') {
-      const seats = materializeSeats(input.blocks ?? []);
-      await transaction.eventSeat.createMany({
-        data: seats.map((seat) => ({
-          eventId,
-          ...seat,
-        })),
-      });
-      await transaction.event.update({
-        where: { id: eventId },
-        data: {
-          bookingMode: 'ASSIGNED_SEATING',
-          venueLayout: storedLayout,
-          totalCapacity: seats.length,
-          seatsAvailable: seats.length,
-        },
-        select: { id: true },
-      });
-
-      return {
-        venue: {
-          eventId,
-          bookingMode: 'ASSIGNED_SEATING',
-          venueType: input.venueType,
-          totalSeats: seats.length,
-          availableSeats: seats.length,
-        },
-      };
-    }
-
-    await transaction.event.update({
+  return withActiveEvent(database, eventId, async (transaction) => {
+    const data = await replaceVenueSeats(transaction, eventId, input);
+    const event = await transaction.event.update({
       where: { id: eventId },
-      data: {
-        bookingMode: 'GENERAL_ADMISSION',
-        venueLayout: storedLayout,
-      },
-      select: { id: true },
+      data,
+      select: { totalCapacity: true, seatsAvailable: true },
     });
-
     return {
       venue: {
         eventId,
-        bookingMode: 'GENERAL_ADMISSION',
+        bookingMode: input.bookingMode,
         venueType: input.venueType,
-        totalSeats: current.totalCapacity,
-        availableSeats: current.seatsAvailable,
+        totalSeats: event.totalCapacity,
+        availableSeats: event.seatsAvailable,
       },
     };
   });
+}
+
+export async function replaceVenueSeats(
+  transaction: Prisma.TransactionClient,
+  eventId: string,
+  input: VenueConfiguration,
+) {
+  const activeBooking = await transaction.booking.findFirst({
+    where: { eventId, status: 'CONFIRMED' },
+    select: { id: true },
+  });
+  if (activeBooking) {
+    throw new EventHasActiveBookings();
+  }
+
+  const seats =
+    input.bookingMode === 'ASSIGNED_SEATING'
+      ? materializeSeats(input.blocks ?? [])
+      : undefined;
+  // Replenishment creates real inventory outside the administrator's section definitions.
+  const extra = seats
+    ? await transaction.eventSeat.findMany({
+        where: { eventId, blockId: 'overflow', rowLabel: 'EXT' },
+        select: { seatId: true, seatNumber: true },
+      })
+    : [];
+  const retained = new Set(
+    extra
+      .filter((s) => s.seatId === 'EXT-' + s.seatNumber)
+      .map((s) => s.seatId),
+  );
+  const capacity = (seats?.length ?? 0) + retained.size;
+  if (capacity > 2000)
+    throw new InvalidRequest(
+      'Assigned seating supports up to 2000 seats, including replenishment.',
+    );
+  if (seats?.some((s) => retained.has(s.seatId)))
+    throw new InvalidRequest(
+      'The layout uses an existing replenishment seat number.',
+    );
+  await transaction.eventSeat.deleteMany({
+    where: {
+      eventId,
+      ...(retained.size && { seatId: { notIn: [...retained] } }),
+    },
+  });
+  if (seats) {
+    await transaction.eventSeat.createMany({
+      data: seats.map((seat) => ({
+        eventId,
+        ...seat,
+      })),
+    });
+  }
+  return {
+    bookingMode: input.bookingMode,
+    venueLayout: input as Prisma.InputJsonObject,
+    ...(seats && { totalCapacity: capacity, seatsAvailable: capacity }),
+  };
 }
 
 export async function getEventSeatMap(

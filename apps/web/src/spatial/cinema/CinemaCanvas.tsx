@@ -56,6 +56,7 @@ interface Props {
     active: boolean;
   };
   reservationOpen?: boolean;
+  frameAuditorium?: boolean;
 }
 class CanvasBoundary extends Component<
   { fallback(): void; children: ReactNode },
@@ -246,6 +247,7 @@ export default function CinemaCanvas(p: Props) {
             reset={p.resetNonce}
             reduced={p.reducedMotion}
             config={config}
+            frameLayout={p.frameAuditorium ? p.layout : undefined}
           />
           {marked && <SeatMarkerPosition seat={marked} marker={marker} />}
           {p.preview && (

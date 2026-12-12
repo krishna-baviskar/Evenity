@@ -33,10 +33,7 @@ body:has(.workspace-nav[data-theme='light']) {
   --focus: 3px solid #955500;
 }
 body:has(.workspace-nav)
-  :is(
-    .button:not(.button-secondary, .button-text, .button-danger),
-    .command-dock .button
-  ) {
+  .button:not(.button-secondary, .button-text, .button-danger) {
   background: var(--gold);
   color: var(--gold-ink);
   border-color: #d79844;
@@ -131,14 +128,21 @@ body:has(.workspace-nav) .site-footer {
   gap: clamp(0.9rem, 1.8vw, 1.8rem);
 }
 .command-heading {
-  text-align: center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  text-align: left;
 }
 .command-heading .eyebrow {
   font-size: 0.7rem;
   letter-spacing: 0.26em;
 }
 .command-heading h1 {
-  font-size: clamp(2.55rem, 4.6vw, 4.2rem);
+  font:
+    700 clamp(2rem, 3.4vw, 3.4rem)/1.08 'Cinema Manrope',
+    sans-serif;
 }
 .command-heading h1 span {
   color: var(--color-lavender);
@@ -148,7 +152,7 @@ body:has(.workspace-nav) .site-footer {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(0.45rem, 1.25vw, 1.25rem);
   margin: 0 auto;
-  max-width: 78rem;
+  width: 100%;
 }
 .command-metrics dl > div {
   display: grid;
@@ -341,37 +345,39 @@ body:has(.workspace-nav) .site-footer {
     linear-gradient(90deg, transparent, black 11%, black 89%, transparent);
   mask-composite: intersect;
 }
-.command-dock {
+.command-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  margin: 0 0.6rem 1rem;
-  padding: 0.4rem;
-  border: 1px solid #49545a;
-  border-radius: 1rem;
-  background: #101a20ed;
 }
-.command-dock a,
-.command-dock button {
+.command-actions .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   padding: 0.5rem 0.72rem;
-  color: #f3f3ec;
+  min-height: 40px;
   font-size: 0.82rem;
   text-decoration: none;
   cursor: pointer;
 }
 .command-selection {
   min-width: 0;
-  align-self: start;
+  align-self: stretch;
   background: var(--surface-deep);
   border: 1px solid var(--border-control);
   border-radius: 1rem;
   padding: clamp(1rem, 1.75vw, 1.6rem);
+}
+.command-centre .operations-console {
+  margin-bottom: 1.1rem;
+  max-height: 10rem;
+}
+.command-centre .command-heading .eyebrow {
+  color: var(--color-lavender);
+  margin-bottom: 0.35rem;
 }
 .selection-status,
 .selection-facts > div {
@@ -522,14 +528,6 @@ body:has(.workspace-nav) .site-footer {
   }
   .command-metrics dl {
     grid-template-columns: repeat(3, 1fr);
-  }
-  .command-dock {
-    gap: 0.1rem;
-  }
-  .command-dock a,
-  .command-dock button {
-    padding: 0.4rem;
-    font-size: 0.76rem;
   }
 }
 .programme {

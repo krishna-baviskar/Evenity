@@ -1438,7 +1438,7 @@
     font-size: 0.76rem;
   }
 
-  /* Stage G · Auth Entrance Doors, Post-Booking 3D & Admin Venue Builder */
+  /* Auth entrance and post-booking ticket */
   .auth-stage-layout {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -1476,8 +1476,7 @@
   .receipt-spatial {
     width: min(100%, 66rem);
   }
-  .post-booking-showcase,
-  .venue-builder-panel {
+  .post-booking-showcase {
     border-radius: var(--radius);
     padding: clamp(0.9rem, 2.2vw, 1.35rem);
     display: grid;
@@ -1497,19 +1496,7 @@
     justify-self: start;
     text-align: center;
   }
-  .venue-builder-panel {
-    border: 1px solid #3f3659;
-    background: #0e0d18;
-  }
-  .venue-builder-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem;
-  }
-  .ticket-3d-stage,
-  .venue-builder-body {
+  .ticket-3d-stage {
     display: grid;
     gap: 0.85rem;
     min-width: 0;

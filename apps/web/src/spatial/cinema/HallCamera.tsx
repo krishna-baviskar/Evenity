@@ -1,26 +1,95 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import { interpolateCameraPose } from '../camera-math.ts';
-import type { CameraPose, VenueConfig } from '../venue-engine.ts';
+import type {
+  CameraPose,
+  GeneratedVenueLayout,
+  Vec3,
+  VenueConfig,
+} from '../venue-engine.ts';
+
+// Frame the screen and every seat from inside the rear wall at the editor viewport's aspect ratio.
+function frameAuditorium(
+  { config, seats }: GeneratedVenueLayout,
+  aspect: number,
+): CameraPose {
+  const y = config.dimensions.height - 0.6,
+    z = config.dimensions.depth / 2 - 0.4;
+  const screen = config.focalGeometry;
+  const points: Vec3[] = [
+    [
+      Math.abs(screen.position[0]) + screen.width / 2,
+      screen.position[1] + screen.height / 2,
+      screen.position[2] + 0.5,
+    ],
+    [
+      Math.abs(screen.position[0]) + screen.width / 2,
+      screen.position[1] - screen.height / 2,
+      screen.position[2] + 0.5,
+    ],
+  ];
+  for (const seat of seats) {
+    const x = Math.abs(seat.position[0]) + seat.seatWidth / 2 + 0.18;
+    points.push(
+      [x, seat.position[1], seat.position[2] + 0.42],
+      [x, seat.position[1] + 1.05, seat.position[2] + 0.42],
+    );
+  }
+  const angles = points.map(([, height, depth]) =>
+    Math.atan2(height - y, z - depth),
+  );
+  const tilt = (Math.min(...angles) + Math.max(...angles)) / 2;
+  const sin = Math.sin(tilt),
+    cos = Math.cos(tilt);
+  let tangent = 0.3;
+  for (const [x, height, depth] of points) {
+    const dy = height - y,
+      dz = z - depth,
+      distance = Math.max(0.1, dz * cos + dy * sin);
+    tangent = Math.max(
+      tangent,
+      x / (distance * aspect),
+      Math.abs(dy * cos - dz * sin) / distance,
+    );
+  }
+  const look = config.dimensions.depth * 0.55;
+  return {
+    position: [0, y, z],
+    target: [0, y + sin * look, z - cos * look],
+    fov: MathUtils.radToDeg(2 * Math.atan(tangent * 1.07)),
+  };
+}
 
 export function HallCamera({
-  pose,
+  pose: requestedPose,
   seated,
   reset,
   reduced,
   config,
+  frameLayout,
 }: {
   pose: CameraPose;
   seated: boolean;
   reset: number;
   reduced: boolean;
   config: VenueConfig;
+  frameLayout?: GeneratedVenueLayout | undefined;
 }) {
   const { camera, gl, size } = useThree(),
     lens = camera as PerspectiveCamera;
+  const pose = useMemo(
+    () =>
+      frameLayout
+        ? frameAuditorium(
+            frameLayout,
+            Math.max(1, size.width) / Math.max(1, size.height),
+          )
+        : requestedPose,
+    [requestedPose, frameLayout, size.width, size.height],
+  );
   const controls = useRef<OrbitControls | null>(null);
   const saved = useRef<CameraPose | null>(null);
   const last = useRef<{ seated: boolean; reset: number } | null>(null);
@@ -49,7 +118,10 @@ export function HallCamera({
   }, [lens, gl, config.dimensions.depth]);
   useLayoutEffect(() => {
     const room = gl.domElement.closest('.cinema-room');
-    if (!room) return;
+    if (!room) {
+      central.current = { x: 0, y: 0, w: size.width, h: size.height };
+      return;
+    }
     const event = room.querySelector<HTMLElement>('.cin-event')!,
       panel = room.querySelector<HTMLElement>('.cin-reservation')!;
     function measure() {
@@ -215,16 +287,18 @@ export function HallCamera({
       );
     }
     const view = central.current;
-    const adjusted = Math.min(
-      95,
-      MathUtils.radToDeg(
-        2 *
-          Math.atan(
-            Math.tan(MathUtils.degToRad(fov.current / 2)) *
-              Math.max(1, 1.14 / (view.w / view.h)),
+    const adjusted = frameLayout
+      ? fov.current
+      : Math.min(
+          95,
+          MathUtils.radToDeg(
+            2 *
+              Math.atan(
+                Math.tan(MathUtils.degToRad(fov.current / 2)) *
+                  Math.max(1, 1.14 / (view.w / view.h)),
+              ),
           ),
-      ),
-    );
+        );
     if (Math.abs(lens.fov - adjusted) > 0.002) {
       lens.fov = adjusted;
       lens.updateProjectionMatrix();

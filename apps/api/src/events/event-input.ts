@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 import { InvalidRequest } from '../http/errors.ts';
+import {
+  venueConfigurationSchema,
+  type VenueConfiguration,
+} from './venue-seating.ts';
 
 export const maxEventInteger = 2_147_483_647;
 export const seatCountSchema = z.int().min(1).max(maxEventInteger);
@@ -48,11 +52,14 @@ export function parseEventId(value: string): string {
   return id.data;
 }
 
-export type EventUpdate = Partial<Omit<EventCreation, 'seatsAvailable'>>;
+export type EventUpdate = Partial<Omit<EventCreation, 'seatsAvailable'>> & {
+  venueConfiguration?: VenueConfiguration;
+};
 
 export const updateEventSchema = createEventSchema
   .omit({ seatsAvailable: true })
   .partial()
+  .extend({ venueConfiguration: venueConfigurationSchema.optional() })
   .transform(
     (input) =>
       Object.fromEntries(

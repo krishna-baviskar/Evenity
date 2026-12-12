@@ -1,5 +1,5 @@
 import type { EventListResponse, EventResponse } from '@evenity/contracts';
-import { json, Router } from 'express';
+import { json, Router, type RequestHandler, type Response } from 'express';
 
 import { createAuthentication, requireRoles } from '../auth/access.ts';
 import type { Clock, createJwtService } from '../auth/tokens.ts';
@@ -31,6 +31,32 @@ import {
 const publicationSchema = createEventSchema.extend({
   venueConfiguration: venueConfigurationSchema.optional(),
 });
+
+// Configured venues share the venue endpoint's allowance. Ordinary event fields retain the original limit.
+const parseEventJson = json({
+  limit: '64kb',
+  verify: (_request, response, buffer) => {
+    (response as Response).locals.eventBodyBytes = buffer.length;
+  },
+});
+const limitEventDetails: RequestHandler = (request, response, next) => {
+  if (response.locals.eventBodyBytes > 8192) {
+    const { venueConfiguration, ...metadata } = request.body ?? {};
+    if (
+      !venueConfiguration ||
+      Buffer.byteLength(JSON.stringify(metadata)) > 8192
+    ) {
+      response.status(413).json({
+        error: {
+          code: 'BODY_TOO_LARGE',
+          message: 'Event details exceed 8 KiB.',
+        },
+      });
+      return;
+    }
+  }
+  next();
+};
 
 export function createEventRouter(
   database: PrismaClient,
@@ -78,17 +104,23 @@ export function createEventRouter(
       response.json(body);
     },
   );
-  router.post('/', adminOnly, parseJson, async (request, response) => {
-    const input = publicationSchema.safeParse(request.body);
-    if (!input.success)
-      throw new InvalidRequest('Provide valid event details.');
+  router.post(
+    '/',
+    adminOnly,
+    parseEventJson,
+    limitEventDetails,
+    async (request, response) => {
+      const input = publicationSchema.safeParse(request.body);
+      if (!input.success)
+        throw new InvalidRequest('Provide valid event details.');
 
-    const { venueConfiguration, ...details } = input.data;
-    const body: EventResponse = {
-      event: await createEvent(database, details, venueConfiguration),
-    };
-    response.status(201).json(body);
-  });
+      const { venueConfiguration, ...details } = input.data;
+      const body: EventResponse = {
+        event: await createEvent(database, details, venueConfiguration),
+      };
+      response.status(201).json(body);
+    },
+  );
   router.get('/', async (_request, response) => {
     const body: EventListResponse = {
       events: await findUpcomingEvents(database, clock()),
@@ -118,19 +150,25 @@ export function createEventRouter(
     };
     response.json(body);
   });
-  router.put('/:id', adminOnly, parseJson, async (request, response) => {
-    const id = parseEventId(request.params.id);
-    const input = updateEventSchema.safeParse(request.body);
-    if (!input.success)
-      throw new InvalidRequest(
-        'Provide at least one valid editable event field.',
-      );
+  router.put(
+    '/:id',
+    adminOnly,
+    parseEventJson,
+    limitEventDetails,
+    async (request, response) => {
+      const id = parseEventId(request.params.id);
+      const input = updateEventSchema.safeParse(request.body);
+      if (!input.success)
+        throw new InvalidRequest(
+          'Provide at least one valid editable event field.',
+        );
 
-    const body: EventResponse = {
-      event: await updateEvent(database, id, input.data),
-    };
-    response.json(body);
-  });
+      const body: EventResponse = {
+        event: await updateEvent(database, id, input.data),
+      };
+      response.json(body);
+    },
+  );
   router.delete('/:id', adminOnly, async (request, response) => {
     const id = parseEventId(request.params.id);
     await deleteEvent(database, id, clock());

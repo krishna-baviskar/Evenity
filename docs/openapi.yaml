@@ -96,7 +96,7 @@ paths:
     post:
       operationId: createEvent
       summary: Create an event as an administrator
-      description: Publishes the event and optional venue configuration atomically. For assigned seating, the initial capacity must match the generated seats. Administrators can submit historical schedules.
+      description: Publishes the event and optional venue configuration atomically. For assigned seating, the initial capacity must match the generated seats. Event details allow 8 KiB within a configured request of up to 64 KiB. Administrators can submit historical schedules.
       security:
         - bearerAuth: []
       requestBody:
@@ -220,7 +220,7 @@ paths:
     put:
       operationId: updateEvent
       summary: Update active event details as an administrator
-      description: Applies one or more supplied fields. Omitted fields, identity, creation time and inventory keep their existing values.
+      description: Saves the supplied event fields and optional venue configuration in one transaction. Assigned seating derives capacity from the section layout and retained inventory additions. Confirmed bookings protect layout changes. Event details allow 8 KiB within a configured request of up to 64 KiB.
       security:
         - bearerAuth: []
       requestBody:
@@ -248,7 +248,11 @@ paths:
         '404':
           $ref: '#/components/responses/EventNotFound'
         '409':
-          $ref: '#/components/responses/EventCodeConflict'
+          description: EVENT_CODE_CONFLICT for a duplicate event code or EVENT_HAS_ACTIVE_BOOKINGS for a layout change with confirmed reservations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '413':
           $ref: '#/components/responses/BodyTooLarge'
         '500':
@@ -718,6 +722,8 @@ components:
           $ref: '#/components/schemas/EventTimestampInput'
         ticketPriceMinor:
           $ref: '#/components/schemas/EventPrice'
+        venueConfiguration:
+          $ref: '#/components/schemas/EventVenueConfigurationInput'
     EventDetails:
       type: object
       additionalProperties: false
@@ -1147,7 +1153,7 @@ components:
           schema:
             $ref: '#/components/schemas/ApiError'
     BodyTooLarge:
-      description: BODY_TOO_LARGE for JSON exceeding 8 KiB
+      description: BODY_TOO_LARGE when JSON exceeds the operation's request size limit
       content:
         application/json:
           schema:

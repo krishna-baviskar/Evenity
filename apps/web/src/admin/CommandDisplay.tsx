@@ -6,11 +6,8 @@ import {
   ChartColumn,
   ChevronLeft,
   ChevronRight,
-  List,
   MapPin,
   Pencil,
-  Plus,
-  RefreshCw,
   Ticket,
   Trash2,
   UsersRound,
@@ -28,16 +25,12 @@ export function CommandDisplay({
   selected,
   select,
   manage,
-  refresh,
-  refreshing,
 }: {
   upcoming: EventDetails[];
   programme: EventDetails[];
   selected: EventDetails | undefined;
   select(id: string): void;
   manage(action: EventAction, event: EventDetails): void;
-  refresh(): void;
-  refreshing: boolean;
 }) {
   const capacity = upcoming.reduce(
     (sum, event) => sum + BigInt(event.totalCapacity),
@@ -135,22 +128,6 @@ export function CommandDisplay({
             src="/programme/operations-console.png"
             alt=""
           />
-          <nav className="command-dock" aria-label="Event operations">
-            <Link className="button" to="/admin/events/new">
-              <Plus size={18} />
-              Create event
-            </Link>
-            {selected && (
-              <a href="#managed-inventory">
-                <List size={18} />
-                All events
-              </a>
-            )}
-            <button onClick={refresh} disabled={refreshing}>
-              <RefreshCw size={16} />
-              Refresh inventory
-            </button>
-          </nav>
         </div>
         {selected && (
           <aside className="command-selection" aria-label="Selected event">

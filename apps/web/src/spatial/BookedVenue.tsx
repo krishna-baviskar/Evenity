@@ -5,6 +5,7 @@ import { useAccountApi } from '../auth/session.tsx';
 import { useEventSeatMap } from '../events/queries.ts';
 import { LoadError, Skeleton } from '../ui/feedback.tsx';
 import { createCinemaLayout } from './cinema/cinema-layout.ts';
+import { withInventoryRows } from './inventory-layout.ts';
 import {
   generateVenueLayout,
   type GeneratedVenueLayout,
@@ -40,7 +41,7 @@ export function BookedVenue({
     const layout =
       config.venueType === 'cinema' || config.venueType === 'theatre'
         ? createCinemaLayout(config, map.venueLayout, map.seats)
-        : generateVenueLayout(config);
+        : generateVenueLayout(withInventoryRows(config, map.seats));
     const unavailableSeatIds = new Set(
       map.seats.filter((s) => !s.available).map((s) => s.seatId),
     );

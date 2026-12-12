@@ -20,13 +20,17 @@ export function Navigation() {
   const checkout =
     matchPath('/book/:eventId?', pathname) ??
     matchPath('/events/:eventId', pathname);
-  const tab = checkout
-    ? 'booking'
-    : matchPath('/events', pathname)
-      ? 'events'
-      : matchPath('/bookings/*', pathname)
-        ? 'wallet'
-        : undefined;
+  const adminWorkspace =
+    session?.user.role === 'ADMIN' && /^\/admin(?:\/|$)/.test(pathname);
+  const tab = adminWorkspace
+    ? 'admin'
+    : checkout
+      ? 'booking'
+      : matchPath('/events', pathname)
+        ? 'events'
+        : matchPath('/bookings/*', pathname)
+          ? 'wallet'
+          : undefined;
   if (session && tab) {
     return (
       <CustomerNavigation
@@ -38,8 +42,6 @@ export function Navigation() {
     );
   }
   const workspace = Boolean(session && /^\/(admin|book|events)/.test(pathname));
-  const adminWorkspace =
-    session?.user.role === 'ADMIN' && pathname.startsWith('/admin');
   return (
     <header
       className={'site-header' + (workspace ? ' workspace-nav' : '')}

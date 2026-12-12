@@ -1,0 +1,343 @@
+body:has(.workspace-nav) .main:has(.event-studio) {
+  width: 100%;
+  padding: 0 clamp(12px, 1.65vw, 26px) clamp(12px, 1.65vw, 26px);
+  min-height: 0;
+  display: flex;
+}
+.event-studio {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(345px, 31vw, 470px);
+  gap: clamp(12px, 1.3vw, 24px);
+  font-family: 'Cinema Inter', sans-serif;
+}
+.studio-panel,
+.studio-preview {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface-deep);
+}
+.studio-preview-head,
+.studio-preview-foot,
+.studio-panel-head,
+.studio-save {
+  flex: none;
+}
+.studio-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px clamp(14px, 2vw, 28px);
+}
+.studio-kicker,
+.studio-preview-foot {
+  font-size: 0.77rem;
+}
+.studio-kicker {
+  color: var(--color-lavender);
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-weight: 650;
+}
+.studio-preview-head h2,
+.studio-panel-head h1 {
+  font-family: 'Cinema Manrope', sans-serif;
+  letter-spacing: -0.045em;
+}
+.studio-preview-head h2 {
+  font-size: clamp(1.25rem, 2vw, 2rem);
+  margin-block: 3px;
+}
+.studio-preview-head p,
+.studio-preview-foot strong,
+.studio-panel-head .back-link,
+.studio-tabs button,
+.studio-view-switch button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.studio-preview-head p {
+  font-size: 0.82rem;
+}
+.studio-preview-head > div:first-child {
+  min-width: 0;
+}
+.studio-preview-head h2,
+.studio-preview-head p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.studio-preview-head p svg {
+  display: inline;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.studio-view-switch,
+.studio-tabs {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.studio-view-switch {
+  flex: none;
+}
+.studio-tabs button,
+.studio-view-switch button {
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 9px;
+  min-height: 36px;
+  padding: 5px 10px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.studio-tabs button[aria-pressed='true'],
+.studio-view-switch button[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--color-platinum);
+  font-weight: 650;
+}
+.studio-stage {
+  position: relative;
+  container-type: size;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+.studio-stage .venue-canvas-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.studio-stage .cin-plan {
+  inset: 14px;
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--color-platinum);
+}
+.studio-stage .cin-plan-map {
+  width: min(100%, calc((100cqh - 66px) * var(--plan-aspect)));
+  max-height: none;
+  aspect-ratio: var(--plan-aspect);
+  border: 1px solid var(--border);
+  background: var(--surface-deep);
+}
+.studio-stage .cin-plan figcaption {
+  color: var(--muted);
+}
+.studio-stage .cin-plan-map i {
+  background: var(--color-lavender);
+}
+.studio-stage .cin-plan-map [data-unavailable='true'] {
+  background: var(--quiet);
+}
+.studio-stage .cin-plan-screen {
+  color: var(--color-lavender);
+  border-top: 3px solid currentColor;
+}
+.studio-stage .cin-plan-zone {
+  color: var(--color-platinum);
+  background: var(--surface-raised);
+}
+.studio-loading {
+  display: grid;
+  place-content: center;
+  padding: 1rem;
+}
+.studio-reset {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--color-platinum);
+  background: var(--surface-deep);
+  cursor: pointer;
+}
+.studio-preview-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.studio-preview-foot strong {
+  color: var(--color-platinum);
+}
+.studio-preview-foot svg,
+.studio-capacity-change {
+  color: var(--color-lavender);
+}
+.studio-panel {
+  background: var(--surface);
+}
+.studio-panel-head {
+  padding: clamp(14px, 1.5vw, 24px) clamp(14px, 1.6vw, 26px) 12px;
+}
+.studio-panel-head h1 {
+  font-size: clamp(1.65rem, 2.5vw, 2.55rem);
+  margin-top: 10px;
+}
+.studio-panel-head .back-link {
+  width: max-content;
+  font-size: 0.79rem;
+  text-decoration: none;
+}
+.studio-tabs {
+  margin: 0 clamp(14px, 1.6vw, 26px) 12px;
+  background: var(--surface-deep);
+}
+.studio-tabs button {
+  flex: 1;
+  min-height: 38px;
+}
+.studio-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.studio-form-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px clamp(14px, 1.6vw, 26px) 14px;
+}
+.studio-fields {
+  display: grid;
+  gap: 12px;
+}
+.studio-fields[hidden] {
+  display: none;
+}
+.studio-fields .field {
+  min-width: 0;
+  gap: 5px;
+}
+.studio-fields .field label {
+  font:
+    600 0.8rem/1.3 'Cinema Inter',
+    sans-serif;
+  color: var(--color-platinum);
+}
+.studio-fields .field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.48rem 0.65rem;
+  font-size: 0.88rem;
+  color: var(--color-platinum);
+  background: var(--surface-deep);
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+}
+.studio-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.studio-help,
+.studio-fields .schedule-summary {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.studio-help {
+  margin-block: 9px;
+}
+.studio-save {
+  border-top: 1px solid var(--border);
+  padding: 12px clamp(14px, 1.6vw, 26px);
+  background: var(--surface-deep);
+}
+.studio-save .actions {
+  gap: 8px;
+}
+.studio-save .button {
+  flex: 1;
+  min-height: 42px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.studio-save .message {
+  margin-bottom: 8px;
+  font-size: 0.83rem;
+}
+@media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
+  body:has(.workspace-nav) .main:has(.event-studio) {
+    padding: 0 8px 8px;
+  }
+  .event-studio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(130px, 36%) minmax(220px, 1fr);
+    gap: 7px;
+  }
+  .studio-panel,
+  .studio-preview {
+    border-radius: 12px;
+  }
+  .studio-preview-head {
+    padding: 4px 12px;
+    min-height: 44px;
+  }
+  .studio-preview-head .studio-kicker,
+  .studio-preview-head p {
+    display: none;
+  }
+  .studio-preview-head h2 {
+    font-size: 1rem;
+  }
+  .studio-preview-foot {
+    font-size: 0.7rem;
+    padding: 4px 12px;
+    gap: 3px 10px;
+  }
+  .studio-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
+  }
+  .studio-panel-head h1 {
+    order: -1;
+    font-size: 1.3rem;
+    margin: 0;
+  }
+  .studio-tabs {
+    margin: 0 12px 6px;
+  }
+  .studio-save {
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 560px) {
+  .event-studio {
+    min-height: 440px;
+  }
+}

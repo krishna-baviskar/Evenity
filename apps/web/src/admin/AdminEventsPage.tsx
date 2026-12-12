@@ -1,6 +1,7 @@
 import type { EventDetails } from '@evenity/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { List, Plus, RefreshCw } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
@@ -130,6 +131,26 @@ export default function AdminEventsPage() {
             Command <span>centre</span>
           </h1>
         </div>
+        <nav className="command-actions" aria-label="Event operations">
+          {all.length > 0 && (
+            <a className="button button-secondary" href="#managed-inventory">
+              <List size={16} />
+              All events
+            </a>
+          )}
+          <button
+            className="button button-secondary"
+            disabled={events.isFetching}
+            onClick={() => void events.refetch()}
+          >
+            <RefreshCw size={16} />
+            Refresh inventory
+          </button>
+          <Link className="button" to="/admin/events/new">
+            <Plus size={17} />
+            Create event
+          </Link>
+        </nav>
       </header>
       {feedback?.tone === 'success' && <Notice>{feedback.text}</Notice>}
       {feedback?.tone === 'error' && (
@@ -158,8 +179,6 @@ export default function AdminEventsPage() {
             selected={selected}
             select={select}
             manage={manage}
-            refresh={() => void events.refetch()}
-            refreshing={events.isFetching}
           />
           {all.length > 0 && (
             <div id="managed-inventory" className="managed-inventory">

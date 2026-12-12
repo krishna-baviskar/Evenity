@@ -1,4 +1,5 @@
 import type { EventSeatStatus } from '@evenity/contracts';
+import { isAdditionalSeat, withInventoryRows } from '../inventory-layout.ts';
 import {
   generateVenueLayout,
   validateVenueConfig,
@@ -9,12 +10,13 @@ import {
 import { resolveVenueConfigForEvent } from '../venue-resolver.ts';
 
 function furnish(config: VenueConfig, inventory?: EventSeatStatus[]) {
-  const layout = generateVenueLayout(config);
+  const layout = generateVenueLayout(withInventoryRows(config, inventory));
   for (const seat of layout.seats)
     seat.eyePosition[1] = seat.position[1] + 1.07;
   for (const entry of inventory ?? []) {
     const seat = layout.seatsById.get(entry.seatId);
     if (!seat) continue;
+    if (isAdditionalSeat(entry)) seat.rowLabel = entry.rowLabel;
     const id = entry.seatClass.toLowerCase();
     const known = config.seatingClasses.find((cls) => cls.id === id);
     seat.classLabel = known?.label ?? (id === 'vip' ? 'VIP' : entry.seatClass);
@@ -29,9 +31,8 @@ function furnish(config: VenueConfig, inventory?: EventSeatStatus[]) {
   return layout;
 }
 const pitch = 1.25,
-  spacing = 0.91,
   aisleWidth = 1.28;
-function arrangeBands(blocks: SeatingBlockConfig[]) {
+function arrangeBands(blocks: SeatingBlockConfig[], spacing: number) {
   const bands: { blocks: SeatingBlockConfig[]; span: number; rows: number }[] =
     [];
   for (const block of blocks) {
@@ -77,7 +78,18 @@ export function createCinemaLayout(
           seatNumberStart: [1, 5, 15][i] ?? 1,
         }))
       : geometry.blocks;
-  const bands = arrangeBands(source);
+  return furnish(arrangeCinemaBanks(geometry, source), inventory);
+}
+
+export function arrangeCinemaBanks(
+  geometry: VenueConfig,
+  source: SeatingBlockConfig[],
+): VenueConfig {
+  const spacing = Math.max(
+    0.91,
+    ...geometry.seatingClasses.map((c) => c.seatWidth + 0.1),
+  );
+  const bands = arrangeBands(source, spacing);
   const rows = Math.max(
     1,
     bands.reduce((sum, band) => sum + band.rows, 0),
@@ -123,32 +135,29 @@ export function createCinemaLayout(
   const screenY = 1.25 + screenHeight * 0.5;
   const eyeY = 0.26 + (rows - 1) * 0.32 + 5.75,
     back = front + (rows - 1) * pitch;
-  return furnish(
-    {
-      ...geometry,
-      blocks,
-      aisles,
-      dimensions: {
-        width,
-        depth: Math.max(depth, (back + 5.35) * 2 + 1.6),
-        height: Math.max(screenHeight + 3, eyeY + 1.1),
-      },
-      focalGeometry: {
-        ...geometry.focalGeometry,
-        position: [0, screenY, -depth / 2 + 1.05],
-        width: screenWidth,
-        height: screenHeight,
-        curvature: 0.19,
-      },
-      cameras: {
-        ...geometry.cameras,
-        overview: {
-          position: [0.48, eyeY, back + 5.35],
-          target: [0, screenY * 0.63, front - 0.8],
-          fov: 52,
-        },
+  return {
+    ...geometry,
+    blocks,
+    aisles,
+    dimensions: {
+      width,
+      depth: Math.max(depth, (back + 5.35) * 2 + 1.6),
+      height: Math.max(screenHeight + 3, eyeY + 1.1),
+    },
+    focalGeometry: {
+      ...geometry.focalGeometry,
+      position: [0, screenY, -depth / 2 + 1.05],
+      width: screenWidth,
+      height: screenHeight,
+      curvature: 0.19,
+    },
+    cameras: {
+      ...geometry.cameras,
+      overview: {
+        position: [0.48, eyeY, back + 5.35],
+        target: [0, screenY * 0.63, front - 0.8],
+        fov: 52,
       },
     },
-    inventory,
-  );
+  };
 }

@@ -220,7 +220,11 @@ export const handleApiError: ErrorRequestHandler = (
       response,
       413,
       'BODY_TOO_LARGE',
-      'Request body exceeds 8 KiB.',
+      error instanceof Error &&
+        'limit' in error &&
+        typeof error.limit === 'number'
+        ? 'Request body exceeds ' + error.limit / 1024 + ' KiB.'
+        : 'Request body exceeds the size limit.',
     );
     return;
   }

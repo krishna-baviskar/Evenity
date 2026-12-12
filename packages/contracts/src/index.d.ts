@@ -41,7 +41,7 @@ export interface EventCreationInput {
 
 export type EventUpdateInput = Partial<
   Omit<EventCreationInput, 'seatsAvailable'>
->;
+> & { venueConfiguration?: EventVenueConfigurationInput };
 
 export interface EventPublicationInput extends EventCreationInput {
   venueConfiguration?: EventVenueConfigurationInput;

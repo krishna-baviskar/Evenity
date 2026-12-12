@@ -22,9 +22,10 @@ test('publishes the final venue draft and generated capacity in the event reques
   });
   const { user } = renderApp('/admin/events/new');
   await fillLogin(user, admin.email);
+  await screen.findByRole('heading', { name: 'Create event' });
   const tabs = screen.getByRole('navigation', { name: 'Main navigation' });
   for (const name of ['Events', 'Booking', 'My Bookings', 'Command centre'])
-    expect(within(tabs).getByRole('link', { name, exact: true })).toBeTruthy();
+    expect(within(tabs).getByRole('link', { name })).toBeTruthy();
   expect(
     within(tabs)
       .getByRole('link', { name: 'Command centre' })

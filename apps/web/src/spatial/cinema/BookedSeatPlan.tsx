@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type {
   GeneratedSeat,
   GeneratedVenueLayout,
@@ -8,10 +9,14 @@ export function BookedSeatPlan({
   layout,
   bookedSeats,
   activeSeat,
+  label,
+  unavailable,
 }: {
   layout: GeneratedVenueLayout;
   bookedSeats: readonly string[];
   activeSeat: GeneratedSeat | undefined;
+  label?: string;
+  unavailable?: ReadonlySet<string>;
 }) {
   const { dimensions, focalGeometry } = layout.config;
   const focalLabel =
@@ -27,20 +32,28 @@ export function BookedSeatPlan({
     };
   }
   return (
-    <figure className="cin-plan">
+    <figure
+      className="cin-plan"
+      style={
+        {
+          '--plan-aspect': dimensions.width / dimensions.depth,
+        } as CSSProperties
+      }
+    >
       <figcaption>2D seating plan</figcaption>
       <div
         className="cin-plan-map"
         role="img"
         aria-label={
-          activeSeat
+          label ??
+          (activeSeat
             ? '2D seating plan, booked seat ' +
               activeSeat.id +
               ', row ' +
               activeSeat.rowLabel +
               ', ' +
               activeSeat.blockLabel
-            : '2D venue plan for general admission'
+            : '2D venue plan for general admission')
         }
       >
         <span
@@ -67,6 +80,7 @@ export function BookedSeatPlan({
           <i
             key={s.id}
             data-booked={bookedSeats.includes(s.id)}
+            data-unavailable={unavailable?.has(s.id) || undefined}
             style={{
               ...position(s.position),
               width: (s.seatWidth / dimensions.width) * 100 + '%',

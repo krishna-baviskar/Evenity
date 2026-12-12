@@ -269,6 +269,7 @@ function BookingWorkflow({ id }: { id: string }) {
             ticketQuantity={selected ?? 1}
             unitPriceMinor={event.ticketPriceMinor}
             availableSeatIds={availableSeatIds}
+            inventory={seatMap.data?.seats}
             selectedSeatIds={selectedSeats}
             onChangeSelectedSeats={(nextSeats) => {
               setSelectedSeats(nextSeats);

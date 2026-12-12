@@ -5,6 +5,7 @@ import {
   CircleUserRound,
   Compass,
   LogOut,
+  LayoutDashboard,
   Moon,
   Search,
   Sun,
@@ -24,7 +25,7 @@ export function CustomerNavigation({
   eventId,
 }: {
   appearance: ReturnType<typeof useAppearance>;
-  tab: 'events' | 'booking' | 'wallet';
+  tab: 'events' | 'booking' | 'wallet' | 'admin';
   eventId: string | undefined;
 }) {
   const { session, signOut } = useAuth();
@@ -68,9 +69,14 @@ export function CustomerNavigation({
   return (
     <header
       className="workspace-nav customer-nav"
+      data-admin={tab === 'admin' ? true : undefined}
       data-theme={appearance.light ? 'light' : 'dark'}
     >
-      <Link className="customer-brand" to="/events" aria-label="Evenity">
+      <Link
+        className="customer-brand"
+        to={tab === 'admin' ? '/admin' : '/events'}
+        aria-label="Evenity"
+      >
         <span className="customer-brand-icon">
           <Aperture size={27} strokeWidth={1.7} />
         </span>
@@ -98,6 +104,12 @@ export function CustomerNavigation({
           <Ticket />
           My Bookings
         </Link>
+        {tab === 'admin' && (
+          <Link to="/admin" aria-current="page">
+            <LayoutDashboard />
+            Command centre
+          </Link>
+        )}
       </nav>
       <div
         className="customer-utilities"
@@ -166,7 +178,7 @@ export function CustomerNavigation({
             ) : (
               <>
                 <h2>{session?.user.name}</h2>
-                {session?.user.role === 'ADMIN' && (
+                {session?.user.role === 'ADMIN' && tab !== 'admin' && (
                   <Link to="/admin">Command centre</Link>
                 )}
                 <button

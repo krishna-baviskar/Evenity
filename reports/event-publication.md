@@ -1,5 +1,23 @@
 # From event publication to a reserved seat
 
+## Command Centre event editor
+
+The administrator workspace uses the same navigation bar as Events, Booking and My Bookings. **Create event** and **Edit event** open the auditorium with a separate form for event details and seating. On smaller portrait screens the form scrolls below the preview. [Command Centre](../docs/screenshots/event-editor/command-centre.jpg) · [Phone editor](../docs/screenshots/event-editor/mobile-editor.jpg)
+
+On 12 December 2026, a read-only query supplied the saved 200-seat _Ramayan_ auditorium for an isolated PostgreSQL test. The administrator changed the centre section from ten to eleven seats in each of its ten rows. The preview showed **210 seats** and **+10 vs published**. Saving the layout and title together produced 210 numbered seats in PostgreSQL. A registered customer found the renamed event, booked the new seat **C-A11**, and opened its first-person ticket view. The database recorded C-A11 against the booking and 209 remaining seats. [Draft capacity](../docs/screenshots/event-editor/draft-capacity.jpg) · [Saved 2D plan](../docs/screenshots/event-editor/light-plan.jpg) · [View from C-A11](../docs/screenshots/event-editor/booked-new-seat.jpg)
+
+Edge checked the preview, editor, taskbar and save controls at 320, 390, 541, 741, 880, 1024 and 1440 CSS pixels. Phone and tablet widths used viewport emulation. The light 2D editor passed the automated axe WCAG A/AA checks. The unit regression also builds a 576-seat hall and compares its seat numbers, widths and positions with checkout. PostgreSQL regression cases cover replenished seats, protected reservations and larger configured requests. [Auditorium tests](../apps/web/tests/admin-auditorium.test.ts) · [Database tests](../apps/api/tests/events-manage.db.test.ts)
+
+| Final check                                                                  | Scope                                              | Exit |
+| ---------------------------------------------------------------------------- | -------------------------------------------------- | ---- |
+| `npm run build`, `npm run typecheck`, `npm run lint`, `npm run format:check` | Production and static checks                       | 0    |
+| `npm test -- --maxWorkers=1`                                                 | 136 unit, HTTP and React tests                     | 0    |
+| `npm run test:db`                                                            | 259 isolated PostgreSQL tests                      | 0    |
+| `npm run test:e2e` and `npm run test:e2e:webgl` with Edge                    | 7 WebGL-disabled and 5 WebGL browser journeys      | 0    |
+| Local Ramayan editor and customer browser check                              | Updated layout, responsive controls and seat C-A11 | 0    |
+
+RED commits `e180a1c` and `38ccb79` record the initial missing editor, rejected combined update, overlapping banks, lost inventory seat and oversized configured request. A subsequent full React run exited 1 because both the inventory hint and save error matched the booking-protection message. The editor now gives a distinct instruction for increasing capacity when a booking already exists. The final full run passed all 136 tests.
+
 ## Running local customer dashboard
 
 On 12 December 2026, the two existing _Ramayan_ screenings in `evenity_dev` had already started at 1:36 am and 1:38 am IST. The signed-in customer saw the empty programme. The dashboard now keeps the stage artwork and offers **Refresh events**. An empty search offers **Browse all events** to clear its filters. [Empty dashboard](../docs/screenshots/local-programme/empty.png) · [Recovery tests](../apps/web/tests/discovery.test.tsx)

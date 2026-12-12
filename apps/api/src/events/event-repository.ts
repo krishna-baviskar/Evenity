@@ -15,7 +15,11 @@ import {
   type EventUpdate,
 } from './event-input.ts';
 import { withActiveEvent } from './event-lock.ts';
-import { materializeSeats, type VenueConfiguration } from './venue-seating.ts';
+import {
+  materializeSeats,
+  replaceVenueSeats,
+  type VenueConfiguration,
+} from './venue-seating.ts';
 import { InvalidRequest } from '../http/errors.ts';
 
 const eventCodeConstraint = z.object({
@@ -130,8 +134,23 @@ export async function findManagedEvents(
 export async function updateEvent(
   database: PrismaClient,
   id: string,
-  changes: EventUpdate,
+  { venueConfiguration, ...changes }: EventUpdate,
 ): Promise<EventDetails> {
+  if (venueConfiguration) {
+    return withActiveEvent(database, id, async (transaction) => {
+      const layout = await replaceVenueSeats(
+        transaction,
+        id,
+        venueConfiguration,
+      );
+      const event = await transaction.event.update({
+        where: { id },
+        data: { ...changes, ...layout },
+        select: eventFields,
+      });
+      return toEventDetails(event);
+    }).catch(translateEventCodeConflict);
+  }
   const [event] = await database.event
     .updateManyAndReturn({
       where: { id, deletedAt: null },
@@ -180,8 +199,16 @@ export async function addEventSeats(
         if (seats > 2_000 - current.totalCapacity) {
           throw new InventoryLimitExceeded();
         }
+        const previous = await transaction.eventSeat.aggregate({
+          where: { eventId: id, seatId: { startsWith: 'EXT-' } },
+          _max: { seatNumber: true },
+        });
+        const lastNumber = Math.max(
+          current.totalCapacity,
+          previous._max.seatNumber ?? 0,
+        );
         const overflowSeats = Array.from({ length: seats }, (_, idx) => {
-          const seatNumber = current.totalCapacity + idx + 1;
+          const seatNumber = lastNumber + idx + 1;
           return {
             eventId: id,
             seatId: `EXT-${seatNumber}`,
