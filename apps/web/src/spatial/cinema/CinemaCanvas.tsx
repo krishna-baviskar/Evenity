@@ -1,7 +1,20 @@
-import { Canvas, useThree } from '@react-three/fiber';
-import { Html, useTexture } from '@react-three/drei';
-import { Component, Suspense, useEffect, type ReactNode } from 'react';
-import { ACESFilmicToneMapping, PMREMGenerator, SRGBColorSpace } from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useTexture } from '@react-three/drei';
+import {
+  Component,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import {
+  ACESFilmicToneMapping,
+  PMREMGenerator,
+  SRGBColorSpace,
+  Vector3,
+} from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 import { HallPreview } from './HallPreview.tsx';
@@ -97,6 +110,30 @@ function ReflectedLight() {
   return null;
 }
 
+function SeatMarkerPosition({
+  seat,
+  marker,
+}: {
+  seat: GeneratedSeat;
+  marker: RefObject<HTMLSpanElement | null>;
+}) {
+  const point = useMemo(() => new Vector3(), []);
+  useFrame(({ camera, size }) => {
+    const label = marker.current;
+    if (!label) return;
+    point.set(...seat.position);
+    point.y += 1.19;
+    camera.updateMatrixWorld();
+    point.project(camera);
+    label.style.visibility =
+      point.z >= -1 && point.z <= 1 ? 'visible' : 'hidden';
+    const x = ((point.x + 1) * size.width) / 2;
+    const y = ((1 - point.y) * size.height) / 2;
+    label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+  });
+  return null;
+}
+
 function TheatreStage({ layout }: Pick<Props, 'layout'>) {
   const { focalGeometry: focal } = layout.config;
   const scenery = useTexture('/programme/theatre.jpg');
@@ -125,9 +162,12 @@ export default function CinemaCanvas(p: Props) {
     d = config.dimensions,
     f = config.focalGeometry;
   const light = p.light && !p.showtime;
-  const marked = p.layout.seatsById.get(
-    p.activeBookedSeatId ?? p.selectedSeatIds?.at(-1) ?? '',
-  );
+  const marker = useRef<HTMLSpanElement>(null);
+  const marked = p.seated
+    ? undefined
+    : p.layout.seatsById.get(
+        p.activeBookedSeatId ?? p.selectedSeatIds?.at(-1) ?? '',
+      );
   return (
     <div className="venue-canvas-frame">
       <CanvasBoundary fallback={p.notifyContextLost}>
@@ -200,25 +240,6 @@ export default function CinemaCanvas(p: Props) {
             inspect={p.onHoverSeat}
             select={p.onSelectSeat}
           />
-          {marked && !p.seated && (
-            <Html
-              center
-              zIndexRange={[1, 0]}
-              position={[
-                marked.position[0],
-                marked.position[1] + 1.19,
-                marked.position[2],
-              ]}
-              style={{ pointerEvents: 'none' }}
-            >
-              <span
-                className="cin-seat-marker"
-                data-booked={Boolean(p.activeBookedSeatId)}
-              >
-                ✓ {marked.id}
-              </span>
-            </Html>
-          )}
           <HallCamera
             pose={p.cameraPose}
             seated={p.seated}
@@ -226,6 +247,7 @@ export default function CinemaCanvas(p: Props) {
             reduced={p.reducedMotion}
             config={config}
           />
+          {marked && <SeatMarkerPosition seat={marked} marker={marker} />}
           {p.preview && (
             <HallPreview
               {...p.preview}
@@ -234,6 +256,15 @@ export default function CinemaCanvas(p: Props) {
           )}
           <ContextEvents lost={p.notifyContextLost} seated={p.seated} />
         </Canvas>
+        {marked && (
+          <span
+            ref={marker}
+            className="cin-seat-marker"
+            data-booked={Boolean(p.activeBookedSeatId)}
+          >
+            ✓ {marked.id}
+          </span>
+        )}
       </CanvasBoundary>
     </div>
   );

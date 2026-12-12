@@ -1,75 +1,85 @@
-import type {
-  BookingDetails,
-  BookingEventDetails,
-  BookingResponse,
-} from '@evenity/contracts';
+import type { BookingResponse } from '@evenity/contracts';
 import { OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 import { formatInr } from '../lib/money.ts';
+import { useAppearance } from '../ui/Appearance.tsx';
+
+function passColors(frame: HTMLElement) {
+  const style = getComputedStyle(frame);
+  const color = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    face: color('--pass-surface'),
+    stage: color('--pass-stage'),
+    line: color('--pass-line'),
+    ink: color('--pass-ink'),
+    muted: color('--pass-muted'),
+    gold: color('--gold'),
+    accentText: color('--color-lavender'),
+    success: color('--success-text'),
+  };
+}
+
+type PassColors = ReturnType<typeof passColors>;
+type TicketProps = BookingResponse & { reducedMotion: boolean };
 
 function drawTicketPassTexture(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  booking: BookingDetails,
-  event: BookingResponse['event'] | BookingEventDetails,
+  booking: BookingResponse['booking'],
+  event: BookingResponse['event'],
+  colors: PassColors,
 ) {
   const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, '#131122');
-  bg.addColorStop(0.55, '#1D1833');
-  bg.addColorStop(1, '#0E0D18');
+  bg.addColorStop(0, colors.face);
+  bg.addColorStop(1, colors.stage);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Brushed metallic border & holographic electric-violet accent band
-  ctx.strokeStyle = '#9F7AEA';
+  ctx.strokeStyle = colors.gold;
   ctx.lineWidth = 6;
   ctx.strokeRect(18, 18, width - 36, height - 36);
 
-  const band = ctx.createLinearGradient(24, 0, 24, height);
-  band.addColorStop(0, '#7C3AED');
-  band.addColorStop(0.5, '#22D3EE');
-  band.addColorStop(1, '#22C55E');
-  ctx.fillStyle = band;
-  ctx.fillRect(18, 18, 22, height - 36);
+  ctx.fillStyle = colors.gold;
+  ctx.fillRect(18, 18, 12, height - 36);
 
-  // Header brand & authoritative status seal
-  ctx.fillStyle = '#C6A6FF';
+  ctx.fillStyle = colors.accentText;
   ctx.font = '700 22px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('EVENITY · ARCHITECTURAL EVENT PASS', 66, 68);
+  ctx.fillText('EVENITY · EVENT TICKET', 66, 68);
 
   const isConfirmed = booking.status === 'CONFIRMED';
-  ctx.fillStyle = isConfirmed ? '#143322' : '#2D253E';
+  ctx.fillStyle = colors.face;
   ctx.fillRect(width - 235, 38, 190, 44);
-  ctx.strokeStyle = isConfirmed ? '#22C55E' : '#8E84A4';
+  ctx.strokeStyle = isConfirmed ? colors.success : colors.muted;
   ctx.lineWidth = 2;
   ctx.strokeRect(width - 235, 38, 190, 44);
-  ctx.fillStyle = isConfirmed ? '#8BE9A8' : '#DFD8F2';
+  ctx.fillStyle = isConfirmed ? colors.success : colors.muted;
   ctx.font = '700 20px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(booking.status, width - 140, 67);
 
   // Event name & venue
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#F5F5F7';
+  ctx.fillStyle = colors.ink;
   ctx.font = '700 44px sans-serif';
-  ctx.fillText(event.name.slice(0, 30), 66, 138);
+  ctx.fillText(event.name, 66, 138, width - 114);
 
-  ctx.fillStyle = '#D5CCE6';
+  ctx.fillStyle = colors.muted;
   ctx.font = '500 24px sans-serif';
   ctx.fillText(
     `${event.venue} · ${new Date(event.dateTime).toLocaleString('en-IN')}`,
     66,
     182,
+    width - 114,
   );
 
   // Perforated stub divider
   ctx.setLineDash([12, 10]);
-  ctx.strokeStyle = 'rgba(198, 166, 255, 0.35)';
+  ctx.strokeStyle = colors.line;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(66, 214);
@@ -83,7 +93,7 @@ function drawTicketPassTexture(
       'QUANTITY',
       `${booking.tickets} ${booking.tickets === 1 ? 'Ticket' : 'Tickets'}`,
     ],
-    ['COMMITTED TOTAL', formatInr(booking.totalPriceMinor)],
+    ['BOOKED TOTAL', formatInr(booking.totalPriceMinor)],
     [
       booking.seatIds && booking.seatIds.length > 0
         ? 'ASSIGNED SEATS'
@@ -96,19 +106,18 @@ function drawTicketPassTexture(
 
   fields.forEach(([label, value], index) => {
     const x = 66 + index * 305;
-    ctx.fillStyle = '#A79DB7';
+    ctx.fillStyle = colors.muted;
     ctx.font = '600 17px sans-serif';
     ctx.fillText(label, x, 258);
-    ctx.fillStyle = '#F5F5F7';
+    ctx.fillStyle = colors.ink;
     ctx.font = '700 26px sans-serif';
-    ctx.fillText(value.slice(0, 22), x, 296);
+    ctx.fillText(value, x, 296, 285);
   });
 
-  // Authoritative Booking Reference UUID (no fabricated payment receipt or fake QR)
-  ctx.fillStyle = '#A79DB7';
+  ctx.fillStyle = colors.muted;
   ctx.font = '600 16px sans-serif';
   ctx.fillText('BOOKING REFERENCE', 66, 358);
-  ctx.fillStyle = '#C6A6FF';
+  ctx.fillStyle = colors.accentText;
   ctx.font = '600 21px monospace';
   ctx.fillText(booking.id, 66, 390);
 }
@@ -117,11 +126,8 @@ function TicketSculpture({
   booking,
   event,
   reducedMotion,
-}: {
-  booking: BookingDetails;
-  event: BookingResponse['event'] | BookingEventDetails;
-  reducedMotion: boolean;
-}) {
+  colors,
+}: TicketProps & { colors: PassColors }) {
   const groupRef = useRef<THREE.Group>(null);
   const introProgress = useRef(reducedMotion ? 1 : 0);
 
@@ -132,13 +138,20 @@ function TicketSculpture({
     canvas.height = 440;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      drawTicketPassTexture(ctx, 1024, 440, booking, event);
+      drawTicketPassTexture(
+        ctx,
+        canvas.width,
+        canvas.height,
+        booking,
+        event,
+        colors,
+      );
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return tex;
-  }, [booking, event]);
+  }, [booking, event, colors]);
 
   useEffect(() => {
     return () => {
@@ -172,7 +185,7 @@ function TicketSculpture({
       <mesh castShadow>
         <boxGeometry args={[5.4, 2.34, 0.11]} />
         <meshStandardMaterial
-          color="#303443"
+          color={colors.line}
           roughness={0.32}
           metalness={0.86}
         />
@@ -180,24 +193,23 @@ function TicketSculpture({
       {/* Front dynamic engraved pass face */}
       <mesh position={[0, 0, 0.058]}>
         <planeGeometry args={[5.28, 2.24]} />
-        <meshStandardMaterial map={texture} roughness={0.28} metalness={0.24} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
       {/* Back obsidian titanium crest */}
       <mesh position={[0, 0, -0.058]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[5.28, 2.24]} />
         <meshStandardMaterial
-          color="#12101F"
+          color={colors.face}
           roughness={0.38}
           metalness={0.68}
         />
       </mesh>
-      {/* Emerald confirmation edge bar */}
       <mesh position={[0, -1.19, 0]}>
         <boxGeometry args={[5.42, 0.04, 0.13]} />
         <meshStandardMaterial
-          color="#22C55E"
-          emissive="#22C55E"
-          emissiveIntensity={1.45}
+          color={colors.gold}
+          metalness={0.45}
+          roughness={0.3}
         />
       </mesh>
     </group>
@@ -208,50 +220,59 @@ export default function TicketRevealWebglCanvas({
   booking,
   event,
   reducedMotion,
-}: {
-  booking: BookingDetails;
-  event: BookingResponse['event'] | BookingEventDetails;
-  reducedMotion: boolean;
-}) {
+}: TicketProps) {
+  const { light } = useAppearance();
+  const frame = useRef<HTMLDivElement>(null);
+  const [colors, setColors] = useState<PassColors>();
+  useLayoutEffect(() => {
+    if (frame.current) setColors(passColors(frame.current));
+  }, [light]);
   return (
-    <div className="ticket-3d-canvas-frame">
-      <Canvas
-        dpr={[1, 1.6]}
-        gl={{ antialias: true, preserveDrawingBuffer: true }}
-        camera={{ position: [0, 0.15, 5.2], fov: 42, near: 0.1, far: 40 }}
-      >
-        <color attach="background" args={['#07070D']} />
-        <ambientLight intensity={0.45} color="#EAE4FA" />
-        <directionalLight
-          position={[4, 5, 6]}
-          intensity={1.3}
-          color="#FFFFFF"
-        />
-        <pointLight
-          position={[-3.5, 1.8, 3]}
-          intensity={10}
-          color="#7C3AED"
-          distance={14}
-        />
-        <pointLight
-          position={[3.5, -1.4, 3]}
-          intensity={8}
-          color="#22C55E"
-          distance={14}
-        />
-        <TicketSculpture
-          booking={booking}
-          event={event}
-          reducedMotion={reducedMotion}
-        />
-        <OrbitControls
-          enablePan={false}
-          minDistance={3.4}
-          maxDistance={8.5}
-          minPolarAngle={Math.PI * 0.25}
-          maxPolarAngle={Math.PI * 0.75}
-        />
-      </Canvas>
+    <div
+      ref={frame}
+      className="ticket-3d-canvas-frame"
+      role="img"
+      aria-label={`Ticket for ${event.name}, ${event.venue}. ${booking.seatIds?.length ? 'Seats ' + booking.seatIds.join(', ') : 'General admission'}. ${formatInr(booking.totalPriceMinor)}. Booking reference ${booking.id}.`}
+    >
+      {colors && (
+        <Canvas
+          dpr={[1, 1.6]}
+          gl={{ antialias: true, preserveDrawingBuffer: true }}
+          camera={{ position: [0, 0.15, 5.2], fov: 35, near: 0.1, far: 40 }}
+        >
+          <ambientLight intensity={0.8} />
+          <directionalLight
+            position={[4, 5, 6]}
+            intensity={1.3}
+            color="#FFFFFF"
+          />
+          <pointLight
+            position={[-3.5, 1.8, 3]}
+            intensity={10}
+            color={colors.gold}
+            distance={14}
+          />
+          <pointLight
+            position={[3.5, -1.4, 3]}
+            intensity={8}
+            color={colors.ink}
+            distance={14}
+          />
+          <TicketSculpture
+            booking={booking}
+            event={event}
+            reducedMotion={reducedMotion}
+            colors={colors}
+          />
+          <OrbitControls
+            enablePan={false}
+            minDistance={3.4}
+            maxDistance={8.5}
+            minPolarAngle={Math.PI * 0.25}
+            maxPolarAngle={Math.PI * 0.75}
+          />
+        </Canvas>
+      )}
     </div>
   );
 }

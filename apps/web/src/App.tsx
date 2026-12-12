@@ -35,10 +35,14 @@ function AppRoutes() {
   const navigationType = useNavigationType();
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
+  const pageContent = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (pathname !== previousPath.current && hash !== '#event-search') {
       main.current?.focus({ preventScroll: true });
-      if (navigationType !== 'POP') document.documentElement.scrollTop = 0;
+      if (navigationType !== 'POP') {
+        document.documentElement.scrollTop = 0;
+        if (pageContent.current) pageContent.current.scrollTop = 0;
+      }
     }
     previousPath.current = pathname;
   }, [pathname, hash, navigationType]);
@@ -49,47 +53,52 @@ function AppRoutes() {
         Skip to content
       </a>
       <Navigation />
-      <main className="shell main" id="main" tabIndex={-1} ref={main}>
-        <RouteBoundary key={pathname}>
-          <Suspense fallback={<Skeleton message="Loading page…" />}>
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route element={<RequireSession />}>
-                <Route path="/events" element={<EventsPage />} />
-                <Route path="/book" element={<EventsPage choosingEvent />} />
-                <Route path="/book/:eventId" element={<BookPage />} />
-                <Route path="/events/:eventId" element={<BookPage />} />
-                <Route path="/bookings" element={<WalletPage />} />
+      <div className="page-content" ref={pageContent}>
+        <main className="shell main" id="main" tabIndex={-1} ref={main}>
+          <RouteBoundary key={pathname}>
+            <Suspense fallback={<Skeleton message="Loading page…" />}>
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route element={<RequireSession />}>
+                  <Route path="/events" element={<EventsPage />} />
+                  <Route path="/book" element={<EventsPage choosingEvent />} />
+                  <Route path="/book/:eventId" element={<BookPage />} />
+                  <Route path="/events/:eventId" element={<BookPage />} />
+                  <Route path="/bookings" element={<WalletPage />} />
+                  <Route
+                    path="/bookings/:bookingId/experience"
+                    element={<BookingExperiencePage />}
+                  />
+                </Route>
+                <Route element={<RequireSession adminOnly />}>
+                  <Route path="/admin" element={<AdminEventsPage />} />
+                  <Route path="/admin/events" element={<AdminEventsPage />} />
+                  <Route
+                    path="/admin/events/new"
+                    element={<EventEditorPage />}
+                  />
+                  <Route
+                    path="/admin/events/:id/edit"
+                    element={<EventEditorPage />}
+                  />
+                </Route>
                 <Route
-                  path="/bookings/:bookingId/experience"
-                  element={<BookingExperiencePage />}
+                  path="*"
+                  element={
+                    <section>
+                      <h1>Page not found</h1>
+                      <Link to="/">Back to Evenity</Link>
+                    </section>
+                  }
                 />
-              </Route>
-              <Route element={<RequireSession adminOnly />}>
-                <Route path="/admin" element={<AdminEventsPage />} />
-                <Route path="/admin/events" element={<AdminEventsPage />} />
-                <Route path="/admin/events/new" element={<EventEditorPage />} />
-                <Route
-                  path="/admin/events/:id/edit"
-                  element={<EventEditorPage />}
-                />
-              </Route>
-              <Route
-                path="*"
-                element={
-                  <section>
-                    <h1>Page not found</h1>
-                    <Link to="/">Back to Evenity</Link>
-                  </section>
-                }
-              />
-            </Routes>
-          </Suspense>
-        </RouteBoundary>
-      </main>
-      <Footer />
+              </Routes>
+            </Suspense>
+          </RouteBoundary>
+        </main>
+        <Footer />
+      </div>
     </>
   );
 }

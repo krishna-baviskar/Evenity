@@ -56,19 +56,11 @@ export function ReservationDialogs({
           busy={false}
           dismiss={() => setTicket(false)}
         >
-          <PostBookingExperience3D
-            booking={booking}
-            event={bookedEvent}
-            category={event.category}
-          />
-          <Link className="cin-primary" to="/bookings">
+          <PostBookingExperience3D booking={booking} event={bookedEvent} />
+          <Link className="cin-secondary" to="/bookings">
             View My Bookings
           </Link>
-          <button
-            className="cin-secondary"
-            data-initial-focus
-            onClick={() => setTicket(false)}
-          >
+          <button className="cin-secondary" onClick={() => setTicket(false)}>
             Back to confirmation
           </button>
         </Dialog>

@@ -152,11 +152,7 @@ function BookingWorkflow({ id }: { id: string }) {
             booking-time amount.
           </p>
         )}
-        <PostBookingExperience3D
-          booking={receipt.booking}
-          event={receipt.event}
-          category={event?.category}
-        />
+        <PostBookingExperience3D {...receipt} />
         <TicketCard booking={receipt.booking} event={receipt.event} />
         <div className="actions">
           <Link className="button" to="/bookings">

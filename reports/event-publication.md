@@ -20,6 +20,8 @@ Edge opened **My Bookings → Experience in 3D** against the running local front
 
 ## Shared customer navigation
 
+The confirmation ticket and My Bookings now open the same booked auditorium. In Edge, the running frontend displayed an isolated ₹20 reservation for C-G5 on a copy of the published Ramayan layout. The pass followed dark and light appearance. Enter on the ticket opened the saved seat, and losing WebGL preserved it on the 2D plan. The taskbar stayed above scrolling content on the customer pages at widths from 320 to 1518 px. The final runs passed 133 unit, HTTP and React tests with one worker, seven browser journeys without WebGL and five with WebGL. [Ticket regression](../tests/webgl-e2e/phase7-webgl.spec.ts) · [Scrolling regression](../tests/e2e/evenity.spec.ts)
+
 Events, Booking and My Bookings share one navigation bar. Its active highlight slides to the destination as the page opens. Booking returns to the most recently opened event during tab navigation. Before the customer opens an event, it shows the published catalogue at `/book`. Search takes keyboard focus to the event-name field. Opening a confirmed ticket’s auditorium keeps My Bookings active. [Navigation regression](../apps/web/tests/customer-navigation.test.tsx)
 
 Edge verified the bar at the same desktop position across Events and My Bookings. At 390 × 844, both headings appeared below the two-row header. The auditorium kept its full-height canvas and its seat controls below the tabs at widths of 320, 390 and 768 px. The screenshots use administrator-created events and a confirmed B3 reservation in isolated PostgreSQL. [Desktop Events](../docs/screenshots/navigation-events.jpg) · [Mobile My Bookings](../docs/screenshots/navigation-my-bookings.jpg)

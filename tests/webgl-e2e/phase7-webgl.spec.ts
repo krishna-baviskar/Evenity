@@ -252,6 +252,8 @@ test('configures an assigned-seating 3D cinema, inspects first-person sightlines
   );
   expect(avgFrameMs).toBeLessThan(120);
 
+  await page.getByRole('button', { name: 'Back to hall' }).click();
+  await expect(page.locator('.cin-seat-marker')).toBeVisible();
   // Review and confirm authoritative assigned-seat booking
   await page.getByRole('button', { name: 'Book 2 seats' }).click();
   await expect(
@@ -306,6 +308,11 @@ test('configures an assigned-seating 3D cinema, inspects first-person sightlines
   await page.waitForTimeout(850);
   await saveShot(page, 'post-booking-live-seat-3d');
 
+  await page.getByRole('button', { name: 'Back to hall' }).click();
+  const bookedSeat = await quality.getByRole('combobox').inputValue();
+  await expect(page.locator('.cin-seat-marker')).toHaveText('✓ ' + bookedSeat);
+  await page.getByRole('button', { name: 'View from booked seat' }).click();
+  await expect(page.locator('.cin-seat-marker')).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 
   if (process.env.EVENITY_CAPTURE_PHASE7 === '1') {

@@ -786,9 +786,13 @@
   }
   .ticket {
     min-width: 0;
-    border: 1px solid #503a6d;
+    border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: linear-gradient(143deg, #2b1c42, var(--surface) 54%);
+    background: linear-gradient(
+      143deg,
+      var(--surface-raised),
+      var(--surface) 54%
+    );
     overflow: hidden;
     box-shadow: var(--elevation);
   }
@@ -819,8 +823,8 @@
     color: var(--color-lavender);
   }
   .ticket-stub {
-    border-top: 1px dashed #76628e;
-    background: #100e1c99;
+    border-top: 1px dashed var(--border-control);
+    background: var(--surface-deep);
   }
   .ticket-stub p,
   .ticket-stub strong {
@@ -1474,17 +1478,29 @@
   }
   .post-booking-showcase,
   .venue-builder-panel {
-    border: 1px solid #3f3659;
     border-radius: var(--radius);
-    background: #0e0d18;
     padding: clamp(0.9rem, 2.2vw, 1.35rem);
     display: grid;
     gap: 0.9rem;
     min-width: 0;
   }
-  .post-booking-tabs,
-  .post-booking-live-header,
-  .post-booking-live-footer,
+  .post-booking-showcase {
+    --pass-surface: var(--raised, var(--surface-raised));
+    --pass-stage: var(--page, var(--surface-deep));
+    --pass-line: var(--line, var(--border));
+    --pass-ink: var(--ink, var(--color-platinum));
+    --pass-muted: var(--sub, var(--muted));
+    border: 1px solid var(--pass-line);
+    background: var(--pass-surface);
+  }
+  .post-booking-showcase > .button {
+    justify-self: start;
+    text-align: center;
+  }
+  .venue-builder-panel {
+    border: 1px solid #3f3659;
+    background: #0e0d18;
+  }
   .venue-builder-header {
     display: flex;
     flex-wrap: wrap;
@@ -1492,11 +1508,7 @@
     justify-content: space-between;
     gap: 0.65rem;
   }
-  .post-booking-tabs {
-    justify-content: flex-start;
-  }
   .ticket-3d-stage,
-  .post-booking-live-venue,
   .venue-builder-body {
     display: grid;
     gap: 0.85rem;
@@ -1504,15 +1516,24 @@
   }
   .ticket-3d-canvas-frame {
     width: 100%;
-    height: clamp(16rem, 34vh, 22rem);
+    aspect-ratio: 2.1;
+    max-height: 22rem;
     border-radius: 0.85rem;
     overflow: hidden;
-    border: 1px solid #38304f;
-    background: #07070d;
+    border: 1px solid var(--pass-line);
+    background: var(--pass-stage);
   }
   .post-booking-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.3rem 1rem;
+    overflow-wrap: anywhere;
     font-size: 0.87rem;
-    color: #d6cee7;
+    color: var(--pass-muted);
+  }
+  .post-booking-caption strong {
+    color: var(--pass-ink);
   }
 }
 
