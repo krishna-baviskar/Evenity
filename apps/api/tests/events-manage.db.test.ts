@@ -32,6 +32,88 @@ function remove(id: string) {
     .auth(context.adminToken, { type: 'bearer' });
 }
 
+test('edits assigned sections while retaining seats added through inventory and their booking references', async () => {
+  const event = await context.createEvent(eventInput('EXTRA-ROWS'));
+  const layout = (seatsPerRow: number) => ({
+    venueConfiguration: {
+      venueType: 'cinema',
+      bookingMode: 'ASSIGNED_SEATING',
+      blocks: [
+        {
+          id: 'stalls',
+          label: 'Stalls',
+          rowLabels: ['A'],
+          seatsPerRow,
+          seatClass: 'classic',
+        },
+      ],
+    },
+  });
+  const add = () =>
+    context.api
+      .post('/api/events/' + event.id + '/add-seats')
+      .auth(context.adminToken, { type: 'bearer' })
+      .send({ seats: 1 });
+  await update(event.id).send(layout(3)).expect(200);
+  await add().expect(200);
+  const resized = await update(event.id).send(layout(2)).expect(200);
+  expect(resized.body.event.totalCapacity).toBe(3);
+  await add().expect(200);
+  const saved = await context.database.eventSeat.findMany({
+    where: { eventId: event.id },
+    orderBy: { seatId: 'asc' },
+  });
+  expect(saved.map((s) => s.seatId)).toEqual(['A1', 'A2', 'EXT-4', 'EXT-5']);
+  await context.api
+    .post('/api/events/' + event.id + '/book')
+    .auth(context.customerToken, { type: 'bearer' })
+    .send({ tickets: 1, seatIds: ['EXT-4'] })
+    .expect(201);
+});
+
+test('publishes and edits a configured venue larger than 8 KiB while limiting event metadata', async () => {
+  const venueConfiguration = {
+    venueType: 'cinema',
+    bookingMode: 'ASSIGNED_SEATING',
+    blocks: [
+      {
+        id: 'circle',
+        label: 'Circle',
+        rowLabels: ['A'],
+        seatsPerRow: 2,
+        seatClass: 'classic',
+      },
+    ],
+    venueConfig: {
+      accessibilityPaths: Array.from({ length: 100 }, (_, i) => ({
+        id: 'route-' + i,
+        label: 'Level access to the auditorium',
+        waypoints: [
+          [-2, 0, i],
+          [2, 0, i + 1],
+        ],
+      })),
+    },
+  };
+  expect(Buffer.byteLength(JSON.stringify(venueConfiguration))).toBeGreaterThan(
+    8192,
+  );
+  const created = await context.api
+    .post('/api/events')
+    .auth(context.adminToken, { type: 'bearer' })
+    .send({
+      ...eventInput('LARGE-STUDIO', { seatsAvailable: 2 }),
+      venueConfiguration,
+    })
+    .expect(201);
+  await update(created.body.event.id)
+    .send({ name: 'Updated', venueConfiguration })
+    .expect(200);
+  await update(created.body.event.id)
+    .send({ name: 'x'.repeat(8192), venueConfiguration })
+    .expect(413);
+});
+
 test('saves editor details and numbered seats together and preserves both when a booked layout is rejected', async () => {
   const event = await context.createEvent(eventInput('STUDIO-EDIT'));
   const block = {
