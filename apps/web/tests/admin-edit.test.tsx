@@ -26,8 +26,9 @@ test.each(['theatre', 'concert', 'conference'])(
     await fillLogin(user, admin.email);
     await screen.findByRole('heading', { name: 'Create event' });
     const tabs = screen.getByRole('navigation', { name: 'Main navigation' });
-    for (const name of ['Events', 'Booking', 'My Bookings', 'Command centre'])
-      expect(within(tabs).getByRole('link', { name })).toBeTruthy();
+    for (const name of ['Events', 'Booking', 'My Bookings'])
+      expect(within(tabs).queryByRole('link', { name })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Search events' })).toBeNull();
     expect(
       within(tabs)
         .getByRole('link', { name: 'Command centre' })
