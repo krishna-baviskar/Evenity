@@ -249,3 +249,18 @@ test('publishes programme metadata and discovers it by city, language, genre and
   await context.api.put('/api/events/' + event.id).auth(context.adminToken, {type: 'bearer'}).send({city: null}).expect(200);
   await expectCodes({city: 'Pune'}, []);
 });
+
+test('customers can save and remove favourites repeatedly without sharing their collection', async () => {
+  const [event] = (await search().query({ eventCode: 'GLOW-CITY' }).expect(200)).body.events;
+  const target = '/api/events/' + event.id + '/favourite';
+  for (let i = 0; i < 2; i++) await context.api.put(target).auth(context.customerToken, {type:'bearer'}).expect(204);
+  const collection = '/api/events/favourites';
+  const list = (token: string) => context.api.get(collection).auth(token, {type:'bearer'}).expect(200);
+  expect((await list(context.customerToken)).body.events).toMatchObject([{id:event.id, favourite:true}]);
+  const other = await context.registerCustomer();
+  expect((await list(other.token)).body.events).toEqual([]);
+  await context.api.delete(target).auth(other.token, {type:'bearer'}).expect(204);
+  expect((await list(context.customerToken)).body.events).toHaveLength(1);
+  for (let i = 0; i < 2; i++) await context.api.delete(target).auth(context.customerToken, {type:'bearer'}).expect(204);
+  expect((await list(context.customerToken)).body.events).toEqual([]);
+});
