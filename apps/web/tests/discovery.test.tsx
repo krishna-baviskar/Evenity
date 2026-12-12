@@ -185,3 +185,19 @@ test('ends the current session when the server rejects its bearer token', async 
   expect(router.state.location.pathname).toBe('/login');
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
 });
+
+test('restores the selected city for the same customer on returning to discovery', async () => {
+  const fetch = mockApi((url) => url.endsWith('/login')
+    ? Response.json({ token: 'customer-token', user: customer })
+    : Response.json({events: [{...concert, city: 'Pune'}]}));
+  const {user, router} = renderApp('/events');
+  await fillLogin(user);
+  const city = await screen.findByRole('combobox', {name:'Preferred city'});
+  await user.selectOptions(city, 'Pune');
+  expect(fetch.mock.calls.some(([url]) => url === '/api/events/search?city=Pune')).toBe(true);
+  await router.navigate('/bookings');
+  await router.navigate('/events');
+  expect((await screen.findByRole('combobox', {name:'Preferred city'}) as HTMLSelectElement).value).toBe('Pune');
+  await user.selectOptions(screen.getByRole('combobox', {name:'Preferred city'}), '');
+  expect((screen.getByRole('combobox', {name:'Preferred city'}) as HTMLSelectElement).value).toBe('');
+});
