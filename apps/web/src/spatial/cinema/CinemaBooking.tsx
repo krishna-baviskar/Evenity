@@ -62,7 +62,10 @@ export function CinemaBooking(p: Props) {
   const mode = useExperienceMode();
   const appearance = useAppearance();
   const assigned = event.bookingMode === 'ASSIGNED_SEATING';
-  const theatre = p.config.venueType === 'theatre';
+  const hallName =
+    p.config.venueType[0]!.toUpperCase() +
+    p.config.venueType.slice(1) +
+    ' auditorium';
   const stored = p.seatMap?.venueLayout;
   const inventory = p.seatMap?.seats;
   const layout = useMemo(
@@ -185,7 +188,7 @@ export function CinemaBooking(p: Props) {
     >
       <section
         className="cin-hall"
-        aria-label={theatre ? 'Theatre auditorium' : 'Cinema auditorium'}
+        aria-label={hallName}
         ref={pointer}
         onPointerMove={(e) => {
           const el = pointer.current;

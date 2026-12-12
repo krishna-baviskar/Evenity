@@ -13,78 +13,88 @@ import {
 
 const signedIn = () => Response.json({ user: admin, token: 'admin-token' });
 
-test('publishes the final venue draft and generated capacity in the event request', async () => {
-  const fetch = mockApi((url, options) => {
-    if (url.endsWith('/login')) return signedIn();
-    if (options.method === 'POST')
-      return Response.json({ event: concert }, { status: 201 });
-    return Response.json({ events: [concert] });
-  });
-  const { user } = renderApp('/admin/events/new');
-  await fillLogin(user, admin.email);
-  await screen.findByRole('heading', { name: 'Create event' });
-  const tabs = screen.getByRole('navigation', { name: 'Main navigation' });
-  for (const name of ['Events', 'Booking', 'My Bookings', 'Command centre'])
-    expect(within(tabs).getByRole('link', { name })).toBeTruthy();
-  expect(
-    within(tabs)
-      .getByRole('link', { name: 'Command centre' })
-      .getAttribute('aria-current'),
-  ).toBe('page');
-  expect(
-    await screen.findByRole('region', { name: 'Auditorium preview' }),
-  ).toBeTruthy();
-  await user.type(await screen.findByLabelText('Event name'), 'Stalls opening');
-  await user.type(screen.getByLabelText('Event code'), 'STALLS-1');
-  await user.type(
-    screen.getByLabelText('Venue', { exact: true }),
-    'West Stage',
-  );
-  await user.type(screen.getByLabelText('Category'), 'theatre');
-  fireEvent.change(screen.getByLabelText('Event date and time'), {
-    target: { value: '2099-02-10T19:30' },
-  });
-  await user.type(screen.getByLabelText('Ticket price (₹)'), '798.25');
-  await user.click(screen.getByRole('button', { name: 'Seating layout' }));
-  await user.selectOptions(
-    screen.getByLabelText('Seating reservation mode'),
-    'ASSIGNED_SEATING',
-  );
-  await user.selectOptions(
-    screen.getByLabelText('Venue architecture type'),
-    'theatre',
-  );
-  fireEvent.change(screen.getByLabelText('Row labels (comma-separated)'), {
-    target: { value: 'V' },
-  });
-  fireEvent.change(screen.getByLabelText('Centre seats per row'), {
-    target: { value: '2' },
-  });
-  expect(
-    screen.getByRole('status', { name: 'Layout seat count' }).textContent,
-  ).toContain('6 seats');
-  await user.click(screen.getByRole('button', { name: 'Publish event' }));
-  const publish = fetch.mock.calls.find(
-    ([url, options]) => url === '/api/events' && options.method === 'POST',
-  );
-  expect(JSON.parse(String(publish?.[1].body))).toMatchObject({
-    seatsAvailable: 6,
-    venueConfiguration: {
-      venueType: 'theatre',
-      bookingMode: 'ASSIGNED_SEATING',
-      blocks: expect.arrayContaining([
-        expect.objectContaining({
-          id: 'centre',
-          rowLabels: ['V'],
-          seatsPerRow: 2,
-        }),
-      ]),
-    },
-  });
-  expect(fetch.mock.calls.some(([, options]) => options.method === 'PUT')).toBe(
-    false,
-  );
-});
+test.each(['theatre', 'concert', 'conference'])(
+  'publishes the configured %s draft and generated capacity in the event request',
+  async (venueType) => {
+    const fetch = mockApi((url, options) => {
+      if (url.endsWith('/login')) return signedIn();
+      if (options.method === 'POST')
+        return Response.json({ event: concert }, { status: 201 });
+      return Response.json({ events: [concert] });
+    });
+    const { user } = renderApp('/admin/events/new');
+    await fillLogin(user, admin.email);
+    await screen.findByRole('heading', { name: 'Create event' });
+    const tabs = screen.getByRole('navigation', { name: 'Main navigation' });
+    for (const name of ['Events', 'Booking', 'My Bookings', 'Command centre'])
+      expect(within(tabs).getByRole('link', { name })).toBeTruthy();
+    expect(
+      within(tabs)
+        .getByRole('link', { name: 'Command centre' })
+        .getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      await screen.findByRole('region', { name: 'Auditorium preview' }),
+    ).toBeTruthy();
+    await user.type(
+      await screen.findByLabelText('Event name'),
+      'Stalls opening',
+    );
+    await user.type(screen.getByLabelText('Event code'), 'STALLS-1');
+    await user.type(
+      screen.getByLabelText('Venue', { exact: true }),
+      'West Stage',
+    );
+    await user.type(screen.getByLabelText('Category'), 'performance');
+    fireEvent.change(screen.getByLabelText('Event date and time'), {
+      target: { value: '2099-02-10T19:30' },
+    });
+    await user.type(screen.getByLabelText('Ticket price (₹)'), '798.25');
+    await user.click(screen.getByRole('button', { name: 'Seating layout' }));
+    await user.selectOptions(
+      screen.getByLabelText('Seating reservation mode'),
+      'ASSIGNED_SEATING',
+    );
+    await user.selectOptions(
+      screen.getByLabelText('Venue architecture type'),
+      venueType,
+    );
+    expect(screen.queryByRole('option', { name: 'Sports stadium' })).toBeNull();
+    expect(
+      screen.queryByRole('option', { name: 'Outdoor festival' }),
+    ).toBeNull();
+    fireEvent.change(screen.getByLabelText('Row labels (comma-separated)'), {
+      target: { value: 'V' },
+    });
+    fireEvent.change(screen.getByLabelText('Centre seats per row'), {
+      target: { value: '2' },
+    });
+    expect(
+      screen.getByRole('status', { name: 'Layout seat count' }).textContent,
+    ).toContain('6 seats');
+    await user.click(screen.getByRole('button', { name: 'Publish event' }));
+    const publish = fetch.mock.calls.find(
+      ([url, options]) => url === '/api/events' && options.method === 'POST',
+    );
+    expect(JSON.parse(String(publish?.[1].body))).toMatchObject({
+      seatsAvailable: 6,
+      venueConfiguration: {
+        venueType,
+        bookingMode: 'ASSIGNED_SEATING',
+        blocks: expect.arrayContaining([
+          expect.objectContaining({
+            id: 'centre',
+            rowLabels: ['V'],
+            seatsPerRow: 2,
+          }),
+        ]),
+      },
+    });
+    expect(
+      fetch.mock.calls.some(([, options]) => options.method === 'PUT'),
+    ).toBe(false);
+  },
+);
 
 test('creates a real event with exact price and handles a duplicate code', async () => {
   let saves = 0;

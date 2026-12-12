@@ -1,3 +1,4 @@
+import { usesAuditorium } from './venue-resolver.ts';
 import { useMemo, useState } from 'react';
 import type { EventSeatStatus } from '@evenity/contracts';
 import { withInventoryRows } from './inventory-layout.ts';
@@ -139,7 +140,8 @@ export function VenueBookingExplorer({
     [layout.config.blocks],
   );
 
-  const render3D = mode !== 'classic' && webglAvailable;
+  const render3D =
+    mode !== 'classic' && webglAvailable && usesAuditorium(config.venueType);
 
   return (
     <div className="spatial-explorer-shell">

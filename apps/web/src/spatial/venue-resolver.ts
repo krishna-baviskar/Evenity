@@ -7,6 +7,23 @@ import {
 } from './venue-engine.ts';
 import { ALL_VENUE_TEMPLATES } from './venue-templates.ts';
 
+export function usesAuditorium(type: VenueType) {
+  return ['cinema', 'theatre', 'concert', 'conference'].includes(type);
+}
+
+export function auditoriumTemplate(type: VenueType, name?: string) {
+  if (type === 'concert' || type === 'conference') {
+    return {
+      ...CINEMA_VENUE_CONFIG,
+      venueType: type,
+      name:
+        name ||
+        (type === 'concert' ? 'Concert arena' : 'Conference auditorium'),
+    };
+  }
+  return resolveVenueTemplate(type, name);
+}
+
 export function inferVenueTypeFromCategory(
   category: string,
   venueName = '',
@@ -106,7 +123,7 @@ export function resolveVenueConfigForEvent(event: {
       typeof event.venueLayout.venueType === 'string'
         ? (event.venueLayout.venueType as VenueType)
         : inferVenueTypeFromCategory(event.category, event.venue);
-    const template = resolveVenueTemplate(rawType, event.venue);
+    const template = auditoriumTemplate(rawType, event.venue);
 
     if (
       Array.isArray(event.venueLayout.blocks) &&
@@ -167,5 +184,5 @@ export function resolveVenueConfigForEvent(event: {
   }
 
   const venueType = inferVenueTypeFromCategory(event.category, event.venue);
-  return resolveVenueTemplate(venueType, event.venue);
+  return auditoriumTemplate(venueType, event.venue);
 }

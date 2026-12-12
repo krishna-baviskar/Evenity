@@ -4,13 +4,11 @@ import { Input, Select } from '../ui/forms.tsx';
 import type { BlockEdits, VenueEdits } from '../admin/venue-draft.ts';
 import type { SeatingClassId, VenueConfig, VenueType } from './venue-engine.ts';
 
-const venueTypes: Record<VenueType, string> = {
+const venueTypes: Partial<Record<VenueType, string>> = {
   cinema: 'Cinema',
   theatre: 'Theatre',
   concert: 'Concert arena',
-  sports: 'Sports stadium',
   conference: 'Conference auditorium',
-  festival: 'Outdoor festival',
 };
 
 export function AdminVenueBuilder({
@@ -49,11 +47,17 @@ export function AdminVenueBuilder({
         onChange={(e) => {
           const type = e.currentTarget.value as VenueType;
           change({
+            ...(linkedBanks && edits),
             type,
-            mode: type === 'festival' ? 'GENERAL_ADMISSION' : mode,
+            mode,
           });
         }}
       >
+        {!venueTypes[config.venueType] && (
+          <option value={config.venueType} disabled>
+            Existing {config.venueType} layout
+          </option>
+        )}
         {Object.entries(venueTypes).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
