@@ -85,3 +85,12 @@ test('the editor and customer hall include extra inventory seats after a section
   ]);
   expect(checkout.seatsById.get('EXT-3')?.position).toEqual(added?.position);
 });
+
+test.each(['concert', 'conference'])('%s uses the editable cinema banks and keeps its event type', (category) => {
+  const base = editorVenueBase(undefined, undefined, category);
+  const draft = makeVenueDraft(base, { mode: 'ASSIGNED_SEATING', blocks: { centre: { rows: 'A,B', seats: '8' } } });
+  expect(base.linkedBanks).toBe(true);
+  expect(draft.payload.venueType).toBe(category);
+  expect(draft.error).toBe('');
+  expect(draft.seatCount).toBe(32);
+});
