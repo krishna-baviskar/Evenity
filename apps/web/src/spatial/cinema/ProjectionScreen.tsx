@@ -45,15 +45,21 @@ function arc(
 }
 
 export function ProjectionScreen({
+  venueType,
   focal,
   still,
 }: {
+  venueType: string;
   focal: FocalGeometryConfig;
   still: boolean;
 }) {
+  const image =
+    venueType === 'concert' || venueType === 'conference'
+      ? '/programme/' + venueType + '.jpg'
+      : undefined;
   const [artwork, night] = useTexture([
-    '/cinema/tidal-crossing.webp',
-    '/cinema/fog-crossing.webp',
+    image ?? '/cinema/tidal-crossing.webp',
+    image ?? '/cinema/fog-crossing.webp',
   ]) as [T.Texture, T.Texture];
   artwork.colorSpace = T.SRGBColorSpace;
   night.colorSpace = T.SRGBColorSpace;

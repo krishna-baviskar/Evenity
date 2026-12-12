@@ -10,7 +10,10 @@ import {
   generateVenueLayout,
   type GeneratedVenueLayout,
 } from './venue-engine.ts';
-import { resolveVenueConfigForEvent } from './venue-resolver.ts';
+import {
+  usesAuditorium,
+  resolveVenueConfigForEvent,
+} from './venue-resolver.ts';
 
 interface SavedVenue {
   layout: GeneratedVenueLayout;
@@ -38,10 +41,9 @@ export function BookedVenue({
       venue,
       venueLayout: map.venueLayout,
     });
-    const layout =
-      config.venueType === 'cinema' || config.venueType === 'theatre'
-        ? createCinemaLayout(config, map.venueLayout, map.seats)
-        : generateVenueLayout(withInventoryRows(config, map.seats));
+    const layout = usesAuditorium(config.venueType)
+      ? createCinemaLayout(config, map.venueLayout, map.seats)
+      : generateVenueLayout(withInventoryRows(config, map.seats));
     const unavailableSeatIds = new Set(
       map.seats.filter((s) => !s.available).map((s) => s.seatId),
     );

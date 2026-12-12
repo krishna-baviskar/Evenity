@@ -21,7 +21,8 @@ import {
 import {
   inferVenueTypeFromCategory,
   resolveVenueConfigForEvent,
-  resolveVenueTemplate,
+  auditoriumTemplate,
+  usesAuditorium,
 } from '../spatial/venue-resolver.ts';
 
 export interface BlockEdits {
@@ -53,14 +54,13 @@ export function editorVenueBase(
     venueLayout: saved?.venueLayout,
   });
   if (event && (!type || type === original.venueType)) {
-    const config =
-      original.venueType === 'cinema' || original.venueType === 'theatre'
-        ? createCinemaLayout(
-            original,
-            saved?.venueLayout,
-            saved?.seats?.filter((s) => !isAdditionalSeat(s)),
-          ).config
-        : original;
+    const config = usesAuditorium(original.venueType)
+      ? createCinemaLayout(
+          original,
+          saved?.venueLayout,
+          saved?.seats?.filter((s) => !isAdditionalSeat(s)),
+        ).config
+      : original;
     return {
       config,
       additionalSeats,
@@ -68,9 +68,10 @@ export function editorVenueBase(
       mode: saved?.bookingMode ?? ('GENERAL_ADMISSION' as BookingMode),
     };
   }
-  const venueType = type ?? inferVenueTypeFromCategory(category);
-  const template = resolveVenueTemplate(venueType);
-  if (venueType !== 'cinema' && venueType !== 'theatre')
+  const inferred = inferVenueTypeFromCategory(category);
+  const venueType = type ?? (usesAuditorium(inferred) ? inferred : 'cinema');
+  const template = auditoriumTemplate(venueType);
+  if (!usesAuditorium(venueType))
     return {
       config: template,
       additionalSeats,
@@ -184,7 +185,7 @@ export function makeVenueDraft(
   if (mode === 'ASSIGNED_SEATING' && (seatCount < 1 || seatCount > 2000))
     error ||= 'Assigned seating needs between 1 and 2,000 seats.';
   let room = { ...original, seatingClasses, blocks };
-  const hall = room.venueType === 'cinema' || room.venueType === 'theatre';
+  const hall = usesAuditorium(room.venueType);
   const resizeBanks =
     blocks.some(
       (b, i) =>

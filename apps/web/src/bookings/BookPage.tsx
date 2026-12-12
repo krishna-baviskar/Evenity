@@ -102,7 +102,7 @@ function BookingWorkflow({ id }: { id: string }) {
     event &&
     venueConfig &&
     ((cinema && venueConfig.venueType === 'cinema') ||
-      venueConfig.venueType === 'theatre') &&
+      ['theatre', 'concert', 'conference'].includes(venueConfig.venueType)) &&
     mode !== 'classic'
   ) {
     return (

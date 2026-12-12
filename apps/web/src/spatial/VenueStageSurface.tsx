@@ -1,3 +1,4 @@
+import { usesAuditorium } from './venue-resolver.ts';
 import { Suspense, lazy, useState } from 'react';
 
 import { formatInr } from '../lib/money.ts';
@@ -90,7 +91,10 @@ export function VenueStageSurface({
     onInspectZone?.(zone);
   };
 
-  const render3D = mode !== 'classic' && webglAvailable;
+  const render3D =
+    mode !== 'classic' &&
+    webglAvailable &&
+    usesAuditorium(layout.config.venueType);
 
   return (
     <div

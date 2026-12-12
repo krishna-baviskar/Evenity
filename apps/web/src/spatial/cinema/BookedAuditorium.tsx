@@ -1,3 +1,4 @@
+import { usesAuditorium } from '../venue-resolver.ts';
 import type { BookingEventDetails } from '@evenity/contracts';
 import {
   ArrowLeft,
@@ -21,7 +22,6 @@ import { SeatViewQuality } from './SeatViewQuality.tsx';
 import './cinema.css';
 
 const CinemaCanvas = lazy(() => import('./CinemaCanvas.tsx'));
-const VenueCanvas = lazy(() => import('../VenueWebglCanvas.tsx'));
 
 export function BookedAuditorium({
   event,
@@ -57,7 +57,7 @@ export function BookedAuditorium({
   );
   const seated = camera === 'seat';
   const type = layout.config.venueType;
-  const isCinemaHall = type === 'cinema' || type === 'theatre';
+  const isCinemaHall = usesAuditorium(type);
   function visit(id: string) {
     if (!bookedSeats.includes(id)) return;
     setChosen(id);
@@ -90,7 +90,7 @@ export function BookedAuditorium({
               : 'Venue experience'
         }
       >
-        {mode.mode === 'classic' ? (
+        {mode.mode === 'classic' || !isCinemaHall ? (
           <BookedSeatPlan
             layout={layout}
             bookedSeats={bookedSeats}
@@ -104,32 +104,18 @@ export function BookedAuditorium({
               </p>
             }
           >
-            {isCinemaHall ? (
-              <CinemaCanvas
-                {...scene}
-                activeBookedSeatId={activeSeatId}
-                seated={seated}
-                light={appearance.light}
-                showtime={showtime}
-              />
-            ) : (
-              <VenueCanvas
-                {...scene}
-                eventTitle={event.name}
-                selectedSeatIds={[]}
-                heatmapMode="class"
-                firstPersonMode={seated}
-                dimmedForShow={showtime}
-                intenseLighting={mode.intenseLighting}
-                showCrowdAmbience={type === 'concert' || type === 'festival'}
-                cameraMode={camera}
-              />
-            )}
+            <CinemaCanvas
+              {...scene}
+              activeBookedSeatId={activeSeatId}
+              seated={seated}
+              light={appearance.light}
+              showtime={showtime}
+            />
           </Suspense>
         )}
       </section>
       <CinemaEventInfo event={event} />
-      {mode.webglAvailable && (
+      {mode.mode !== 'classic' && mode.webglAvailable && isCinemaHall && (
         <div
           className="cin-tools cin-glass"
           role="toolbar"

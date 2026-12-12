@@ -1,3 +1,4 @@
+import { usesAuditorium } from '../spatial/venue-resolver.ts';
 import { Armchair, Box, Grid2X2, MapPin, RotateCcw } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { resolveCameraTargetPose } from '../spatial/camera-math.ts';
@@ -7,7 +8,6 @@ import type { GeneratedVenueLayout } from '../spatial/venue-engine.ts';
 import { useAppearance } from '../ui/Appearance.tsx';
 
 const CinemaCanvas = lazy(() => import('../spatial/cinema/CinemaCanvas.tsx'));
-const VenueCanvas = lazy(() => import('../spatial/VenueWebglCanvas.tsx'));
 
 export function AuditoriumPreview({
   layout,
@@ -24,8 +24,7 @@ export function AuditoriumPreview({
   capacity: number | undefined;
   publishedCapacity: number | undefined;
 }) {
-  const { mode, reducedMotion, intenseLighting, notifyContextLost } =
-    useExperienceMode();
+  const { mode, reducedMotion, notifyContextLost } = useExperienceMode();
   const { light } = useAppearance();
   const [plan, setPlan] = useState(false);
   const [reset, setReset] = useState(0);
@@ -34,7 +33,7 @@ export function AuditoriumPreview({
     [layout],
   );
   const { venueType, dimensions } = layout.config;
-  const classic = mode === 'classic' || plan;
+  const classic = mode === 'classic' || plan || !usesAuditorium(venueType);
   const change =
     capacity !== undefined && publishedCapacity !== undefined
       ? capacity - publishedCapacity
@@ -61,7 +60,7 @@ export function AuditoriumPreview({
             </p>
           )}
         </div>
-        {mode !== 'classic' && (
+        {mode !== 'classic' && usesAuditorium(venueType) && (
           <div
             className="studio-view-switch"
             role="group"
@@ -103,26 +102,13 @@ export function AuditoriumPreview({
               </p>
             }
           >
-            {venueType === 'cinema' || venueType === 'theatre' ? (
-              <CinemaCanvas
-                {...scene}
-                light={light}
-                seated={false}
-                frameAuditorium
-                showtime={false}
-              />
-            ) : (
-              <VenueCanvas
-                {...scene}
-                eventTitle={name}
-                heatmapMode="class"
-                firstPersonMode={false}
-                selectedSeatIds={[]}
-                intenseLighting={intenseLighting}
-                dimmedForShow={false}
-                showCrowdAmbience={false}
-              />
-            )}
+            <CinemaCanvas
+              {...scene}
+              light={light}
+              seated={false}
+              frameAuditorium
+              showtime={false}
+            />
           </Suspense>
         )}
         {!classic && (

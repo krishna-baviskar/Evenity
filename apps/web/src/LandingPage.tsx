@@ -4,15 +4,13 @@ import {
   CalendarDays,
   Clapperboard,
   Drama,
-  Flame,
   Mic,
   Music,
   Search,
   ShieldCheck,
   Ticket,
-  Trophy,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useAuth } from './auth/session.tsx';
@@ -24,15 +22,16 @@ import { useExperienceMode } from './spatial/experience-mode.tsx';
 import {
   CINEMA_VENUE_CONFIG,
   createPreviewOccupancy,
-  generateVenueLayout,
   type VenueType,
 } from './spatial/venue-engine.ts';
-import { resolveVenueTemplate } from './spatial/venue-resolver.ts';
-import { VenueStageSurface } from './spatial/VenueStageSurface.tsx';
+import { auditoriumTemplate } from './spatial/venue-resolver.ts';
+import { createCinemaLayout } from './spatial/cinema/cinema-layout.ts';
+import { useAppearance } from './ui/Appearance.tsx';
+const CinemaCanvas = lazy(() => import('./spatial/cinema/CinemaCanvas.tsx'));
 
 const classicExperiences = [
   { category: 'concert', title: 'Concerts', icon: Music },
-  { category: 'sports', title: 'Sports', icon: Trophy },
+  { category: 'cinema', title: 'Cinema', icon: Clapperboard },
   { category: 'conference', title: 'Conferences', icon: Mic },
   { category: 'theatre', title: 'Theatre', icon: Drama },
 ];
@@ -55,7 +54,7 @@ const immersivePortals: ReadonlyArray<{
     venueType: 'concert',
     category: 'concert',
     title: 'Concerts',
-    subtitle: 'Arena stage, spotlights & standing floor',
+    subtitle: 'Concert stage & reserved seating',
     icon: Music,
   },
   {
@@ -66,25 +65,11 @@ const immersivePortals: ReadonlyArray<{
     icon: Drama,
   },
   {
-    venueType: 'sports',
-    category: 'sports',
-    title: 'Sports',
-    subtitle: 'Floodlit pitch, grandstands & skyboxes',
-    icon: Trophy,
-  },
-  {
     venueType: 'conference',
     category: 'conference',
     title: 'Conferences',
     subtitle: 'Keynote stage & delegate auditorium',
     icon: Mic,
-  },
-  {
-    venueType: 'festival',
-    category: 'festival',
-    title: 'Festivals',
-    subtitle: 'Open-air stages & illuminated grounds',
-    icon: Flame,
   },
 ];
 
@@ -108,7 +93,9 @@ const journey = [
 
 export default function LandingPage() {
   const { session } = useAuth();
-  const { mode, webglAvailable } = useExperienceMode();
+  const { light } = useAppearance();
+  const { mode, webglAvailable, reducedMotion, notifyContextLost } =
+    useExperienceMode();
   const [previewType, setPreviewType] = useState<VenueType>('cinema');
   const [cameraMode, setCameraMode] = useState<CameraMode>('overview');
 
@@ -116,9 +103,9 @@ export default function LandingPage() {
 
   const previewLayout = useMemo(() => {
     const config = isImmersive
-      ? resolveVenueTemplate(previewType)
+      ? auditoriumTemplate(previewType)
       : CINEMA_VENUE_CONFIG;
-    return generateVenueLayout(config);
+    return createCinemaLayout(config, undefined);
   }, [isImmersive, previewType]);
 
   const previewOccupancy = useMemo(
@@ -297,25 +284,25 @@ export default function LandingPage() {
               })}
             </div>
 
-            <VenueStageSurface
-              layout={previewLayout}
-              eventTitle={`Evenity ${previewLayout.config.name}`}
-              unavailableSeatIds={previewOccupancy.unavailableIds}
-              selectedSeatIds={sampleSeat ? [sampleSeat.id] : []}
-              selectedZoneId={sampleZone?.id}
-              isPreviewData
-              firstPersonMode={cameraMode === 'seat'}
-              showCrowdAmbience={
-                previewType === 'concert' || previewType === 'festival'
-              }
-              showAccessibleSeatMap={false}
-              cameraPose={cameraPose}
-              cameraMode={cameraMode}
-            />
+            <Suspense fallback={<p role="status">Opening the auditorium…</p>}>
+              <CinemaCanvas
+                layout={previewLayout}
+                mode={mode}
+                reducedMotion={reducedMotion}
+                light={light}
+                showtime={false}
+                notifyContextLost={notifyContextLost}
+                unavailableSeatIds={previewOccupancy.unavailableIds}
+                cameraPose={cameraPose}
+                seated={cameraMode === 'seat'}
+                resetNonce={0}
+                frameAuditorium
+              />
+            </Suspense>
 
             <div className="immersive-preview-bar">
               <span>
-                Public 3D preview · Sign in to view live event availability
+                Preview layout · Sign in to view live event availability
               </span>
               <div className="actions">
                 <button

@@ -223,6 +223,7 @@ export default function CinemaCanvas(p: Props) {
               <TheatreStage layout={p.layout} />
             ) : (
               <ProjectionScreen
+                venueType={config.venueType}
                 focal={f}
                 still={p.reducedMotion || Boolean(p.reservationOpen)}
               />

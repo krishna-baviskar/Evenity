@@ -7,7 +7,10 @@ import {
   type SeatingBlockConfig,
   type VenueConfig,
 } from '../venue-engine.ts';
-import { resolveVenueConfigForEvent } from '../venue-resolver.ts';
+import {
+  auditoriumTemplate,
+  resolveVenueConfigForEvent,
+} from '../venue-resolver.ts';
 
 function furnish(config: VenueConfig, inventory?: EventSeatStatus[]) {
   const layout = generateVenueLayout(withInventoryRows(config, inventory));
@@ -55,7 +58,18 @@ export function createCinemaLayout(
 ) {
   let geometry = base;
   if (stored?.venueConfig && validateVenueConfig(stored.venueConfig).success) {
-    const supplied = furnish(base, inventory);
+    if (
+      (base.venueType === 'concert' || base.venueType === 'conference') &&
+      base.focalGeometry.kind !== 'curved-screen'
+    ) {
+      // Re-seat older stage configurations using their persisted row and seat identifiers.
+      const template = auditoriumTemplate(base.venueType, base.name);
+      geometry = arrangeCinemaBanks(
+        { ...template, seatingClasses: base.seatingClasses },
+        base.blocks,
+      );
+    }
+    const supplied = furnish(geometry, inventory);
     if (
       !inventory?.length ||
       (supplied.seats.length === inventory.length &&
@@ -71,7 +85,8 @@ export function createCinemaLayout(
   }
   const demonstration = !Array.isArray(stored?.blocks) || !stored.blocks.length;
   const source =
-    demonstration && base.venueType === 'cinema'
+    demonstration &&
+    ['cinema', 'concert', 'conference'].includes(base.venueType)
       ? geometry.blocks.map((block, i) => ({
           ...block,
           seatsPerRow: i === 1 ? 10 : 4,
