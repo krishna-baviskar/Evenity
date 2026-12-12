@@ -39,9 +39,9 @@ export interface VenueWebglCanvasProps {
   firstPersonMode: boolean;
   dimmedForShow: boolean;
   showCrowdAmbience: boolean;
-  onHoverSeat(seat: GeneratedSeat | undefined): void;
+  onHoverSeat?(seat: GeneratedSeat | undefined): void;
   onSelectSeat?: ((seat: GeneratedSeat) => void) | undefined;
-  onHoverZone(zone: GeneratedZone | undefined): void;
+  onHoverZone?(zone: GeneratedZone | undefined): void;
   onSelectZone?: ((zone: GeneratedZone) => void) | undefined;
   cameraPose?: CameraPose | undefined;
   cameraMode?: CameraMode | undefined;

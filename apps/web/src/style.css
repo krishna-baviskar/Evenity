@@ -1473,7 +1473,6 @@
     width: min(100%, 66rem);
   }
   .post-booking-showcase,
-  .wallet-immersive-panel,
   .venue-builder-panel {
     border: 1px solid #3f3659;
     border-radius: var(--radius);
@@ -1486,7 +1485,6 @@
   .post-booking-tabs,
   .post-booking-live-header,
   .post-booking-live-footer,
-  .wallet-immersive-head,
   .venue-builder-header {
     display: flex;
     flex-wrap: wrap;

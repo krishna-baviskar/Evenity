@@ -18,8 +18,10 @@ import { useAuth } from '../../auth/session.tsx';
 
 export function CinemaNavigation({
   appearance,
+  booked = false,
 }: {
   appearance: ReturnType<typeof useAppearance>;
+  booked?: boolean;
 }) {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
@@ -59,7 +61,7 @@ export function CinemaNavigation({
           <Compass />
           Events
         </Link>
-        <span aria-current="page">Booking</span>
+        <span aria-current="page">{booked ? 'Auditorium' : 'Booking'}</span>
         <Link to="/bookings">
           <Ticket />
           My Bookings

@@ -1,6 +1,12 @@
-import type { BookingResponse } from '@evenity/contracts';
+import type { BookingHistoryEntry, BookingResponse } from '@evenity/contracts';
 
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
+
+export function isUpcomingBooking(ticket: BookingHistoryEntry, now: number) {
+  return (
+    ticket.status === 'CONFIRMED' && Date.parse(ticket.event.dateTime) > now
+  );
+}
 
 export interface BookingReview {
   tickets: number;

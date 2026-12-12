@@ -2,18 +2,13 @@ import type {
   BookingDetails,
   BookingEventDetails,
   BookingResponse,
-  EventSeatMapResponse,
 } from '@evenity/contracts';
 import { Suspense, lazy, useMemo, useState } from 'react';
 
-import { useAccountApi } from '../auth/session.tsx';
-import { useEventSeatMap } from '../events/queries.ts';
-import { LoadError, Skeleton } from '../ui/feedback.tsx';
+import { BookedVenue } from './BookedVenue.tsx';
 import { resolveCameraTargetPose, type CameraMode } from './camera-math.ts';
-import { createCinemaLayout } from './cinema/cinema-layout.ts';
 import { useExperienceMode } from './experience-mode.tsx';
-import { generateVenueLayout } from './venue-engine.ts';
-import { resolveVenueConfigForEvent } from './venue-resolver.ts';
+import type { GeneratedVenueLayout } from './venue-engine.ts';
 import { VenueStageSurface } from './VenueStageSurface.tsx';
 import { evaluateVenueViewQuality } from './view-quality.ts';
 
@@ -28,18 +23,14 @@ export function PostBookingExperience3D({
   booking,
   event,
   category = 'cinema',
-  initialTab = 'ticket-3d',
 }: {
   booking: BookingDetails;
   event: TicketEvent;
   category?: string | undefined;
-  initialTab?: PostBookingTab | undefined;
 }) {
   const { mode, webglAvailable, reducedMotion } = useExperienceMode();
-  const [tab, setTab] = useState<PostBookingTab>(initialTab);
+  const [tab, setTab] = useState<PostBookingTab>('ticket-3d');
   const [cameraMode, setCameraMode] = useState<CameraMode>('seat');
-  const api = useAccountApi();
-  const seatMap = useEventSeatMap(api, booking.eventId, tab === 'live-seat-3d');
   const render3D = mode !== 'classic' && webglAvailable;
 
   return (
@@ -108,24 +99,23 @@ export function PostBookingExperience3D({
             from your reservation.
           </p>
         </div>
-      ) : seatMap.isPending ? (
-        <Skeleton message="Loading the saved venue and seat availability…" />
-      ) : seatMap.isError || seatMap.data.eventId !== booking.eventId ? (
-        <LoadError
-          message="Could not load the seat map for this ticket."
-          retry={() => void seatMap.refetch()}
-        />
       ) : (
-        <BookedSeatView
+        <BookedVenue
           booking={booking}
-          event={event}
+          venue={event.venue}
           category={'category' in event ? event.category : category}
-          map={seatMap.data}
-          cameraMode={cameraMode}
-          setCameraMode={setCameraMode}
-          render3D={render3D}
-          retry={() => void seatMap.refetch()}
-        />
+        >
+          {(venue) => (
+            <BookedSeatView
+              {...venue}
+              booking={booking}
+              event={event}
+              cameraMode={cameraMode}
+              setCameraMode={setCameraMode}
+              render3D={render3D}
+            />
+          )}
+        </BookedVenue>
       )}
     </div>
   );
@@ -134,47 +124,28 @@ export function PostBookingExperience3D({
 function BookedSeatView({
   booking,
   event,
-  category,
-  map,
+  layout,
+  unavailableSeatIds,
   cameraMode,
   setCameraMode,
   render3D,
-  retry,
 }: {
   booking: BookingDetails;
   event: TicketEvent;
-  category: string;
-  map: EventSeatMapResponse;
+  layout: GeneratedVenueLayout;
+  unavailableSeatIds: ReadonlySet<string>;
   cameraMode: CameraMode;
   setCameraMode(mode: CameraMode): void;
   render3D: boolean;
-  retry(): void;
 }) {
   const [activeBookedSeatId, setActiveBookedSeatId] = useState(
     booking.seatIds?.[0],
   );
   const [dimmedForShow, setDimmedForShow] = useState(true);
   const [yawOffsetRad, setYawOffsetRad] = useState(0);
-  const layout = useMemo(() => {
-    const config = resolveVenueConfigForEvent({
-      category,
-      venue: event.venue,
-      venueLayout: map.venueLayout,
-    });
-    return config.venueType === 'cinema' || config.venueType === 'theatre'
-      ? createCinemaLayout(config, map.venueLayout, map.seats)
-      : generateVenueLayout(config);
-  }, [category, event.venue, map]);
   const qualitySummary = useMemo(
     () => evaluateVenueViewQuality(layout),
     [layout],
-  );
-  const unavailableSet = useMemo(
-    () =>
-      new Set(
-        map.seats.filter((seat) => !seat.available).map((seat) => seat.seatId),
-      ),
-    [map.seats],
   );
   const persistedSeats = booking.seatIds ?? [];
   const hasPersistedSeats = persistedSeats.length > 0;
@@ -192,20 +163,6 @@ function BookedSeatView({
       }),
     [layout, cameraMode, effectiveSeatId, effectiveZone?.id, yawOffsetRad],
   );
-  if (
-    hasPersistedSeats !== (map.bookingMode === 'ASSIGNED_SEATING') ||
-    (hasPersistedSeats &&
-      (map.seats.length !== layout.seats.length ||
-        !map.seats.every((seat) => layout.seatsById.has(seat.seatId)) ||
-        !persistedSeats.every((id) => unavailableSet.has(id))))
-  ) {
-    return (
-      <LoadError
-        message="The saved seat map does not match this reservation."
-        retry={retry}
-      />
-    );
-  }
   const activeSeatQuality = effectiveSeatId
     ? qualitySummary.bySeatId.get(effectiveSeatId)
     : effectiveZone
@@ -286,7 +243,7 @@ function BookedSeatView({
       <VenueStageSurface
         layout={layout}
         eventTitle={event.name}
-        unavailableSeatIds={unavailableSet}
+        unavailableSeatIds={unavailableSeatIds}
         selectedSeatIds={[]}
         confirmedSeatIds={persistedSeats}
         selectedZoneId={effectiveZone?.id}

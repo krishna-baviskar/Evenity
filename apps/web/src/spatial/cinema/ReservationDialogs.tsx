@@ -7,27 +7,7 @@ import type { BookingState } from '../../bookings/booking-state.ts';
 import { formatInr } from '../../lib/money.ts';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { PostBookingExperience3D } from '../PostBookingExperience3D.tsx';
-
-const day = new Intl.DateTimeFormat('en-IN', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
-const time = new Intl.DateTimeFormat('en-IN', {
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZoneName: 'short',
-});
-
-export function Schedule({ value }: { value: string }) {
-  const date = new Date(value);
-  return (
-    <time dateTime={value}>
-      {day.format(date)} · {time.format(date)}
-    </time>
-  );
-}
+import { Schedule } from './CinemaEventInfo.tsx';
 
 export function ReservationDialogs({
   state,

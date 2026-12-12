@@ -18,6 +18,9 @@ import { Skeleton } from './ui/feedback.tsx';
 const EventsPage = lazy(() => import('./events/EventsPage.tsx'));
 const BookPage = lazy(() => import('./bookings/BookPage.tsx'));
 const WalletPage = lazy(() => import('./bookings/WalletPage.tsx'));
+const BookingExperiencePage = lazy(
+  () => import('./bookings/BookingExperiencePage.tsx'),
+);
 const AdminEventsPage = lazy(() => import('./admin/AdminEventsPage.tsx'));
 const EventEditorPage = lazy(() => import('./admin/EventEditorPage.tsx'));
 
@@ -48,6 +51,10 @@ function AppRoutes() {
                 <Route path="/book/:eventId" element={<BookPage />} />
                 <Route path="/events/:eventId" element={<BookPage />} />
                 <Route path="/bookings" element={<WalletPage />} />
+                <Route
+                  path="/bookings/:bookingId/experience"
+                  element={<BookingExperiencePage />}
+                />
               </Route>
               <Route element={<RequireSession adminOnly />}>
                 <Route path="/admin" element={<AdminEventsPage />} />

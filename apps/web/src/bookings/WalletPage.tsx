@@ -7,7 +7,6 @@ import { useAccountApi } from '../auth/session.tsx';
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
 import { refreshQueries } from '../lib/server-state.ts';
 import { useStartClock } from '../lib/time.tsx';
-import { PostBookingExperience3D } from '../spatial/PostBookingExperience3D.tsx';
 import { ConfirmationDialog } from '../ui/Dialog.tsx';
 import {
   EmptyState,
@@ -18,14 +17,9 @@ import {
 } from '../ui/feedback.tsx';
 import { Button, Select } from '../ui/forms.tsx';
 import { cancelBooking } from './api.ts';
+import { isUpcomingBooking } from './booking-state.ts';
 import { bookingHistory, readFreshHistory } from './queries.ts';
 import { TicketCard } from './TicketCard.tsx';
-
-function eligible(ticket: BookingHistoryEntry, now: number) {
-  return (
-    ticket.status === 'CONFIRMED' && Date.parse(ticket.event.dateTime) > now
-  );
-}
 
 const rejectionMessages: Record<string, string> = {
   BOOKING_ALREADY_CANCELLED: 'This booking was already cancelled.',
@@ -44,7 +38,6 @@ export default function WalletPage() {
   const history = useQuery(options);
   const [view, setView] = useState('all');
   const [selected, setSelected] = useState<BookingHistoryEntry>();
-  const [immersiveId, setImmersiveId] = useState<string>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
   const locked = useRef(false);
@@ -52,11 +45,8 @@ export default function WalletPage() {
 
   const tickets = history.data?.bookings ?? [];
   const now = useStartClock(tickets.map((ticket) => ticket.event.dateTime));
-  const immersiveTicket = tickets.find(
-    (ticket) => ticket.id === immersiveId && eligible(ticket, now),
-  );
   const visible = tickets.filter((ticket) => {
-    if (view === 'upcoming') return eligible(ticket, now);
+    if (view === 'upcoming') return isUpcomingBooking(ticket, now);
     if (view === 'past') return Date.parse(ticket.event.dateTime) <= now;
     if (view === 'cancelled') return ticket.status === 'CANCELLED';
     return true;
@@ -67,7 +57,7 @@ export default function WalletPage() {
     const current = history.data?.bookings.find(
       (booking) => booking.id === selected.id,
     );
-    if (!current || !eligible(current, Date.now())) {
+    if (!current || !isUpcomingBooking(current, Date.now())) {
       setSelected(undefined);
       setFeedback({
         tone: 'error',
@@ -189,25 +179,6 @@ export default function WalletPage() {
               {history.isFetching ? 'Refreshing…' : 'Refresh bookings'}
             </Button>
           </div>
-          {immersiveTicket && (
-            <div className="wallet-immersive-panel">
-              <div className="wallet-immersive-head">
-                <strong>3D Experience · {immersiveTicket.event.name}</strong>
-                <Button
-                  className="button-secondary button-small"
-                  onClick={() => setImmersiveId(undefined)}
-                >
-                  Close 3D view
-                </Button>
-              </div>
-              <PostBookingExperience3D
-                key={immersiveTicket.id}
-                booking={immersiveTicket}
-                event={immersiveTicket.event}
-                initialTab="live-seat-3d"
-              />
-            </div>
-          )}
           {visible.length ? (
             <div className="wallet-grid">
               {visible.map((ticket) => (
@@ -217,18 +188,14 @@ export default function WalletPage() {
                   event={ticket.event}
                   cancelledAt={ticket.cancelledAt}
                 >
-                  {eligible(ticket, now) && (
+                  {isUpcomingBooking(ticket, now) && (
                     <div className="actions">
-                      <Button
-                        className="button-secondary"
-                        onClick={() =>
-                          setImmersiveId((current) =>
-                            current === ticket.id ? undefined : ticket.id,
-                          )
-                        }
+                      <Link
+                        className="button button-secondary"
+                        to={'/bookings/' + ticket.id + '/experience'}
                       >
                         Experience in 3D
-                      </Button>
+                      </Link>
                       <Button
                         className="button-secondary"
                         onClick={() => setSelected(ticket)}

@@ -21,7 +21,7 @@ export function signedInDestination(
   const url = URL.parse(candidate, origin);
   if (!url || url.origin !== origin) return home;
   const allowedForEveryone =
-    /^\/(?:events(?:\/[a-f0-9-]+)?|book\/[a-f0-9-]+|bookings)\/?$/i;
+    /^\/(?:events(?:\/[a-f0-9-]+)?|book\/[a-f0-9-]+|bookings(?:\/[a-f0-9-]+\/experience)?)\/?$/i;
   const allowedForAdmin =
     /^\/admin(?:\/events(?:\/new|\/[a-f0-9-]+\/edit)?)?\/?$/i;
   if (

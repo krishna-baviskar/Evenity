@@ -83,7 +83,7 @@ export function HallCamera({
       fov: fov.current,
     };
     const prev = last.current;
-    if (seated && !prev?.seated) saved.current = from;
+    if (seated && prev && !prev.seated) saved.current = from;
     const dest =
       !seated && prev?.seated && prev.reset === reset && saved.current
         ? saved.current
@@ -109,7 +109,6 @@ export function HallCamera({
     } else flight.current = { from, to: dest, t: 0 };
   }, [pose, seated, reset, lens]);
   useEffect(() => {
-    if (!seated) return;
     const el = gl.domElement;
     let drag: { x: number; y: number } | null = null;
     const start = (e: PointerEvent) => {
@@ -137,19 +136,31 @@ export function HallCamera({
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
         return;
       e.preventDefault();
-      head.current.yaw +=
+      const yaw =
         e.key === 'ArrowLeft' ? -0.08 : e.key === 'ArrowRight' ? 0.08 : 0;
+      const pitch =
+        e.key === 'ArrowUp' ? 0.07 : e.key === 'ArrowDown' ? -0.07 : 0;
+      if (!seated) {
+        const orbit = controls.current;
+        if (orbit?.enabled) {
+          if (yaw) orbit.rotateLeft(-yaw);
+          if (pitch) orbit.rotateUp(pitch);
+        }
+        return;
+      }
+      head.current.yaw += yaw;
       head.current.pitch = MathUtils.clamp(
-        head.current.pitch +
-          (e.key === 'ArrowUp' ? 0.07 : e.key === 'ArrowDown' ? -0.07 : 0),
+        head.current.pitch + pitch,
         -0.65,
         0.65,
       );
     };
-    el.addEventListener('pointerdown', start);
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', finish);
-    el.addEventListener('pointercancel', finish);
+    if (seated) {
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', finish);
+      el.addEventListener('pointercancel', finish);
+    }
     el.addEventListener('keydown', keys);
     return () => {
       el.removeEventListener('pointerdown', start);

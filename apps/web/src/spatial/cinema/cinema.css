@@ -673,9 +673,9 @@
   border-radius: 8px;
   background: linear-gradient(90deg, #ed7b77, #e8c16c, #85d8a7, #53c67d);
 }
-.cin-quality > strong {
-  display: block;
+.cin-score {
   margin: 9px 0;
+  font-weight: 650;
 }
 .cin-quality em {
   font-style: normal;
@@ -692,6 +692,92 @@
 .cin-factor meter {
   width: 100%;
   height: 9px;
+}
+.cin-booked-quality .cin-panel-content {
+  padding-bottom: 18px;
+}
+.cin-booked-quality .cin-quality {
+  padding: 0;
+}
+.cin-booked-quality .cin-score {
+  display: flex;
+  justify-content: space-between;
+  margin: 17px 0 12px;
+  font-size: 19px;
+}
+.cin-booked-quality .cin-factor {
+  padding-block: 5px;
+}
+.cin-booked-quality .cin-quality > small {
+  display: block;
+  margin-top: 12px;
+}
+.cin-booked-quality .cin-list-label {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.cin-seat-marker[data-booked='true'] {
+  border-color: #80e3b8;
+  background: #123b30;
+  color: #d7ffec;
+}
+.cin-plan {
+  position: absolute;
+  inset: var(--top) calc(var(--edge) + var(--rail) + 16px) var(--edge)
+    calc(var(--edge) + clamp(236px, 19.4vw, 290px) + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+}
+.cin-plan figcaption {
+  font-weight: 600;
+}
+.cin-plan-map {
+  position: relative;
+  width: min(100%, 640px);
+  max-height: 80%;
+  aspect-ratio: 1.15;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.cin-plan-map > * {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.cin-plan-screen {
+  z-index: 1;
+  border-top: 3px solid var(--accent);
+  border-radius: 50% 50% 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--accent);
+}
+.cin-plan-map i {
+  min-width: 2px;
+  min-height: 2px;
+  border-radius: 40% 40% 18% 18%;
+  background: var(--sub);
+}
+.cin-plan-map i[data-booked='true'] {
+  background: #4ae7a6;
+  outline: 2px solid #1c8665;
+}
+.cin-plan-marker,
+.cin-plan-zone {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--soft);
+  font-size: 12px;
+}
+.cin-plan-marker {
+  transform: translate(-50%, calc(-100% - 7px));
+  background: #13563f;
+  color: #e2fff1;
 }
 .cin-tooltip {
   position: fixed;
@@ -867,6 +953,26 @@
   .cin-destinations {
     display: none;
   }
+  .cin-booked-room .cin-destinations {
+    position: static;
+    display: flex;
+    transform: none;
+  }
+  .cin-booked-room .cin-destinations > :not([href='/bookings']),
+  .cin-booked-room .cin-brand > span:last-child {
+    display: none;
+  }
+  .cin-booked-room .cin-destinations a {
+    min-height: 40px;
+  }
+  .cin-booked-room:has(.cin-plan) .cin-hall {
+    position: relative;
+    grid-row: 1;
+    min-height: 0;
+  }
+  .cin-plan {
+    inset: clamp(156px, 24dvh, 210px) 20px 8px;
+  }
   .cin-event {
     padding: 9px 12px;
     width: min(240px, 66vw);
@@ -906,6 +1012,15 @@
   }
   .cin-sheet-toggle svg {
     width: 14px;
+  }
+  .cin-booked-quality .cin-sheet-toggle {
+    justify-content: space-between;
+    padding: 6px 16px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .cin-booked-quality .cin-sheet-toggle span:nth-child(2) {
+    margin-left: auto;
+    color: var(--ink);
   }
   .cin-reservation[data-expanded='false'] .cin-panel-content {
     display: none;

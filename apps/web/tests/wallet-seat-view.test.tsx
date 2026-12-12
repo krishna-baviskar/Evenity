@@ -3,7 +3,7 @@ import type {
   BookingHistoryEntry,
   EventSeatMapResponse,
 } from '@evenity/contracts';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
 import CinemaCanvas from '../src/spatial/cinema/CinemaCanvas.tsx';
@@ -87,6 +87,7 @@ test('enters the full auditorium at the ticketed seat and keeps its quality pinn
   const scene = () => vi.mocked(CinemaCanvas).mock.lastCall![0];
   const layout = scene().layout;
   expect(layout.seats.map((s) => s.id)).toEqual(map.seats.map((s) => s.seatId));
+  expect(scene().confirmedSeatIds).toEqual(ticket.seatIds);
   expect(scene().unavailableSeatIds).toEqual(
     new Set(['BAL-X1', 'BAL-X2', 'BAL-X3']),
   );
@@ -121,6 +122,11 @@ test('enters the full auditorium at the ticketed seat and keeps its quality pinn
   await user.selectOptions(seats, 'BAL-X2');
   checkSeat('BAL-X2');
   await user.click(screen.getByRole('button', { name: 'Back to hall' }));
+  act(() => {
+    const otherSeat = layout.seatsById.get('BAL-X4')!;
+    scene().onHoverSeat?.(otherSeat);
+    scene().onSelectSeat?.(otherSeat);
+  });
   expect(scene().seated).toBe(false);
   expect(scene().cameraPose).toEqual(
     resolveCameraTargetPose(layout, { mode: 'overview' }),

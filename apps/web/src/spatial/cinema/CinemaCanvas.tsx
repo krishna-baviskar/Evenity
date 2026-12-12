@@ -25,20 +25,24 @@ interface Props {
   showtime: boolean;
   notifyContextLost(): void;
   unavailableSeatIds: ReadonlySet<string>;
-  selectedSeatIds: string[];
-  hoveredSeatId: string | undefined;
-  heatmapMode: HeatmapMode;
-  qualityScores: ReadonlyMap<string, number>;
-  onHoverSeat(seat: GeneratedSeat | undefined): void;
-  onSelectSeat(seat: GeneratedSeat): void;
+  selectedSeatIds?: readonly string[];
+  confirmedSeatIds?: readonly string[];
+  activeBookedSeatId?: string | undefined;
+  hoveredSeatId?: string | undefined;
+  heatmapMode?: HeatmapMode;
+  qualityScores?: ReadonlyMap<string, number>;
+  onHoverSeat?(seat: GeneratedSeat | undefined): void;
+  onSelectSeat?(seat: GeneratedSeat): void;
   cameraPose: CameraPose;
   seated: boolean;
   resetNonce: number;
-  previewPose: CameraPose | undefined;
-  previewWindow: HTMLDivElement | null;
-  expandedPreview: boolean;
-  previewVisible: boolean;
-  reservationOpen: boolean;
+  preview?: {
+    pose: CameraPose | undefined;
+    windowEl: HTMLDivElement | null;
+    expanded: boolean;
+    active: boolean;
+  };
+  reservationOpen?: boolean;
 }
 class CanvasBoundary extends Component<
   { fallback(): void; children: ReactNode },
@@ -55,14 +59,16 @@ class CanvasBoundary extends Component<
     return this.state.failed ? null : this.props.children;
   }
 }
-function ContextEvents({ lost }: { lost(): void }) {
+function ContextEvents({ lost, seated }: { lost(): void; seated: boolean }) {
   const { gl } = useThree();
   useEffect(() => {
     const canvas = gl.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute(
       'aria-label',
-      'Interactive auditorium. Drag to look around, or use the seat list to inspect seats.',
+      seated
+        ? 'View from your seat. Drag or use the arrow keys to look around.'
+        : 'Auditorium overview. Drag or use the arrow keys to orbit. Scroll to zoom.',
     );
     const report = (e: Event) => {
       e.preventDefault();
@@ -70,7 +76,7 @@ function ContextEvents({ lost }: { lost(): void }) {
     };
     canvas.addEventListener('webglcontextlost', report);
     return () => canvas.removeEventListener('webglcontextlost', report);
-  }, [gl, lost]);
+  }, [gl, lost, seated]);
   return null;
 }
 function ReflectedLight() {
@@ -119,7 +125,9 @@ export default function CinemaCanvas(p: Props) {
     d = config.dimensions,
     f = config.focalGeometry;
   const light = p.light && !p.showtime;
-  const marked = p.layout.seatsById.get(p.selectedSeatIds.at(-1) ?? '');
+  const marked = p.layout.seatsById.get(
+    p.activeBookedSeatId ?? p.selectedSeatIds?.at(-1) ?? '',
+  );
   return (
     <div className="venue-canvas-frame">
       <CanvasBoundary fallback={p.notifyContextLost}>
@@ -175,16 +183,17 @@ export default function CinemaCanvas(p: Props) {
             ) : (
               <ProjectionScreen
                 focal={f}
-                still={p.reducedMotion || p.reservationOpen}
+                still={p.reducedMotion || Boolean(p.reservationOpen)}
               />
             )}
           </Suspense>
           <CinemaSeats
             seats={p.layout.seats}
             selected={p.selectedSeatIds}
+            confirmed={p.confirmedSeatIds}
             unavailable={p.unavailableSeatIds}
             hovered={p.hoveredSeatId}
-            mode={p.heatmapMode}
+            mode={p.heatmapMode ?? 'class'}
             scores={p.qualityScores}
             light={light}
             streamlined={p.mode === 'performance'}
@@ -202,7 +211,12 @@ export default function CinemaCanvas(p: Props) {
               ]}
               style={{ pointerEvents: 'none' }}
             >
-              <span className="cin-seat-marker">✓ {marked.id}</span>
+              <span
+                className="cin-seat-marker"
+                data-booked={Boolean(p.activeBookedSeatId)}
+              >
+                ✓ {marked.id}
+              </span>
             </Html>
           )}
           <HallCamera
@@ -212,14 +226,13 @@ export default function CinemaCanvas(p: Props) {
             reduced={p.reducedMotion}
             config={config}
           />
-          <HallPreview
-            pose={p.previewPose}
-            active={p.previewVisible}
-            windowEl={p.previewWindow}
-            expanded={p.expandedPreview}
-            performanceMode={p.mode === 'performance'}
-          />
-          <ContextEvents lost={p.notifyContextLost} />
+          {p.preview && (
+            <HallPreview
+              {...p.preview}
+              performanceMode={p.mode === 'performance'}
+            />
+          )}
+          <ContextEvents lost={p.notifyContextLost} seated={p.seated} />
         </Canvas>
       </CanvasBoundary>
     </div>

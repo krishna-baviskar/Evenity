@@ -23,6 +23,7 @@ import type {
   HeatmapMode,
 } from '../venue-engine.ts';
 import type { VenueViewQualitySummary } from '../view-quality.ts';
+import { SeatViewQuality } from './SeatViewQuality.tsx';
 
 export const classColors: Record<string, string> = {
   classic: '#b7a2ef',
@@ -60,12 +61,6 @@ const modes = [
   ['quality', 'View quality'],
   ['availability', 'Availability'],
 ] as const;
-const factorLabels = {
-  distance: 'Distance',
-  horizontal: 'Alignment',
-  vertical: 'Eye level',
-  sightline: 'Sightline',
-} as const;
 
 export function SeatPanel(p: Props) {
   const [finder, setFinder] = useState(false);
@@ -150,30 +145,7 @@ export function SeatPanel(p: Props) {
           </div>
         )}
         {p.heatmap === 'quality' && (
-          <div className="cin-quality">
-            <div className="cin-spectrum" />
-            <div className="cin-spread">
-              <small>0 · Limited</small>
-              <small>Excellent · 100</small>
-            </div>
-            {score && (
-              <>
-                <strong>
-                  {p.focus?.id} <em>{score.score}/100</em>
-                </strong>
-                {(
-                  Object.keys(factorLabels) as Array<keyof typeof factorLabels>
-                ).map((f) => (
-                  <div className="cin-factor" key={f}>
-                    <span>{factorLabels[f]}</span>
-                    <meter min={0} max={100} value={score.factors[f]} />
-                    <span>{score.factors[f]}</span>
-                  </div>
-                ))}
-              </>
-            )}
-            <small>Geometric view estimate</small>
-          </div>
+          <SeatViewQuality seatId={p.focus?.id} quality={score} />
         )}
         {p.heatmap === 'availability' && (
           <dl className="cin-facts">

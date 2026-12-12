@@ -2,15 +2,10 @@ import type { EventDetails, EventSeatMapResponse } from '@evenity/contracts';
 import {
   Armchair,
   ArrowLeft,
-  CalendarDays,
-  ChevronDown,
-  ChevronUp,
-  Clapperboard,
   Eye,
   EyeOff,
   Grid2X2,
   Lamp,
-  MapPin,
   Maximize2,
   MousePointer2,
   RotateCcw,
@@ -24,7 +19,6 @@ import {
   type BookingState,
 } from '../../bookings/booking-state.ts';
 import { formatInr } from '../../lib/money.ts';
-import { eventArtwork } from '../../events/event-artwork.ts';
 import { parseWholeNumber } from '../../lib/numbers.ts';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { resolveCameraTargetPose } from '../camera-math.ts';
@@ -38,7 +32,8 @@ import { evaluateVenueViewQuality } from '../view-quality.ts';
 import { createCinemaLayout } from './cinema-layout.ts';
 import { CinemaNavigation } from './CinemaNavigation.tsx';
 import { useAppearance } from '../../ui/Appearance.tsx';
-import { ReservationDialogs, Schedule } from './ReservationDialogs.tsx';
+import { ReservationDialogs } from './ReservationDialogs.tsx';
+import { CinemaEventInfo } from './CinemaEventInfo.tsx';
 import { SeatPanel } from './SeatPanel.tsx';
 import './cinema.css';
 
@@ -102,7 +97,6 @@ export function CinemaBooking(p: Props) {
   );
   const [showList, setShowList] = useState(false);
   const [row, setRow] = useState('');
-  const [info, setInfo] = useState(true);
   const [sheet, setSheet] = useState(false);
   const [showtime, setShowtime] = useState(false);
   const pointer = useRef<HTMLDivElement>(null);
@@ -189,7 +183,6 @@ export function CinemaBooking(p: Props) {
       data-venue={p.config.venueType}
       data-theme={appearance.light ? 'light' : 'dark'}
       data-sheet={sheet}
-      data-info={info}
     >
       <section
         className="cin-hall"
@@ -235,10 +228,12 @@ export function CinemaBooking(p: Props) {
               cameraPose={pose}
               seated={Boolean(seated)}
               resetNonce={reset}
-              previewPose={previewPose}
-              previewWindow={previewWindow}
-              expandedPreview={expandedPreview}
-              previewVisible={previewOpen && !locked}
+              preview={{
+                pose: previewPose,
+                windowEl: previewWindow,
+                expanded: expandedPreview,
+                active: previewOpen && !locked,
+              }}
               reservationOpen={locked}
             />
           ) : (
@@ -270,46 +265,7 @@ export function CinemaBooking(p: Props) {
         )}
       </section>
       <CinemaNavigation appearance={appearance} />
-      <section className="cin-event cin-glass" aria-label="Event information">
-        <button
-          className="cin-event-toggle"
-          onClick={() => setInfo(!info)}
-          aria-expanded={info}
-        >
-          <span className="cin-kicker">
-            <Clapperboard size={15} /> {event.category}
-          </span>
-          {info ? <ChevronUp /> : <ChevronDown />}
-        </button>
-        <div className="cin-event-main">
-          {info && (
-            <img
-              className="cin-artwork"
-              src={eventArtwork(event.category)}
-              alt=""
-              width={46}
-              height={64}
-            />
-          )}
-          <div>
-            <h1>{event.name}</h1>
-            {info && (
-              <p>
-                <MapPin size={14} />
-                {event.venue}
-              </p>
-            )}
-          </div>
-        </div>
-        {info && (
-          <>
-            <div className="cin-date">
-              <CalendarDays size={15} />
-              <Schedule value={event.dateTime} />
-            </div>
-          </>
-        )}
-      </section>
+      <CinemaEventInfo event={event} />
       <div
         className={
           'cin-preview cin-glass' +

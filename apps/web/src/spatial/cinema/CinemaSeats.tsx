@@ -181,18 +181,19 @@ function seatModel(premium: boolean) {
 type Model = ReturnType<typeof seatModel>;
 interface SeatProps {
   seats: GeneratedSeat[];
-  selected: readonly string[];
+  selected?: readonly string[] | undefined;
+  confirmed?: readonly string[] | undefined;
   unavailable: ReadonlySet<string>;
   hovered: string | undefined;
   mode: HeatmapMode;
-  scores: ReadonlyMap<string, number>;
+  scores?: ReadonlyMap<string, number> | undefined;
   light: boolean;
   streamlined: boolean;
-  inspect(seat: GeneratedSeat | undefined): void;
-  select(seat: GeneratedSeat): void;
+  inspect?: ((seat: GeneratedSeat | undefined) => void) | undefined;
+  select?: ((seat: GeneratedSeat) => void) | undefined;
 }
 
-function SeatBank({ model, ...p }: SeatProps & { model: Model }) {
+function SeatBank({ model, inspect, ...p }: SeatProps & { model: Model }) {
   const root = useRef<T.Group>(null);
   const lamps = useRef<T.InstancedMesh>(null);
   const halos = useRef<T.InstancedMesh>(null);
@@ -261,10 +262,12 @@ function SeatBank({ model, ...p }: SeatProps & { model: Model }) {
     if (!mesh) return;
     const color = new T.Color();
     p.seats.forEach((s, i) => {
-      if (p.unavailable.has(s.id)) color.set(p.light ? '#667079' : '#464955');
-      else if (p.selected.includes(s.id)) color.set('#ff8bbc');
+      if (p.confirmed?.includes(s.id)) color.set('#53e0a3');
+      else if (p.unavailable.has(s.id))
+        color.set(p.light ? '#667079' : '#464955');
+      else if (p.selected?.includes(s.id)) color.set('#ff8bbc');
       else if (p.mode === 'quality') {
-        const score = p.scores.get(s.id) ?? 0;
+        const score = p.scores?.get(s.id) ?? 0;
         color.setHSL((score / 100) * 0.34, 0.69, 0.61, T.SRGBColorSpace);
       } else
         color.set(
@@ -278,6 +281,7 @@ function SeatBank({ model, ...p }: SeatProps & { model: Model }) {
   }, [
     p.seats,
     p.selected,
+    p.confirmed,
     p.unavailable,
     p.hovered,
     p.mode,
@@ -292,19 +296,21 @@ function SeatBank({ model, ...p }: SeatProps & { model: Model }) {
       <instancedMesh
         args={[model.hitArea, undefined, p.seats.length]}
         visible={false}
-        onPointerMove={(e) => {
-          const seat = seatAt(e);
-          if (seat) {
-            e.stopPropagation();
-            p.inspect(seat);
-          }
-        }}
-        onPointerOut={() => p.inspect(undefined)}
+        {...(inspect && {
+          onPointerMove(e: ThreeEvent<PointerEvent>) {
+            const seat = seatAt(e);
+            if (seat) {
+              e.stopPropagation();
+              inspect(seat);
+            }
+          },
+          onPointerOut: () => inspect(undefined),
+        })}
         onClick={(e) => {
           const seat = seatAt(e);
           if (seat && e.delta < 5) {
             e.stopPropagation();
-            p.select(seat);
+            p.select?.(seat);
           }
         }}
       />

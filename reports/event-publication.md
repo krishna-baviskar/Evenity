@@ -12,6 +12,12 @@ At 4:22 am IST, a later reservation had brought availability to 199. The event c
 
 The first local browser run reached review and exited 1 on a text assertion expecting `₹20`. The corrected check matched the displayed `₹20.00`, reopened the same published UUID and completed the journey with exit 0. The two discovery regression cases first failed as expected (exit 1). All nine discovery and search cases then passed (exit 0). The combined suite passed 382 checks, including 256 against isolated PostgreSQL. The seven WebGL-disabled and five WebGL browser journeys, production build, typecheck, lint and format check each exited 0.
 
+## Reopening a booked cinema seat
+
+A read-only check of the development database found a confirmed reservation for **C-J7** at **Ramayan (local preview)**. Its published 200-seat layout gives that seat **86/100** overall, with distance **81**, alignment **92**, eye level **75** and sightline **100**.
+
+Edge opened **My Bookings → Experience in 3D** against the running local frontend. The browser used an isolated PostgreSQL test reservation for C-J7 with the same published layout. The seat camera faced the cinema screen, the arrow keys changed the view, and **Back to hall** marked C-J7 in the auditorium. At 390 px wide, the quality sheet expanded to show the four factors. Losing the WebGL context switched to the 2D seating plan with the same seat and score. [Seated view](../docs/screenshots/local-programme/booked-seat.jpg) · [Wallet tests](../apps/web/tests/wallet-seat-view.test.tsx) · [Publication journey](../tests/e2e/publication-flow.ts)
+
 ## Isolated publication test
 
 On 12 December 2026, an administrator published **An Evening in Amber** for 18 December at 7:30 pm IST in Lantern Theatre, Mumbai. A customer in a separate Edge session found the same event, booked seat **C-A1** for **₹798.25**, signed in again and reopened the seat from My Bookings. The customer then cancelled the booking. Both accounts saw all 14 seats available again. [Administrator recording](../docs/screenshots/publication/administrator.webm) · [Customer recording](../docs/screenshots/publication/customer.webm)
