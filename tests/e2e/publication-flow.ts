@@ -112,6 +112,13 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         await refresh.click();
         const featured = buyer.getByRole('region', { name: 'Featured events' });
         await expect(featured.getByText(name, { exact: true })).toBeVisible();
+        await featured.getByRole('button', { name: 'View details' }).click();
+        const details = buyer.getByRole('dialog', { name });
+        await details.getByRole('button', { name: 'Experience venue' }).click({ timeout: 5000 });
+        const preview = details.getByRole('region', { name: 'Auditorium preview' });
+        await expect(preview.getByLabel('Layout seat count')).toContainText('14 seats');
+        await details.getByRole('button', { name: 'Close', exact: true }).click();
+
         await expect(
           buyer.getByRole('link', { name: /Command centre/i }),
         ).toHaveCount(0);
