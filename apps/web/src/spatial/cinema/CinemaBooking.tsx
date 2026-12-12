@@ -545,6 +545,7 @@ export function CinemaBooking(p: Props) {
         blocked={blocked || Boolean(checked?.some((id) => !available.has(id)))}
         edit={p.edit}
         confirm={p.confirm}
+        refreshSeats={p.retry}
       />
     </div>
   );

@@ -24,6 +24,7 @@ import { Skeleton } from './ui/feedback.tsx';
 const EventsPage = lazy(() => import('./events/EventsPage.tsx'));
 const BookPage = lazy(() => import('./bookings/BookPage.tsx'));
 const WalletPage = lazy(() => import('./bookings/WalletPage.tsx'));
+const OffersPage = lazy(() => import('./bookings/OffersPage.tsx'));
 const BookingExperiencePage = lazy(
   () => import('./bookings/BookingExperiencePage.tsx'),
 );
@@ -66,6 +67,7 @@ function AppRoutes() {
                     path="/favourites"
                     element={<EventsPage favouritesOnly />}
                   />
+                  <Route path="/offers" element={<OffersPage />} />
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/book" element={<EventsPage choosingEvent />} />
                   <Route path="/book/:eventId" element={<BookPage />} />

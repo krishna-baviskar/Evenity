@@ -1058,3 +1058,56 @@
     grid-template-columns: 1fr;
   }
 }
+
+.commercial-hold-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #2b2416;
+  border: 1px solid #e9b86b;
+  color: #ffd996;
+  font-size: 12px;
+}
+.commercial-stage {
+  display: grid;
+  gap: 10px;
+  margin-block: 6px;
+}
+.commercial-addons-list {
+  display: grid;
+  gap: 8px;
+  max-height: 15rem;
+  overflow-y: auto;
+}
+.commercial-addon-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #35434f);
+  background: var(--raised, #19232d);
+  font-size: 12.5px;
+}
+.commercial-addon-card strong {
+  display: block;
+}
+.commercial-coupon-box {
+  display: grid;
+  gap: 6px;
+}
+.commercial-coupon-row {
+  display: flex;
+  gap: 6px;
+}
+.commercial-coupon-row input {
+  flex: 1;
+}
+.commercial-offer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}

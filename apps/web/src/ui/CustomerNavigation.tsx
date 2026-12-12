@@ -215,6 +215,12 @@ export function CustomerNavigation({
             ) : (
               <>
                 <h2>{session?.user.name}</h2>
+                {tab !== 'admin' && (
+                  <>
+                    <Link to="/favourites">Saved favourites</Link>
+                    <Link to="/offers">Offers & coupons</Link>
+                  </>
+                )}
                 {session?.user.role === 'ADMIN' && tab !== 'admin' && (
                   <Link to="/admin">Command centre</Link>
                 )}

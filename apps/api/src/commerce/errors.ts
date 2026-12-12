@@ -1,0 +1,10 @@
+export class InsufficientStock extends Error {}
+export class CouponNotEligible extends Error {}
+export class CouponCodeConflict extends Error {}
+export class OrderNotFound extends Error {}
+export class PaymentNotFound extends Error {}
+export class InvalidPaymentSignature extends Error {}
+export class TicketInvalid extends Error {}
+export class TicketAlreadyCheckedIn extends Error {}
+export class ReviewConflict extends Error {}
+export class ReviewNotEligible extends Error {}

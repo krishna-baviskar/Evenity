@@ -77,6 +77,7 @@ export function createEventRouter(
   database: PrismaClient,
   tokens: ReturnType<typeof createJwtService>,
   clock: Clock = () => new Date(),
+  ticketSigningKey?: Uint8Array,
 ) {
   const router = Router();
   const adminOnly = requireRoles('ADMIN');
@@ -85,7 +86,7 @@ export function createEventRouter(
   router.use(
     createAuthentication(tokens.verify, (id) => findUserIdentity(database, id)),
   );
-  router.use(createBookingRouter(database, clock));
+  router.use(createBookingRouter(database, clock, ticketSigningKey));
   router.use(createEventHoldsRouter(database, clock));
   router.get('/:id/seats', async (request, response) => {
     const id = parseEventId(request.params.id);

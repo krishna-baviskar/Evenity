@@ -9,12 +9,15 @@ import {
   reserveBooking,
 } from './booking-repository.ts';
 import { toBookingDetails } from './booking-view.ts';
+import { issueTicketsForBooking } from '../commerce/ticket-tokens.ts';
 import {
   EventAlreadyStarted,
   InsufficientSeats,
   SeatUnavailable,
 } from './errors.ts';
 import { countActiveHeldTickets, expireStaleHolds } from './holds.ts';
+
+const FALLBACK_TICKET_KEY = new Uint8Array(32).fill(11);
 
 export async function bookEvent(
   database: PrismaClient,
@@ -23,6 +26,7 @@ export async function bookEvent(
   tickets: number,
   clock: Clock,
   seatIds?: readonly string[],
+  ticketSigningKey: Uint8Array = FALLBACK_TICKET_KEY,
 ): Promise<BookingResponse> {
   const { booking, event, reservedSeatIds } = await withActiveEvent(
     database,
@@ -57,6 +61,26 @@ export async function bookEvent(
           unitPriceMinor,
           totalPriceMinor: BigInt(unitPriceMinor) * BigInt(tickets),
           bookedAt,
+        });
+        await issueTicketsForBooking(transaction, ticketSigningKey, {
+          bookingId: booking.id,
+          eventId,
+          userId,
+          createdAt: bookedAt,
+          seats:
+            tickets <= 20
+              ? Array.from({ length: tickets }, () => ({
+                  seatId: null,
+                  seatClass: 'general',
+                  priceMinor: unitPriceMinor,
+                }))
+              : [
+                  {
+                    seatId: null,
+                    seatClass: `general-group:${tickets}`,
+                    priceMinor: unitPriceMinor,
+                  },
+                ],
         });
         return { booking, event, reservedSeatIds: undefined };
       }
@@ -145,6 +169,18 @@ export async function bookEvent(
           },
         },
         data: { status: 'CONSUMED', updatedAt: bookedAt },
+      });
+
+      await issueTicketsForBooking(transaction, ticketSigningKey, {
+        bookingId: booking.id,
+        eventId,
+        userId,
+        createdAt: bookedAt,
+        seats: seatIds.map((code) => ({
+          seatId: code,
+          seatClass: 'assigned',
+          priceMinor: unitPriceMinor,
+        })),
       });
 
       return { booking, event, reservedSeatIds: [...seatIds] };

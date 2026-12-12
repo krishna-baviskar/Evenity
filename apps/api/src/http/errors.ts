@@ -21,6 +21,18 @@ import {
   SeatUnavailable,
 } from '../bookings/errors.ts';
 import {
+  CouponCodeConflict,
+  CouponNotEligible,
+  InsufficientStock,
+  InvalidPaymentSignature,
+  OrderNotFound,
+  PaymentNotFound,
+  ReviewConflict,
+  ReviewNotEligible,
+  TicketAlreadyCheckedIn,
+  TicketInvalid,
+} from '../commerce/errors.ts';
+import {
   EventCodeConflict,
   EventHasActiveBookings,
   EventNotFound,
@@ -134,6 +146,96 @@ export const handleApiError: ErrorRequestHandler = (
       429,
       'HOLD_LIMIT_EXCEEDED',
       'Too many active seat holds for this performance.',
+    );
+    return;
+  }
+
+  if (error instanceof InsufficientStock) {
+    sendApiError(
+      response,
+      409,
+      'INSUFFICIENT_STOCK',
+      'Requested food and beverage stock is unavailable.',
+    );
+    return;
+  }
+
+  if (error instanceof CouponNotEligible) {
+    sendApiError(
+      response,
+      409,
+      'COUPON_NOT_ELIGIBLE',
+      'This promotional code is invalid, expired, or not eligible for this order.',
+    );
+    return;
+  }
+
+  if (error instanceof CouponCodeConflict) {
+    sendApiError(
+      response,
+      409,
+      'COUPON_CODE_CONFLICT',
+      'A promotional offer with this code already exists.',
+    );
+    return;
+  }
+
+  if (error instanceof OrderNotFound) {
+    sendApiError(response, 404, 'ORDER_NOT_FOUND', 'Order not found.');
+    return;
+  }
+
+  if (error instanceof PaymentNotFound) {
+    sendApiError(response, 404, 'PAYMENT_NOT_FOUND', 'Payment not found.');
+    return;
+  }
+
+  if (error instanceof InvalidPaymentSignature) {
+    sendApiError(
+      response,
+      400,
+      'INVALID_PAYMENT_SIGNATURE',
+      'Payment verification signature is invalid.',
+    );
+    return;
+  }
+
+  if (error instanceof TicketInvalid) {
+    sendApiError(
+      response,
+      400,
+      'TICKET_INVALID',
+      'This ticket is invalid, cancelled, or not eligible for admission.',
+    );
+    return;
+  }
+
+  if (error instanceof TicketAlreadyCheckedIn) {
+    sendApiError(
+      response,
+      409,
+      'TICKET_ALREADY_CHECKED_IN',
+      'This ticket has already been checked in.',
+    );
+    return;
+  }
+
+  if (error instanceof ReviewConflict) {
+    sendApiError(
+      response,
+      409,
+      'REVIEW_ALREADY_SUBMITTED',
+      'You have already reviewed this event.',
+    );
+    return;
+  }
+
+  if (error instanceof ReviewNotEligible) {
+    sendApiError(
+      response,
+      403,
+      'REVIEW_NOT_ELIGIBLE',
+      'A confirmed booking on this event is required to submit a verified review.',
     );
     return;
   }

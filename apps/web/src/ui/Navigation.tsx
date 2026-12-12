@@ -25,7 +25,9 @@ export function Navigation() {
     ? 'admin'
     : checkout
       ? 'booking'
-      : matchPath('/events', pathname) || matchPath('/favourites', pathname)
+      : matchPath('/events', pathname) ||
+          matchPath('/favourites', pathname) ||
+          matchPath('/offers', pathname)
         ? 'events'
         : matchPath('/bookings/*', pathname)
           ? 'wallet'

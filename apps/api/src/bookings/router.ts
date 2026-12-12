@@ -19,7 +19,11 @@ import {
 } from './booking-view.ts';
 import { cancelBooking } from './cancel-booking.ts';
 
-export function createBookingRouter(database: PrismaClient, clock: Clock) {
+export function createBookingRouter(
+  database: PrismaClient,
+  clock: Clock,
+  ticketSigningKey?: Uint8Array,
+) {
   const router = Router();
   router.post(
     '/:id/book',
@@ -38,6 +42,7 @@ export function createBookingRouter(database: PrismaClient, clock: Clock) {
         input.data.tickets,
         clock,
         input.data.seatIds,
+        ticketSigningKey,
       );
       response.status(201).json(booking);
     },
