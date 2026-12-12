@@ -223,3 +223,18 @@ test('restores the selected city for the same customer on returning to discovery
     ).value,
   ).toBe('');
 });
+
+test('offers a recently viewed collection and lets the customer clear it', async () => {
+  mockApi((url) => url.endsWith('/login')
+    ? Response.json({token:'customer-token', user:customer})
+    : Response.json({events:[concert]}));
+  const {user} = renderApp('/events');
+  await fillLogin(user);
+  const card = await screen.findByRole('article', {name:concert.name});
+  await user.click(within(card).getByRole('button', {name:'View details'}));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', {name:'Close'}));
+  await user.click(screen.getByRole('button', {name:'Recently viewed'}));
+  expect(screen.getByRole('article', {name:concert.name})).toBeTruthy();
+  await user.click(screen.getByRole('button', {name:'Clear viewing history'}));
+  expect(screen.queryByRole('button', {name:'Recently viewed'})).toBeNull();
+});
