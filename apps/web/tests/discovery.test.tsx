@@ -18,6 +18,7 @@ test('the featured carousel links each administrator-created event to its own bo
     id: 'c8daed80-340f-4ae3-ae41-d48a86815d6e',
     category: 'new genre',
     name: 'Second performance',
+    posterUrl: '/programme/second.jpg',
   };
   mockApi((url) =>
     url.endsWith('/login')
@@ -37,6 +38,7 @@ test('the featured carousel links each administrator-created event to its own bo
   await user.click(
     within(feature).getByRole('button', { name: 'Next featured event' }),
   );
+  expect(within(feature).getByRole('button', {name:'Feature Second performance'}).querySelector('img')?.getAttribute('src')).toBe(second.posterUrl);
   expect(within(feature).getByText(second.name)).toBeTruthy();
   expect(
     within(feature)
