@@ -76,6 +76,7 @@ const priceQuery = z
 
 export const eventSearchSchema = z
   .strictObject({
+    eventCode: createEventSchema.shape.eventCode.optional(),
     name: text.optional(),
     venue: text.optional(),
     category: category.optional(),

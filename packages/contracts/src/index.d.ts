@@ -64,6 +64,7 @@ export interface EventListResponse {
 }
 
 export interface EventSearchInput {
+  eventCode?: string | undefined;
   name?: string | undefined;
   venue?: string | undefined;
   category?: string | undefined;

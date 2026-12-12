@@ -107,6 +107,7 @@ export async function findUpcomingEvents(
     dateTime,
     ticketPriceMinor,
   };
+  if (filters.eventCode) where.eventCode = filters.eventCode;
   if (filters.name !== undefined) where.name = literalSubstring(filters.name);
   if (filters.venue !== undefined)
     where.venue = literalSubstring(filters.venue);

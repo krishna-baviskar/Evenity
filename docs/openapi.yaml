@@ -180,6 +180,11 @@ paths:
           description: Trimmed case-insensitive substring of the venue. Wildcard characters are literal.
           schema:
             $ref: '#/components/schemas/EventText'
+        - name: eventCode
+          in: query
+          description: Exact event code, ignoring case and surrounding spaces.
+          schema:
+            $ref: '#/components/schemas/EventCodeInput'
         - name: category
           in: query
           description: Exact category after trimming and lowercasing. An unknown nonblank category returns an empty result.

@@ -94,6 +94,13 @@ export function SearchForm({
         </div>
         <div className="advanced-filters filter-grid" hidden={!advanced}>
           <Input
+            name="eventCode"
+            label="Event code"
+            defaultValue={values.eventCode}
+            error={errors.eventCode?.[0]}
+            maxLength={64}
+          />
+          <Input
             name="venue"
             label="Venue"
             placeholder="City or venue"
