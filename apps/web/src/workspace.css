@@ -1157,3 +1157,160 @@ body:has(.workspace-nav) .main:has(.cinema-room) {
     grid-template-columns: 1fr;
   }
 }
+
+.digital-pass-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem;
+  margin-block: 0.5rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: var(--surface-deep);
+}
+.digital-pass-qr svg {
+  display: block;
+  border-radius: 0.5rem;
+  border: 4px solid #fffdf8;
+}
+.digital-pass-meta {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.78rem;
+}
+.digital-pass-meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.digital-pass-meta dt {
+  color: var(--muted);
+}
+.digital-pass-meta dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+}
+.digital-pass-token {
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.55rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+}
+.event-reviews-drawer {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+.event-reviews-drawer > button {
+  justify-self: start;
+}
+.event-reviews-panel {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface-deep);
+  font-size: 0.78rem;
+}
+.event-reviews-summary {
+  margin: 0;
+  font-weight: 650;
+  color: var(--color-platinum);
+}
+.event-reviews-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.event-reviews-list li {
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.55rem;
+  background: var(--surface);
+}
+.event-reviews-list li p {
+  margin: 0.2rem 0 0;
+}
+.event-review-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.event-review-form input {
+  flex: 1 1 13rem;
+}
+.admin-ops-dock {
+  display: grid;
+  gap: 0.85rem;
+}
+.admin-ops-dock .category-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.admin-module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0.85rem;
+}
+.admin-module-card {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: var(--surface-deep);
+}
+.admin-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+.admin-inline-form input {
+  flex: 1 1 11rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+  color: var(--color-platinum);
+  font-size: 0.8rem;
+}
+.admin-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.admin-stat-strip > div {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.admin-stat-strip dt {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.admin-stat-strip dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px) {
+  .digital-pass-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}

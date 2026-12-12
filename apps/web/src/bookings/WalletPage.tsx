@@ -19,6 +19,7 @@ import {
 import { Button, Select } from '../ui/forms.tsx';
 import { cancelBooking } from './api.ts';
 import { isUpcomingBooking } from './booking-state.ts';
+import { DigitalPassDialog } from './DigitalPassDialog.tsx';
 import { bookingHistory, readFreshHistory } from './queries.ts';
 import { TicketCard } from './TicketCard.tsx';
 
@@ -44,6 +45,8 @@ export default function WalletPage() {
   const history = useQuery(options);
   const [view, setView] = useState('all');
   const [selected, setSelected] = useState<BookingHistoryEntry>();
+  const [passDialogTicket, setPassDialogTicket] =
+    useState<BookingHistoryEntry>();
   const [inspectedPassId, setInspectedPassId] = useState<string>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
@@ -253,20 +256,30 @@ export default function WalletPage() {
                   event={ticket.event}
                   cancelledAt={ticket.cancelledAt}
                 >
-                  {isUpcomingBooking(ticket, now) && (
+                  {ticket.status === 'CONFIRMED' && (
                     <div className="actions">
-                      <Link
-                        className="button button-secondary"
-                        to={'/bookings/' + ticket.id + '/experience'}
-                      >
-                        Experience in 3D
-                      </Link>
                       <Button
                         className="button-secondary"
-                        onClick={() => setSelected(ticket)}
+                        onClick={() => setPassDialogTicket(ticket)}
                       >
-                        Cancel booking
+                        Digital pass & QR
                       </Button>
+                      {isUpcomingBooking(ticket, now) && (
+                        <>
+                          <Link
+                            className="button button-secondary"
+                            to={'/bookings/' + ticket.id + '/experience'}
+                          >
+                            Experience in 3D
+                          </Link>
+                          <Button
+                            className="button-secondary"
+                            onClick={() => setSelected(ticket)}
+                          >
+                            Cancel booking
+                          </Button>
+                        </>
+                      )}
                     </div>
                   )}
                 </TicketCard>
@@ -283,6 +296,13 @@ export default function WalletPage() {
           <Link to="/events">Browse upcoming events</Link> to reserve your first
           ticket.
         </EmptyState>
+      )}
+      {passDialogTicket && (
+        <DigitalPassDialog
+          booking={passDialogTicket}
+          event={passDialogTicket.event}
+          dismiss={() => setPassDialogTicket(undefined)}
+        />
       )}
       {selected && (
         <ConfirmationDialog

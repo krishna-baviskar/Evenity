@@ -5,6 +5,7 @@ import { Dialog } from '../ui/Dialog.tsx';
 import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
 import { eventAvailability } from './availability.ts';
+import { EventReviewsSection } from './EventReviewsSection.tsx';
 
 const EventVenuePreview = lazy(() => import('./EventVenuePreview.tsx'));
 
@@ -89,6 +90,7 @@ export function EventDetailsButton({
               <EventVenuePreview event={event} />
             </Suspense>
           )}
+          <EventReviewsSection eventId={event.id} />
           <div className="actions">
             <button
               className="button button-secondary"

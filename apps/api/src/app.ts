@@ -7,6 +7,7 @@ import { createJwtService, type Clock, type JwtConfig } from './auth/tokens.ts';
 import { findUserIdentity } from './auth/user-repository.ts';
 import { createPersonalBookingRouter } from './bookings/router.ts';
 import { createHoldsRouter } from './bookings/holds.ts';
+import { createAdminOperationsRouter } from './commerce/admin-operations.ts';
 import {
   createCheckoutRouter,
   createPaymentsRouter,
@@ -15,6 +16,10 @@ import {
   createCouponRouter,
   createFoodRouter,
 } from './commerce/food-coupons.ts';
+import {
+  createNotificationsRouter,
+  createTicketsRouter,
+} from './commerce/tickets-engagement.ts';
 import { createEventRouter } from './events/router.ts';
 import type { PrismaClient } from './generated/prisma/client.ts';
 import { createCors } from './http/cors.ts';
@@ -89,6 +94,20 @@ export function createApp(options?: AppOptions) {
     app.use(
       '/api/payments',
       createPaymentsRouter(
+        options.database,
+        tokens,
+        options.jwt,
+        options.clock,
+      ),
+    );
+    app.use('/api/tickets', createTicketsRouter(options.database, tokens));
+    app.use(
+      '/api/notifications',
+      createNotificationsRouter(options.database, tokens, options.clock),
+    );
+    app.use(
+      '/api/admin',
+      createAdminOperationsRouter(
         options.database,
         tokens,
         options.jwt,

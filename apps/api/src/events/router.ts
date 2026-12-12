@@ -10,6 +10,7 @@ import type { Clock, createJwtService } from '../auth/tokens.ts';
 import { findUserIdentity } from '../auth/user-repository.ts';
 import { createBookingRouter } from '../bookings/router.ts';
 import { createEventHoldsRouter } from '../bookings/holds.ts';
+import { createEventReviewsRouter } from '../commerce/tickets-engagement.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { withActiveEvent } from './event-lock.ts';
 import { InvalidRequest } from '../http/errors.ts';
@@ -88,6 +89,7 @@ export function createEventRouter(
   );
   router.use(createBookingRouter(database, clock, ticketSigningKey));
   router.use(createEventHoldsRouter(database, clock));
+  router.use(createEventReviewsRouter(database, clock));
   router.get('/:id/seats', async (request, response) => {
     const id = parseEventId(request.params.id);
     response.json(

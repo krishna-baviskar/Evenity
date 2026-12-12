@@ -21,6 +21,7 @@ import {
   type ExperiencePreference,
 } from '../spatial/experience-mode.tsx';
 import type { useAppearance } from './Appearance.tsx';
+import { NotificationBell } from './NotificationBell.tsx';
 import './customer-navigation.css';
 
 export function CustomerNavigation({
@@ -44,7 +45,9 @@ export function CustomerNavigation({
   useEffect(() => {
     if (tab === 'booking') setLastBooking(checkout);
   }, [tab, checkout]);
-  const [menu, setMenu] = useState<'appearance' | 'account' | null>(null);
+  const [menu, setMenu] = useState<
+    'appearance' | 'account' | 'notifications' | null
+  >(null);
   const actions = useRef<HTMLDivElement>(null);
   useEffect(() => setMenu(null), [location.key]);
   function closeMenu() {
@@ -130,18 +133,27 @@ export function CustomerNavigation({
         }}
       >
         {tab !== 'admin' && (
-          <Link
-            to={{
-              pathname: '/events',
-              search: tab === 'events' ? location.search : '',
-              hash: '#event-search',
-            }}
-            className="customer-tool"
-            aria-label="Search events"
-            title="Search events"
-          >
-            <Search />
-          </Link>
+          <>
+            <Link
+              to={{
+                pathname: '/events',
+                search: tab === 'events' ? location.search : '',
+                hash: '#event-search',
+              }}
+              className="customer-tool"
+              aria-label="Search events"
+              title="Search events"
+            >
+              <Search />
+            </Link>
+            <NotificationBell
+              open={menu === 'notifications'}
+              onToggle={() =>
+                setMenu(menu === 'notifications' ? null : 'notifications')
+              }
+              onClose={closeMenu}
+            />
+          </>
         )}
         <button
           className="customer-tool"
@@ -162,7 +174,7 @@ export function CustomerNavigation({
           <CircleUserRound />
           <ChevronDown size={13} />
         </button>
-        {menu && (
+        {(menu === 'appearance' || menu === 'account') && (
           <section
             className="customer-menu"
             aria-label={menu === 'appearance' ? 'Appearance' : 'Profile'}
