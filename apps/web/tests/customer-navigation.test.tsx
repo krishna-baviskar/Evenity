@@ -16,8 +16,7 @@ test('keeps the same three destinations across discovery, checkout and the walle
   await fillLogin(user);
   await screen.findByRole('heading', { name: 'Upcoming events' });
   const bar = screen.getByRole('navigation', { name: 'Main navigation' });
-  const tab = (name: string) =>
-    within(bar).getByRole('link', { name, exact: true });
+  const tab = (name: string) => within(bar).getByRole('link', { name });
   function active(name: string) {
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBe(
       bar,

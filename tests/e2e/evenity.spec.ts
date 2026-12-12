@@ -415,6 +415,7 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
       tabs.getByRole('link', { name, exact: true }),
     ).toBeInViewport();
   const wallet = tabs.getByRole('link', { name: 'My Bookings' });
+  const events = tabs.getByRole('link', { name: 'Events', exact: true });
   await wallet.focus();
   await page.keyboard.press('Enter');
   await expect(
@@ -427,6 +428,14 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
       property,
     );
   expect(await highlight('transition-duration')).toBe('0s');
+  await events.click();
+  const heading = page.getByRole('heading', { name: 'Events', exact: true });
+  await expect(heading).toBeVisible();
+  const header = await page.getByRole('banner').boundingBox();
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(
+    header!.y + header!.height,
+  );
+  await wallet.click();
   await page.setViewportSize({ width: 768, height: 960 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     768,
@@ -434,10 +443,8 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   expect(await highlight('transition-duration')).not.toBe('0s');
   const walletPosition = await highlight('transform');
-  await tabs.getByRole('link', { name: 'Events', exact: true }).click();
-  await expect(
-    tabs.getByRole('link', { name: 'Events', exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
+  await events.click();
+  await expect(events).toHaveAttribute('aria-current', 'page');
   await expect.poll(() => highlight('transform')).not.toBe(walletPosition);
   await page.goBack();
   await expect(wallet).toHaveAttribute('aria-current', 'page');
