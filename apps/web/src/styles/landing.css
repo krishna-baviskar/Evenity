@@ -134,9 +134,14 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
 }
 
 /* ==========================================================================
-   PART 6 — NAVIGATION
+   PART 6 — NAVIGATION (FLOATING PILL TASKBAR)
    ========================================================================== */
 .ev-landing-header {
+  --ev-taskbar-panel: #101720f2;
+  --ev-taskbar-active: #24313c;
+  --ev-taskbar-ink: #edf4f8;
+  --ev-taskbar-muted: #c1cfd8;
+  --ev-taskbar-line: #35434f;
   position: fixed;
   top: 0;
   left: 0;
@@ -146,9 +151,21 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
   background: var(--ev-header-bg);
   border-bottom: 1px solid transparent;
   backdrop-filter: blur(8px);
+  color: var(--ev-taskbar-ink);
+  font:
+    450 clamp(12.5px, 0.88vw, 13.5px) / 1.35 var(--ev-font-sans),
+    sans-serif;
   transition:
     background-color 220ms ease,
     border-color 220ms ease;
+}
+
+.ev-landing-header[data-theme='light'] {
+  --ev-taskbar-panel: #f8fafbf5;
+  --ev-taskbar-active: #d6e1e6;
+  --ev-taskbar-ink: #162733;
+  --ev-taskbar-muted: #354c5a;
+  --ev-taskbar-line: #bac8ce;
 }
 
 .ev-landing-header-scrolled {
@@ -156,33 +173,36 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
   border-bottom-color: var(--ev-border);
 }
 
-.ev-nav-container {
-  width: min(100% - var(--ev-outer-margin) * 2, 1600px);
+.ev-taskbar-inner {
+  width: 100%;
   height: 100%;
-  margin-inline: auto;
-  display: flex;
+  padding-inline: clamp(12px, 1.85vw, 28px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .ev-brand-link {
   display: inline-flex;
+  justify-self: start;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   text-decoration: none;
   color: var(--ev-text-primary);
 }
 
+/* Preserve Landing Page Evenity favicon badge across both Dark & Light modes */
 .ev-brand-icon {
   display: inline-grid;
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 8px;
-  background: var(--ev-graphite);
-  border: 1px solid var(--ev-border);
-  color: var(--ev-gold-text);
+  border-radius: 10px;
+  background: #080d12;
+  border: 1px solid #2b3945;
+  color: #d8b477;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
 }
 
 .ev-brand-icon svg {
@@ -191,79 +211,207 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
 
 .ev-brand-wordmark {
   font-family: var(--ev-font-display);
-  font-weight: 800;
-  font-size: 1.32rem;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
   color: var(--ev-text-primary);
 }
 
-.ev-nav-center {
-  display: flex;
-  align-items: center;
-  gap: 28px;
+.ev-taskbar-tabs,
+.ev-landing-header :is(.ev-taskbar-tool, .customer-tool),
+.ev-landing-header :is(.ev-taskbar-menu, .customer-menu) {
+  background: var(--ev-taskbar-panel);
+  border: 1px solid var(--ev-taskbar-line);
+  box-shadow: 0 4px 18px #0002;
+  backdrop-filter: blur(14px);
 }
 
-.ev-nav-link {
+.ev-taskbar-tabs {
+  --exp-tab: 7.4em;
+  --live-tab: 7.6em;
+  --feat-tab: 6.4em;
+  --how-tab: 8.6em;
+  --tab-padding: 4px;
+  --active-width: var(--exp-tab);
+  --active-offset: 0px;
   position: relative;
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 550;
-  color: var(--ev-text-secondary);
-  padding: 6px 2px;
-  transition: color 180ms ease;
+  display: grid;
+  grid-template-columns: var(--exp-tab) var(--live-tab) var(--feat-tab) var(
+      --how-tab
+    );
+  justify-self: center;
+  padding: var(--tab-padding);
+  border-radius: 999px;
 }
 
-.ev-nav-link:hover,
-.ev-nav-link-active {
-  color: var(--ev-text-primary);
+.ev-taskbar-tabs[data-active='upcoming-events'] {
+  --active-width: var(--live-tab);
+  --active-offset: var(--exp-tab);
 }
 
-.ev-nav-link-active::after {
+.ev-taskbar-tabs[data-active='features'] {
+  --active-width: var(--feat-tab);
+  --active-offset: calc(var(--exp-tab) + var(--live-tab));
+}
+
+.ev-taskbar-tabs[data-active='how-it-works'] {
+  --active-width: var(--how-tab);
+  --active-offset: calc(var(--exp-tab) + var(--live-tab) + var(--feat-tab));
+}
+
+.ev-taskbar-tabs::before {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -2px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--ev-gold-text);
+  inset: var(--tab-padding) auto var(--tab-padding) var(--tab-padding);
+  width: var(--active-width);
+  transform: translateX(var(--active-offset));
+  border-radius: inherit;
+  background: var(--ev-taskbar-active);
+  pointer-events: none;
+  transition:
+    transform 220ms ease-in-out,
+    width 220ms ease-in-out;
 }
 
-.ev-nav-right {
-  display: flex;
+.ev-taskbar-tabs a,
+.ev-landing-header :is(.ev-taskbar-tool, .customer-tool) {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 6px;
 }
 
-.ev-nav-auth-desktop {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: 4px;
-}
-
-.ev-nav-mobile-actions {
-  display: none;
-  align-items: center;
-  gap: 8px;
-}
-
-.ev-nav-signin {
-  background: transparent;
-  border: 0;
-  padding: 6px 10px;
-  font-family: var(--ev-font-sans);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ev-text-primary);
+.ev-taskbar-tabs a {
+  position: relative;
+  min-height: 2.65em;
+  color: var(--ev-taskbar-muted);
   text-decoration: none;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: background-color 160ms ease;
+  border-radius: inherit;
+  white-space: nowrap;
+  font-weight: 500;
+  transition: color 160ms ease;
 }
 
-.ev-nav-signin:hover {
-  background: var(--ev-elevated);
+.ev-taskbar-tabs a:is([aria-current], :hover) {
+  color: var(--ev-taskbar-ink);
+}
+
+.ev-taskbar-tabs svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.ev-taskbar-utilities {
+  position: relative;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ev-landing-header :is(.ev-taskbar-tool, .customer-tool) {
+  position: relative;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  color: var(--ev-taskbar-ink);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.ev-landing-header .ev-taskbar-account {
+  padding-inline: 10px;
+}
+
+.ev-landing-header :is(.ev-taskbar-tool, .customer-tool) svg:first-child {
+  width: 19px;
+  height: 19px;
+}
+
+.ev-landing-header :is(.ev-taskbar-menu, .customer-menu) {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 20;
+  min-width: 210px;
+  max-width: min(22rem, 92vw);
+  width: max-content;
+  padding: 10px;
+  border-radius: 14px;
+  color: var(--ev-taskbar-ink);
+}
+
+.ev-taskbar-menu-heading,
+.ev-landing-header .customer-menu h2 {
+  margin: 2px 6px 6px;
+  color: var(--ev-taskbar-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font:
+    650 11px / 1.25 var(--ev-font-display),
+    sans-serif;
+}
+
+.ev-taskbar-menu-rule {
+  margin: 6px 4px;
+  border: 0;
+  border-top: 1px solid var(--ev-taskbar-line);
+}
+
+.ev-landing-header :is(.ev-taskbar-menu, .customer-menu) > :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--ev-taskbar-ink);
+  text-decoration: none;
+  border-radius: 8px;
+  font:
+    500 13px / 1.3 var(--ev-font-sans),
+    sans-serif;
+  cursor: pointer;
+}
+
+.ev-landing-header :is(.ev-taskbar-menu, .customer-menu) :is(a, button):hover,
+.ev-landing-header :is(.ev-taskbar-tool, .customer-tool):hover {
+  background: var(--ev-taskbar-active);
+}
+
+.ev-landing-header .nav-unread-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 15px;
+  height: 15px;
+  padding-inline: 3px;
+  border-radius: 999px;
+  background: #e9b86b;
+  color: #161007;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+
+.ev-notification-popover,
+.ev-landing-header .notification-popover {
+  width: min(21rem, 90vw);
+}
+
+.ev-taskbar-empty,
+.ev-landing-header .notification-empty {
+  margin: 6px;
+  font-size: 12.5px;
+  color: var(--ev-taskbar-muted);
 }
 
 .ev-icon-btn {
@@ -358,49 +506,6 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-
-/* Mobile Slide-Out Drawer */
-.ev-mobile-drawer {
-  position: fixed;
-  top: var(--ev-header-height);
-  left: 0;
-  right: 0;
-  background: var(--ev-obsidian);
-  border-bottom: 1px solid var(--ev-border);
-  padding: 20px var(--ev-outer-margin) 24px;
-  display: grid;
-  gap: 20px;
-  box-shadow: var(--ev-card-shadow);
-}
-
-.ev-mobile-drawer-links {
-  display: grid;
-  gap: 4px;
-}
-
-.ev-mobile-link {
-  display: block;
-  padding: 11px 12px;
-  border-radius: 8px;
-  text-decoration: none;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--ev-text-secondary);
-}
-
-.ev-mobile-link-active,
-.ev-mobile-link:hover {
-  background: var(--ev-elevated);
-  color: var(--ev-text-primary);
-}
-
-.ev-mobile-drawer-auth {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ev-border);
 }
 
 /* ==========================================================================
@@ -1983,16 +2088,6 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
 
 /* Tablet Layout (769px – 1024px) */
 @media (width <= 1024px) {
-  .ev-nav-center {
-    display: none;
-  }
-  .ev-nav-auth-desktop {
-    display: none;
-  }
-  .ev-nav-mobile-actions {
-    display: flex;
-  }
-
   .ev-story-track {
     height: 720vh;
   }
@@ -2063,14 +2158,29 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
 }
 
 /* Mobile Portrait Layout (<= 768px: 360x800, 390x844, 430x932) */
+@media (min-width: 561px) and (max-width: 860px) {
+  .ev-taskbar-tabs {
+    --exp-tab: 6.8em;
+    --live-tab: 7em;
+    --feat-tab: 5.9em;
+    --how-tab: 8em;
+  }
+  .ev-brand-wordmark,
+  .ev-landing-header .ev-taskbar-account svg:last-child {
+    display: none;
+  }
+  .ev-taskbar-utilities {
+    gap: 4px;
+  }
+  .ev-landing-header :is(.ev-taskbar-tool, .customer-tool) {
+    min-width: 40px;
+  }
+}
+
 @media (width <= 768px) {
   .ev-landing-root {
     --ev-header-height: 64px;
     --ev-outer-margin: 20px;
-  }
-
-  .ev-brand-wordmark {
-    font-size: 1.16rem;
   }
 
   .ev-story-track {
@@ -2176,6 +2286,52 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
   .ev-reliability-grid,
   .ev-footer-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (width <= 560px) {
+  .ev-landing-root {
+    --ev-header-height: 108px;
+  }
+  .ev-taskbar-inner {
+    grid-template: 'brand tools' auto 'tabs tabs' auto / 1fr auto;
+    align-content: center;
+    row-gap: 5px;
+    padding-inline: 12px;
+  }
+  .ev-brand-link {
+    grid-area: brand;
+  }
+  .ev-brand-wordmark {
+    font-size: 15px;
+  }
+  .ev-brand-icon {
+    width: 35px;
+    height: 35px;
+  }
+  .ev-taskbar-tabs {
+    grid-area: tabs;
+    --exp-tab: 6.5em;
+    --live-tab: 6.7em;
+    --feat-tab: 5.5em;
+    --how-tab: 7.6em;
+    --tab-padding: 3px;
+    font-size: clamp(11.2px, 3.1vw, 12.5px);
+  }
+  .ev-taskbar-tabs a {
+    min-height: 38px;
+  }
+  .ev-taskbar-utilities {
+    grid-area: tools;
+    gap: 4px;
+  }
+  .ev-landing-header :is(.ev-taskbar-tool, .customer-tool) {
+    min-width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+  .ev-landing-header .ev-taskbar-account {
+    padding-inline: 8px;
   }
 }
 
@@ -2480,4 +2636,27 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
 
 .ev-inspector-book-cta {
   width: 100%;
+}
+
+.ev-taskbar-utilities :is(.ev-header-signin, .ev-header-start) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: clamp(10px, 1.4vw, 20px);
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ev-header-signin { color: var(--ev-taskbar-ink); }
+.ev-header-start { background: #d9b477; color: #101315; }
+.ev-header-signin:hover { text-decoration: underline; }
+.ev-header-start:hover { background: #e5c58e; }
+@media (max-width: 1080px) {
+  .ev-taskbar-utilities :is(.ev-header-start, .ev-header-signin) { font-size: 13px; min-height: 38px; padding-inline: 8px; }
+}
+@media (max-width: 365px) {
+  .ev-taskbar-inner:has(.ev-header-start) .ev-brand-wordmark { display: none; }
 }

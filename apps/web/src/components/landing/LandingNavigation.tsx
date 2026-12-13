@@ -1,9 +1,16 @@
-import { Menu, Moon, Sparkles, Sun, Ticket, X } from 'lucide-react';
+import {
+  ChevronDown,
+  CircleUserRound,
+  LogOut,
+  Moon,
+  Search,
+  Sun,
+  Ticket,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../../auth/session.tsx';
-import type { MotionOverride } from '../../hooks/useReducedMotion.ts';
 import { useAppearance } from '../../ui/Appearance.tsx';
 
 const SECTION_LINKS = [
@@ -13,47 +20,66 @@ const SECTION_LINKS = [
   { id: 'how-it-works', label: 'How It Works', href: '#how-it-works' },
 ] as const;
 
+type SectionId = (typeof SECTION_LINKS)[number]['id'];
+
 export function LandingNavigation({
   reducedMotion,
-  onToggleMotion,
 }: {
   readonly reducedMotion: boolean;
-  readonly onToggleMotion: (next: MotionOverride) => void;
 }) {
   const { session, signOut } = useAuth();
   const appearance = useAppearance();
-  const [scrolled, setScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState<string>('experience');
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<SectionId>('experience');
+  const [menu, setMenu] = useState<'account' | null>(null);
+  const utilitiesRef = useRef<HTMLDivElement | null>(null);
 
   const isAdmin = session?.user.role === 'ADMIN';
+
+  useEffect(() => {
+    setMenu(null);
+  }, [location.key]);
 
   useEffect(() => {
     const updateNavState = () => {
       const y = window.scrollY;
       setScrolled(y > 24);
 
-      const viewportProbe = window.innerHeight * 0.36;
-      const orderedIds = [
-        'features',
-        'upcoming-events',
-        'how-it-works',
-        'experience',
-      ];
-      for (const id of orderedIds) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= viewportProbe && rect.bottom >= 80) {
-          setActiveSection(id);
+      if (y < 180) {
+        setActiveSection('experience');
+        return;
+      }
+
+      const viewportProbe = window.innerHeight * 0.38;
+
+      const featuresEl = document.getElementById('features');
+      if (featuresEl) {
+        const rect = featuresEl.getBoundingClientRect();
+        if (rect.top <= viewportProbe) {
+          setActiveSection('features');
           return;
         }
       }
-      if (y < 200) {
-        setActiveSection('experience');
+
+      const liveEventsEl = document.getElementById('upcoming-events');
+      if (liveEventsEl) {
+        const rect = liveEventsEl.getBoundingClientRect();
+        if (rect.top <= viewportProbe) {
+          setActiveSection('upcoming-events');
+          return;
+        }
+      }
+
+      const experienceEl = document.getElementById('experience');
+      if (experienceEl) {
+        const rect = experienceEl.getBoundingClientRect();
+        if (rect.bottom > window.innerHeight * 0.4) {
+          setActiveSection('how-it-works');
+          return;
+        }
       }
     };
 
@@ -62,40 +88,81 @@ export function LandingNavigation({
     return () => window.removeEventListener('scroll', updateNavState);
   }, []);
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const firstInteractive =
-      drawerRef.current?.querySelector<HTMLElement>('a, button');
-    firstInteractive?.focus();
+  const closeMenu = () => {
+    utilitiesRef.current
+      ?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')
+      ?.focus();
+    setMenu(null);
+  };
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setMobileOpen(false);
-        menuTriggerRef.current?.focus();
+  useEffect(() => {
+    if (!menu) return;
+    const handleOutside = (event: PointerEvent) => {
+      if (!utilitiesRef.current?.contains(event.target as Node)) {
+        setMenu(null);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileOpen]);
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMenu();
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [menu]);
+
+  const scrollToSection = (id: SectionId) => {
+    if (id === 'experience') {
+      window.scrollTo({
+        top: 0,
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+      setActiveSection('experience');
+      return true;
+    }
+    const target = document.getElementById(id);
+    if (!target) return false;
+    const offset = id === 'how-it-works' ? 0 : 76;
+    const y = window.scrollY + target.getBoundingClientRect().top - offset;
+    window.scrollTo({
+      top: Math.max(0, y),
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+    setActiveSection(id);
+    return true;
+  };
 
   const handleSectionClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
-    id: string,
+    id: SectionId,
   ) => {
-    const target = document.getElementById(id);
-    if (target) {
+    if (scrollToSection(id)) {
       event.preventDefault();
-      setMobileOpen(false);
-      setActiveSection(id);
-      const offset = id === 'experience' ? 0 : 72;
-      const y = window.scrollY + target.getBoundingClientRect().top - offset;
-      window.scrollTo({
-        top: Math.max(0, y),
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
-    } else {
-      setMobileOpen(false);
+    }
+    setMenu(null);
+  };
+
+  const handleSearchEventsClick = () => {
+    setMenu(null);
+    if (scrollToSection('upcoming-events')) {
+      window.setTimeout(
+        () => {
+          const searchInput = document.querySelector<HTMLInputElement>(
+            'input[aria-label="Search published events"]',
+          );
+          searchInput?.focus({ preventScroll: true });
+        },
+        reducedMotion ? 0 : 280,
+      );
+      return;
+    }
+    if (session && !isAdmin) {
+      navigate('/events#event-search');
     }
   };
 
@@ -108,24 +175,25 @@ export function LandingNavigation({
       }
       data-theme={appearance.light ? 'light' : 'dark'}
     >
-      <nav className="ev-nav-container" aria-label="Main navigation">
-        <Link to="/" className="ev-brand-link" aria-label="Evenity home">
+      <div className="ev-taskbar-inner">
+        <Link to="/" className="ev-brand-link">
           <span className="ev-brand-icon" aria-hidden="true">
-            <Ticket size={19} />
+            <Ticket size={19} strokeWidth={2.1} />
           </span>
           <span className="ev-brand-wordmark">Evenity</span>
         </Link>
 
-        <div className="ev-nav-center">
+        <nav
+          className="ev-taskbar-tabs"
+          data-active={activeSection}
+          aria-label="Main navigation"
+        >
           {SECTION_LINKS.map((item) => {
             const active = activeSection === item.id;
             return (
               <a
                 key={item.id}
                 href={item.href}
-                className={
-                  active ? 'ev-nav-link ev-nav-link-active' : 'ev-nav-link'
-                }
                 aria-current={active ? 'location' : undefined}
                 onClick={(e) => handleSectionClick(e, item.id)}
               >
@@ -133,29 +201,30 @@ export function LandingNavigation({
               </a>
             );
           })}
-        </div>
+        </nav>
 
-        <div className="ev-nav-right">
+        <div
+          className="ev-taskbar-utilities"
+          ref={utilitiesRef}
+          onBlur={(e) => {
+            if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
+              setMenu(null);
+            }
+          }}
+        >
           <button
             type="button"
-            className="ev-icon-btn"
-            aria-label={
-              reducedMotion ? 'Enable scroll motion' : 'Reduce scroll motion'
-            }
-            title={
-              reducedMotion
-                ? 'Motion reduced — click to enable scroll animation'
-                : 'Click to switch to static reduced-motion layout'
-            }
-            aria-pressed={reducedMotion}
-            onClick={() => onToggleMotion(reducedMotion ? 'animate' : 'reduce')}
+            className="ev-taskbar-tool"
+            aria-label="Search events"
+            title="Search events"
+            onClick={handleSearchEventsClick}
           >
-            <Sparkles size={16} aria-hidden="true" />
+            <Search aria-hidden="true" />
           </button>
 
           <button
             type="button"
-            className="ev-icon-btn"
+            className="ev-taskbar-tool"
             aria-label={
               appearance.light
                 ? 'Switch to dark theme'
@@ -170,164 +239,78 @@ export function LandingNavigation({
               appearance.choose(appearance.light ? 'dark' : 'light')
             }
           >
-            {appearance.light ? (
-              <Moon size={17} aria-hidden="true" />
+            {!appearance.light ? (
+              <Sun aria-hidden="true" />
             ) : (
-              <Sun size={17} aria-hidden="true" />
+              <Moon aria-hidden="true" />
             )}
           </button>
 
-          <div className="ev-nav-auth-desktop">
-            {session ? (
-              <>
-                {!isAdmin && (
-                  <Link to="/bookings" className="ev-nav-signin">
-                    My Bookings
-                  </Link>
-                )}
-                <Link
-                  to={isAdmin ? '/admin' : '/events'}
-                  className="ev-btn ev-btn-primary ev-btn-nav"
-                >
-                  {isAdmin ? 'Command Centre' : 'Events'}
-                </Link>
-                <button
-                  type="button"
-                  className="ev-nav-signin"
-                  onClick={() => signOut()}
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link to="/login" className="ev-nav-signin">
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="ev-btn ev-btn-primary ev-btn-nav"
-                >
-                  Get Started
-                </Link>
-              </>
-            )}
-          </div>
-
-          <div className="ev-nav-mobile-actions">
-            {session ? (
-              <Link
-                to={isAdmin ? '/admin' : '/events'}
-                className="ev-btn ev-btn-primary ev-btn-nav-compact"
-              >
-                {isAdmin ? 'Command Centre' : 'Events'}
+          {!session ? (
+            <>
+              <Link className="ev-header-signin" to="/login">
+                Sign In
               </Link>
-            ) : (
-              <Link
-                to="/register"
-                className="ev-btn ev-btn-primary ev-btn-nav-compact"
-              >
+              <Link className="ev-header-start" to="/register">
                 Get Started
               </Link>
-            )}
-
+            </>
+          ) : (
             <button
-              ref={menuTriggerRef}
               type="button"
-              className="ev-icon-btn ev-menu-trigger"
-              aria-label={
-                mobileOpen ? 'Close navigation menu' : 'Open navigation menu'
-              }
-              aria-expanded={mobileOpen}
-              aria-controls="ev-mobile-drawer"
-              onClick={() => setMobileOpen((prev) => !prev)}
+              className="ev-taskbar-tool ev-taskbar-account"
+              aria-label="Account menu"
+              title="Account menu"
+              aria-expanded={menu === 'account'}
+              onClick={() => setMenu(menu === 'account' ? null : 'account')}
             >
-              {mobileOpen ? (
-                <X size={19} aria-hidden="true" />
-              ) : (
-                <Menu size={19} aria-hidden="true" />
-              )}
+              <CircleUserRound aria-hidden="true" />
+              <ChevronDown size={13} aria-hidden="true" />
             </button>
-          </div>
-        </div>
-      </nav>
+          )}
 
-      {mobileOpen && (
-        <div
-          id="ev-mobile-drawer"
-          ref={drawerRef}
-          className="ev-mobile-drawer"
-          role="dialog"
-          aria-label="Mobile navigation"
-        >
-          <div className="ev-mobile-drawer-links">
-            {SECTION_LINKS.map((item) => (
-              <a
-                key={item.id}
-                href={item.href}
-                className={
-                  activeSection === item.id
-                    ? 'ev-mobile-link ev-mobile-link-active'
-                    : 'ev-mobile-link'
-                }
-                onClick={(e) => handleSectionClick(e, item.id)}
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
-
-          <div className="ev-mobile-drawer-auth">
-            {session ? (
-              <>
-                <Link
-                  to={isAdmin ? '/admin' : '/events'}
-                  className="ev-btn ev-btn-primary"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  {isAdmin ? 'Command Centre' : 'Events'}
+          {session && menu === 'account' && (
+            <div
+              className="ev-taskbar-menu"
+              role="dialog"
+              aria-label="Account menu"
+            >
+              <p className="ev-taskbar-menu-heading">{session.user.name}</p>
+              {isAdmin ? (
+                <Link to="/admin" onClick={() => setMenu(null)}>
+                  Command Centre
                 </Link>
-                {!isAdmin && (
-                  <Link
-                    to="/bookings"
-                    className="ev-btn ev-btn-secondary"
-                    onClick={() => setMobileOpen(false)}
-                  >
+              ) : (
+                <>
+                  <Link to="/events" onClick={() => setMenu(null)}>
+                    Events
+                  </Link>
+                  <Link to="/bookings" onClick={() => setMenu(null)}>
                     My Bookings
                   </Link>
-                )}
-                <button
-                  type="button"
-                  className="ev-btn ev-btn-secondary"
-                  onClick={() => {
-                    signOut();
-                    setMobileOpen(false);
-                  }}
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="ev-btn ev-btn-secondary"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="ev-btn ev-btn-primary"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Get Started
-                </Link>
-              </>
-            )}
-          </div>
+                  <Link to="/favourites" onClick={() => setMenu(null)}>
+                    Saved favourites
+                  </Link>
+                  <Link to="/offers" onClick={() => setMenu(null)}>
+                    Offers & coupons
+                  </Link>
+                </>
+              )}
+              <hr className="ev-taskbar-menu-rule" />
+              <button
+                type="button"
+                onClick={() => {
+                  signOut();
+                  setMenu(null);
+                }}
+              >
+                <span>Sign out</span>
+                <LogOut size={15} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </header>
   );
 }

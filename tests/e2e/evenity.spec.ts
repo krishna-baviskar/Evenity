@@ -66,10 +66,7 @@ test('customer registers, searches, books, cancels and verifies the restored sea
   await capture(page, 'landing');
   await accessibility(page);
 
-  await page
-    .getByRole('link', { name: 'Get Started', exact: true })
-    .first()
-    .click();
+  await page.locator('.ev-landing-header').getByRole('link', { name: 'Get Started', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Create your account' }),
   ).toBeVisible();
