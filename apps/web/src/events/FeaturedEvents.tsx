@@ -24,7 +24,9 @@ export function FeaturedEvents({
   now,
   onView,
   onPublicDetails,
+  cinematic = false,
 }: {
+  cinematic?: boolean;
   events: EventDetails[];
   now: number;
   onView(id: string): void;
@@ -58,33 +60,52 @@ export function FeaturedEvents({
     <section
       className={
         'featured-event poster-feature' +
+        (cinematic ? ' discovery-hero' : '') +
         (liveStage ? ' featured-event-stage-open' : '')
       }
       aria-label="Featured events"
     >
-      <div className="poster-rail">
-        {events.map((item, i) => {
-          let offset = (i - index + events.length) % events.length;
-          if (offset > events.length / 2) offset -= events.length;
-          if (Math.abs(offset) > 2) return null;
-          return (
-            <button
-              type="button"
-              key={item.id}
-              data-position={offset}
-              className="rail-poster"
-              aria-label={'Feature ' + item.name}
-              aria-pressed={offset === 0}
-              onClick={() => setChosen(item.id)}
-            >
-              <img src={item.posterUrl || eventArtwork(item.category)} alt="" />
-              {(!item.posterUrl || item.category !== 'cinema') && (
-                <span aria-hidden="true">{item.name}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {cinematic ? (
+        <img
+          className="hero-art"
+          onError={({ currentTarget }) => {
+            const fallback = eventArtwork(event.category);
+            if (!currentTarget.src.endsWith(fallback))
+              currentTarget.src = fallback;
+          }}
+          src={
+            event.bannerUrl || event.posterUrl || eventArtwork(event.category)
+          }
+          alt=""
+        />
+      ) : (
+        <div className="poster-rail">
+          {events.map((item, i) => {
+            let offset = (i - index + events.length) % events.length;
+            if (offset > events.length / 2) offset -= events.length;
+            if (Math.abs(offset) > 2) return null;
+            return (
+              <button
+                type="button"
+                key={item.id}
+                data-position={offset}
+                className="rail-poster"
+                aria-label={'Feature ' + item.name}
+                aria-pressed={offset === 0}
+                onClick={() => setChosen(item.id)}
+              >
+                <img
+                  src={item.posterUrl || eventArtwork(item.category)}
+                  alt=""
+                />
+                {(!item.posterUrl || item.category !== 'cinema') && (
+                  <span aria-hidden="true">{item.name}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="featured-content">
         <span className="display-category">
           <Ticket size={13} />

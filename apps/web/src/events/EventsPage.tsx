@@ -10,6 +10,7 @@ import { useAccountApi } from '../auth/session.tsx';
 import { useStartClock } from '../lib/time.tsx';
 import { LoadError, Skeleton } from '../ui/feedback.tsx';
 import { EventCard } from './EventCard.tsx';
+import { DiscoveryCollections, Collection } from './DiscoveryCollections.tsx';
 import { FeaturedEvents } from './FeaturedEvents.tsx';
 import { SearchForm } from './SearchForm.tsx';
 import { discoveryEvents, favouriteEvents } from './queries.ts';
@@ -104,8 +105,25 @@ export default function EventsPage({
     </button>
   );
 
+  const discovery = !choosingEvent && !favouritesOnly;
+  const browse = discovery && !searching && !viewingRecent;
+  const cards = visibleEvents.map((event) => (
+    <EventCard key={event.id} event={event} now={now} onView={history.record} />
+  ));
   return (
-    <section className="page-stack programme">
+    <section
+      className={
+        'page-stack programme' + (discovery ? ' customer-discovery' : '')
+      }
+    >
+      {browse && listed.length > 0 && (
+        <FeaturedEvents
+          cinematic
+          events={listed}
+          now={now}
+          onView={history.record}
+        />
+      )}
       <div className="programme-intro">
         <header className="page-heading">
           <h1>
@@ -189,7 +207,8 @@ export default function EventsPage({
           ))}
         </div>
       )}
-      {!choosingEvent &&
+      {!discovery &&
+        !choosingEvent &&
         parsed.success &&
         events.isSuccess &&
         events.data.events.length > 0 && (
@@ -199,6 +218,13 @@ export default function EventsPage({
             onView={history.record}
           />
         )}
+      {browse && listed.length > 0 && (
+        <DiscoveryCollections
+          events={listed}
+          now={now}
+          onView={history.record}
+        />
+      )}
       {!empty && (
         <div className="programme-heading">
           <h2>{viewingRecent ? 'Recently viewed' : 'Upcoming events'}</h2>
@@ -241,16 +267,16 @@ export default function EventsPage({
           retry={() => void events.refetch()}
         />
       ) : events.data.events.length ? (
-        <div className="event-grid">
-          {visibleEvents.map((event) => (
-            <EventCard
-              key={event.id}
-              event={event}
-              now={now}
-              onView={history.record}
-            />
-          ))}
-        </div>
+        browse ? (
+          <Collection
+            title="Upcoming Live Experiences"
+            description="Browse performances in date order."
+          >
+            {cards}
+          </Collection>
+        ) : (
+          <div className="event-grid">{cards}</div>
+        )
       ) : (
         <section
           className="featured-event programme-empty"

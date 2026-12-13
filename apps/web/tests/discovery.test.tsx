@@ -38,12 +38,9 @@ test('the featured carousel links each administrator-created event to its own bo
   await user.click(
     within(feature).getByRole('button', { name: 'Next featured event' }),
   );
-  expect(
-    within(feature)
-      .getByRole('button', { name: 'Feature Second performance' })
-      .querySelector('img')
-      ?.getAttribute('src'),
-  ).toBe(second.posterUrl);
+  expect(feature.querySelector('.hero-art')?.getAttribute('src')).toBe(
+    second.posterUrl,
+  );
   expect(
     within(feature).getByText(second.name, { selector: '.feature-title' }),
   ).toBeTruthy();
@@ -52,7 +49,12 @@ test('the featured carousel links each administrator-created event to its own bo
       .getByRole('link', { name: 'Book tickets' })
       .getAttribute('href'),
   ).toBe('/book/' + second.id);
-  expect(screen.getByRole('button', { name: 'new genre' })).toBeTruthy();
+  expect(
+    within(screen.getByRole('group', { name: 'Browse by category' })).getByRole(
+      'button',
+      { name: 'new genre' },
+    ),
+  ).toBeTruthy();
   const card = screen.getByRole('article', { name: concert.name });
   await user.click(within(card).getByRole('button', { name: 'View details' }));
   expect(
@@ -93,7 +95,11 @@ test('loads authenticated events and disables booking for sold-out or started ev
   expect(
     await screen.findByRole('heading', { name: 'Midnight Circuit' }),
   ).toBeTruthy();
-  expect(screen.getAllByText('₹1,250.25')).toHaveLength(3);
+  expect(
+    within(screen.getByRole('article', { name: concert.name })).getByText(
+      '₹1,250.25',
+    ),
+  ).toBeTruthy();
   expect(screen.getByText('12 seats available', { exact: true })).toBeTruthy();
   expect(
     screen

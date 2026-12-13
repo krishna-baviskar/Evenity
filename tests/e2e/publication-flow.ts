@@ -231,8 +231,8 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         await buyer.getByLabel('Event code', { exact: true }).fill(code);
         await buyer.getByRole('button', { name: 'Search events' }).click();
         await expect(buyer.getByRole('article')).toHaveCount(1);
-        const bookingLink = featured.getByRole('link', {
-          name: 'Book tickets',
+        const bookingLink = eventCard.getByRole('link', {
+          name: 'Book tickets for ' + name,
         });
         await expect(bookingLink).toHaveAttribute('href', '/book/' + event.id);
         await bookingLink.click();
