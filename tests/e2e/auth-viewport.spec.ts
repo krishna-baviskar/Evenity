@@ -12,6 +12,7 @@ test('login and signup fit the viewport with their controls visible', async ({
       [320, 568],
       [844, 390],
       [1366, 768],
+      [1536, 696],
       [1440, 900],
     ]) {
       await page.setViewportSize({ width: width!, height: height! });
