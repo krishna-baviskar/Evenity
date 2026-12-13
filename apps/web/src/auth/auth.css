@@ -587,3 +587,79 @@
     padding-block: 8px;
   }
 }
+
+@media (max-height: 960px) {
+  .auth-world {
+    padding-block: 8px;
+  }
+  .auth-column {
+    padding-block: 12px;
+  }
+  .auth-brand {
+    margin-bottom: 10px;
+  }
+  .auth-body {
+    min-height: min(82dvh, 720px);
+  }
+  .auth-oauth {
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .auth-fields .auth-legal-note,
+  .auth-fields form ~ p:not(.auth-legal-note),
+  .auth-column footer {
+    margin-top: 8px;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 760px),
+  (max-width: 767px) and (max-height: 650px) {
+  .auth-content:has(input[name='confirmation']) {
+    width: min(100%, 460px);
+  }
+  .auth-fields form:has(input[name='confirmation']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .auth-fields form > :is(button, [role='alert']) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .auth-world {
+    padding-block: 2px;
+  }
+  .auth-body {
+    min-height: 0;
+  }
+  .auth-content,
+  .auth-content:has(input[name='confirmation']) {
+    width: 100%;
+  }
+  .auth-column {
+    padding-block: 6px;
+  }
+  .auth-brand {
+    margin-bottom: 2px;
+  }
+  .auth-fields form {
+    gap: 4px 12px;
+  }
+  .auth-oauth {
+    display: flex;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  .auth-oauth-button-host {
+    width: min(100%, 360px);
+  }
+  .auth-divider {
+    display: none;
+  }
+  .auth-fields .auth-legal-note,
+  .auth-fields form ~ p:not(.auth-legal-note),
+  .auth-column footer {
+    margin-top: 3px;
+  }
+}
