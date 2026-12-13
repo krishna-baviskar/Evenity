@@ -149,6 +149,7 @@ test('renders GIS button without eager API calls on mount, authenticates on clic
   expect(googleBtn.dataset.text).toBe('continue_with');
   expect(googleBtn.dataset.theme).toBe('filled_black');
 
+  const originalNonce = gsi.latestNonce();
   // Theme switch re-renders official button with outline theme
   await user.click(
     screen.getByRole('button', { name: 'Switch to light theme' }),
@@ -159,6 +160,7 @@ test('renders GIS button without eager API calls on mount, authenticates on clic
         .theme,
     ).toBe('outline'),
   );
+  expect(gsi.latestNonce()).toBe(originalNonce);
 
   await user.click(
     screen.getByRole('button', { name: 'Continue with Google' }),
@@ -215,12 +217,17 @@ test('avoids duplicate Google Identity script tags when loaded cleanly', async (
 });
 
 test('first-time Google user on /register redirects straight to /events and handles conflict errors with nonce rotation', async () => {
+  let interrupted = false;
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', CLIENT_ID);
   const gsi = installMockGsi();
   let attempt = 0;
 
   mockApi(async (url) => {
     if (url.endsWith('/auth/google/challenge')) {
+      if (!interrupted) {
+        interrupted = true;
+        throw new TypeError('Connection interrupted');
+      }
       return Response.json(
         {
           challengeId: `22222222-2222-4222-8222-22222222222${attempt + 1}`,
