@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Evenity/docs/logo/Cream-Gold_Ticket_Emblem_on_Navy.png" alt="Evenity logo" width="140" />
+<img src="docs/logo/Cream-Gold Ticket Emblem on Navy.png" alt="Evenity logo" width="140" />
 
 # Evenity
 
