@@ -16,6 +16,8 @@ test('keeps the two customer destinations across discovery, checkout and the wal
   await fillLogin(user);
   await screen.findByRole('heading', { name: 'Upcoming events' });
   const bar = screen.getByRole('navigation', { name: 'Main navigation' });
+  const brand = within(bar.closest('header')!).getByRole('link', { name: 'Evenity' });
+  expect(brand.getAttribute('href')).toBe('/');
   const tab = (name: string) => within(bar).getByRole('link', { name });
   function active(name: string) {
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBe(
