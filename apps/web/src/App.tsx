@@ -13,7 +13,10 @@ import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
 import { RequireSession } from './auth/navigation.tsx';
 import { AuthProvider } from './auth/session.tsx';
+import { AuthEntranceTransition } from './components/loading/AuthEntranceTransition.tsx';
 import { CinematicSplashScreen } from './components/loading/CinematicSplashScreen.tsx';
+import { RouteLoadingFallback } from './components/loading/RouteLoadingFallback.tsx';
+import { RouteTransition } from './components/loading/RouteTransition.tsx';
 import LandingExperience from './LandingPage.tsx';
 import {
   LOADING_MESSAGES,
@@ -27,7 +30,6 @@ import { AppearanceProvider } from './ui/Appearance.tsx';
 import { Footer } from './ui/Footer.tsx';
 import { Navigation } from './ui/Navigation.tsx';
 import { RouteBoundary } from './ui/RouteBoundary.tsx';
-import { Skeleton } from './ui/feedback.tsx';
 
 const PrivacyPolicyPage = lazy(() => import('./legal/PrivacyPolicyPage.tsx'));
 const TermsConditionsPage = lazy(
@@ -66,10 +68,12 @@ function AppRoutes() {
 
   if (privacyPage || termsPage) {
     return (
-      <Suspense fallback={<Skeleton message="Loading legal document…" />}>
-        <RouteBoundary key={pathname}>
-          {privacyPage ? <PrivacyPolicyPage /> : <TermsConditionsPage />}
-        </RouteBoundary>
+      <Suspense fallback={<RouteLoadingFallback pathname={pathname} />}>
+        <RouteTransition routeKey={pathname}>
+          <RouteBoundary key={pathname}>
+            {privacyPage ? <PrivacyPolicyPage /> : <TermsConditionsPage />}
+          </RouteBoundary>
+        </RouteTransition>
       </Suspense>
     );
   }
@@ -101,53 +105,58 @@ function AppRoutes() {
           tabIndex={-1}
           ref={main}
         >
-          <RouteBoundary key={authPage ? 'auth' : pathname}>
-            <Suspense fallback={<Skeleton message="Loading page…" />}>
-              <Routes>
-                <Route element={<AuthLayout />}>
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                </Route>
-                <Route element={<RequireSession />}>
+          <RouteTransition routeKey={authPage ? 'auth' : pathname}>
+            <RouteBoundary key={authPage ? 'auth' : pathname}>
+              <Suspense fallback={<RouteLoadingFallback pathname={pathname} />}>
+                <Routes>
+                  <Route element={<AuthLayout />}>
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                  </Route>
+                  <Route element={<RequireSession />}>
+                    <Route
+                      path="/favourites"
+                      element={<EventsPage favouritesOnly />}
+                    />
+                    <Route path="/offers" element={<OffersPage />} />
+                    <Route path="/events" element={<EventsPage />} />
+                    <Route
+                      path="/book"
+                      element={<EventsPage choosingEvent />}
+                    />
+                    <Route path="/book/:eventId" element={<BookPage />} />
+                    <Route path="/events/:eventId" element={<BookPage />} />
+                    <Route path="/bookings" element={<WalletPage />} />
+                    <Route
+                      path="/bookings/:bookingId/experience"
+                      element={<BookingExperiencePage />}
+                    />
+                  </Route>
+                  <Route element={<RequireSession adminOnly />}>
+                    <Route path="/admin" element={<AdminEventsPage />} />
+                    <Route path="/admin/events" element={<AdminEventsPage />} />
+                    <Route
+                      path="/admin/events/new"
+                      element={<EventEditorPage />}
+                    />
+                    <Route
+                      path="/admin/events/:id/edit"
+                      element={<EventEditorPage />}
+                    />
+                  </Route>
                   <Route
-                    path="/favourites"
-                    element={<EventsPage favouritesOnly />}
+                    path="*"
+                    element={
+                      <section>
+                        <h1>Page not found</h1>
+                        <Link to="/">Back to Evenity</Link>
+                      </section>
+                    }
                   />
-                  <Route path="/offers" element={<OffersPage />} />
-                  <Route path="/events" element={<EventsPage />} />
-                  <Route path="/book" element={<EventsPage choosingEvent />} />
-                  <Route path="/book/:eventId" element={<BookPage />} />
-                  <Route path="/events/:eventId" element={<BookPage />} />
-                  <Route path="/bookings" element={<WalletPage />} />
-                  <Route
-                    path="/bookings/:bookingId/experience"
-                    element={<BookingExperiencePage />}
-                  />
-                </Route>
-                <Route element={<RequireSession adminOnly />}>
-                  <Route path="/admin" element={<AdminEventsPage />} />
-                  <Route path="/admin/events" element={<AdminEventsPage />} />
-                  <Route
-                    path="/admin/events/new"
-                    element={<EventEditorPage />}
-                  />
-                  <Route
-                    path="/admin/events/:id/edit"
-                    element={<EventEditorPage />}
-                  />
-                </Route>
-                <Route
-                  path="*"
-                  element={
-                    <section>
-                      <h1>Page not found</h1>
-                      <Link to="/">Back to Evenity</Link>
-                    </section>
-                  }
-                />
-              </Routes>
-            </Suspense>
-          </RouteBoundary>
+                </Routes>
+              </Suspense>
+            </RouteBoundary>
+          </RouteTransition>
         </main>
         {!authPage && <Footer />}
       </div>
@@ -265,6 +274,7 @@ export function App({
           <AppearanceProvider>
             <LoadingProvider>
               <StartupSplashCoordinator />
+              <AuthEntranceTransition />
               <AppRoutes />
             </LoadingProvider>
           </AppearanceProvider>

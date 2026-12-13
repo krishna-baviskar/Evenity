@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
 import { ApiError } from '../lib/http.ts';
+import { LOADING_MESSAGES } from '../lib/loading/index.ts';
 import { useAppearance } from '../ui/Appearance.tsx';
 import { createGoogleChallenge } from './api.ts';
 import {
@@ -59,6 +61,7 @@ export function GoogleSignInButton({
   const [nonceGeneration, setNonceGeneration] = useState(0);
   const [gsiApi, setGsiApi] = useState<GoogleAccountsId | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [verifyingGoogle, setVerifyingGoogle] = useState(false);
   const nonceRef = useRef<string>(generateClientNonce());
 
   useEffect(() => () => submittingRef.current?.abort(), []);
@@ -101,6 +104,7 @@ export function GoogleSignInButton({
       onErrorRef.current('');
       const controller = new AbortController();
       submittingRef.current = controller;
+      setVerifyingGoogle(true);
 
       try {
         const challenge = await createGoogleChallenge(controller.signal);
@@ -119,6 +123,7 @@ export function GoogleSignInButton({
         }
       } finally {
         submittingRef.current = null;
+        setVerifyingGoogle(false);
       }
     }
 
@@ -160,11 +165,21 @@ export function GoogleSignInButton({
           password.
         </p>
       ) : (
-        <div
-          ref={hostRef}
-          className="auth-oauth-button-host"
-          aria-busy={gsiApi === null}
-        />
+        <>
+          <div
+            ref={hostRef}
+            className="auth-oauth-button-host"
+            aria-busy={gsiApi === null || verifyingGoogle}
+          />
+          {verifyingGoogle ? (
+            <p className="auth-oauth-fallback" role="status" aria-live="polite">
+              <BrandLoadingIndicator
+                message={LOADING_MESSAGES.auth.google}
+                light={appearance.light}
+              />
+            </p>
+          ) : null}
+        </>
       )}
     </div>
   );

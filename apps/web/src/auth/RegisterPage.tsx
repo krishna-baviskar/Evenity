@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
 import { ApiError } from '../lib/http.ts';
 import { ErrorMessage } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
@@ -145,7 +146,13 @@ export default function RegisterPage() {
         />
         {error && <ErrorMessage>{error}</ErrorMessage>}
         <Button type="submit" disabled={pending}>
-          {pending ? 'Creating account…' : 'Create account'}
+          {pending ? (
+            <span data-testid="auth-submit-indicator">
+              <BrandLoadingIndicator message="Creating account…" />
+            </span>
+          ) : (
+            'Create account'
+          )}
         </Button>
       </form>
       <GoogleSignInButton

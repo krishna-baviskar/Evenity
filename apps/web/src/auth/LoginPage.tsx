@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
 import { ApiError } from '../lib/http.ts';
 import { ErrorMessage, Notice } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
@@ -131,7 +132,13 @@ export default function LoginPage() {
         </div>
         {error && <ErrorMessage>{error}</ErrorMessage>}
         <Button type="submit" disabled={pending}>
-          {pending ? 'Signing in…' : 'Log in'}
+          {pending ? (
+            <span data-testid="auth-submit-indicator">
+              <BrandLoadingIndicator message="Signing in… Verifying your credentials" />
+            </span>
+          ) : (
+            'Log in'
+          )}
         </Button>
       </form>
       <GoogleSignInButton disabled={pending} onError={setError} />

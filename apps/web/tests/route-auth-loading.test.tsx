@@ -86,7 +86,7 @@ describe('Route-aware fallbacks and Command Centre loader', () => {
     });
 
     const { user, navigate } = renderApp('/login');
-    await fillLogin(user, customer.email, 'valid-secret-password-123');
+    await fillLogin(user, customer.email);
 
     const submitButton = screen.getByRole('button', { name: /Signing in/i });
     expect((submitButton as HTMLButtonElement).disabled).toBe(true);
