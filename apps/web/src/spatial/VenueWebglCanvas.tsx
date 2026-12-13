@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 
 import { AisleLights } from './components/AisleLights.tsx';
 import { BalconyStructure } from './components/BalconyStructure.tsx';
-import { CameraController } from './components/CameraController.tsx';
+import { HallCamera } from './cinema/HallCamera.tsx';
 import { LightingRig } from './components/LightingRig.tsx';
 import { RiserDeck } from './components/RiserDeck.tsx';
 import { SeatingBlockInstanced } from './components/SeatingBlockInstanced.tsx';
@@ -106,6 +106,11 @@ export default function VenueWebglCanvas({
           far: 450,
         }}
         onCreated={({ gl }) => {
+          gl.domElement.tabIndex = 0;
+          gl.domElement.setAttribute(
+            'aria-label',
+            'Auditorium preview. Drag or use arrow keys to rotate. Scroll or pinch to zoom.',
+          );
           const handleLost = (event: Event) => {
             if (!mountedRef.current || !gl.domElement.isConnected) return;
             event.preventDefault();
@@ -166,11 +171,12 @@ export default function VenueWebglCanvas({
           reducedMotion={reducedMotion}
         />
         {cameraPose && (
-          <CameraController
-            targetPose={cameraPose}
-            mode={cameraMode}
-            reducedMotion={reducedMotion}
-            resetNonce={resetNonce}
+          <HallCamera
+            layout={layout}
+            pose={cameraPose}
+            seated={cameraMode === 'seat'}
+            reduced={reducedMotion}
+            reset={resetNonce}
           />
         )}
         {previewCanvas && (

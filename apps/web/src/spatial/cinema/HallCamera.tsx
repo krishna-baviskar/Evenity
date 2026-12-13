@@ -1,14 +1,19 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import {
+  confineLens,
+  createHallOrbit,
+  hallBounds,
+  limitHallPosition,
+} from './hall-orbit.ts';
+import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import { interpolateCameraPose } from '../camera-math.ts';
 import type {
   CameraPose,
   GeneratedVenueLayout,
   Vec3,
-  VenueConfig,
 } from '../venue-engine.ts';
 
 // Frame the screen and every seat from inside the rear wall at the editor viewport's aspect ratio.
@@ -68,14 +73,14 @@ export function HallCamera({
   seated,
   reset,
   reduced,
-  config,
+  layout,
   frameLayout,
 }: {
   pose: CameraPose;
   seated: boolean;
   reset: number;
   reduced: boolean;
-  config: VenueConfig;
+  layout: GeneratedVenueLayout;
   frameLayout?: GeneratedVenueLayout | undefined;
 }) {
   const { camera, gl, size } = useThree(),
@@ -90,6 +95,7 @@ export function HallCamera({
         : requestedPose,
     [requestedPose, frameLayout, size.width, size.height],
   );
+  const bounds = useMemo(() => hallBounds(layout), [layout]);
   const controls = useRef<OrbitControls | null>(null);
   const saved = useRef<CameraPose | null>(null);
   const last = useRef<{ seated: boolean; reset: number } | null>(null);
@@ -98,24 +104,20 @@ export function HallCamera({
   );
   const central = useRef({ x: 0, y: 0, w: 1, h: 1 });
   const fov = useRef(53);
+  const seatZoom = useRef(1);
   const head = useRef({ yaw: 0, pitch: 0, baseYaw: 0, basePitch: 0 });
   useLayoutEffect(() => {
-    const orbit = new OrbitControls(lens, gl.domElement);
-    orbit.enablePan = false;
-    orbit.dampingFactor = 0.12;
-    orbit.minDistance = 2.3;
-    orbit.maxDistance = config.dimensions.depth * 0.99;
-    orbit.minAzimuthAngle = -0.68;
-    orbit.maxAzimuthAngle = 0.68;
-    orbit.minPolarAngle = 0.45;
-    orbit.maxPolarAngle = Math.PI * 0.49;
-    orbit.rotateSpeed = 0.55;
+    const orbit = createHallOrbit(
+      lens,
+      gl.domElement,
+      layout.config.dimensions.depth,
+    );
     controls.current = orbit;
     return () => {
       orbit.dispose();
       controls.current = null;
     };
-  }, [lens, gl, config.dimensions.depth]);
+  }, [lens, gl, layout.config.dimensions.depth]);
   useLayoutEffect(() => {
     const room = gl.domElement.closest('.cinema-room');
     if (!room) {
@@ -162,6 +164,10 @@ export function HallCamera({
         : pose;
     last.current = { seated, reset };
     orbit.enabled = false;
+    // Flush residual drag inertia before a reset or a change of camera.
+    orbit.enableDamping = false;
+    orbit.update();
+    seatZoom.current = 1;
     const direction = new Vector3(...dest.target).sub(
       new Vector3(...dest.position),
     );
@@ -173,36 +179,52 @@ export function HallCamera({
     };
     if (!prev) {
       lens.position.set(...dest.position);
+      orbit.object.position.copy(lens.position);
+      confineLens(lens.position, bounds, seated);
       orbit.target.set(...dest.target);
       lens.lookAt(orbit.target);
       fov.current = dest.fov ?? 53;
       flight.current = null;
       orbit.enabled = !seated;
     } else flight.current = { from, to: dest, t: 0 };
-  }, [pose, seated, reset, lens]);
+  }, [pose, seated, reset, lens, bounds]);
   useEffect(() => {
     const el = gl.domElement;
-    let drag: { x: number; y: number } | null = null;
+    const pointers = new Map<number, { x: number; y: number }>();
+    const separation = () => {
+      const [a, b] = [...pointers.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const zoom = (factor: number) => {
+      seatZoom.current = MathUtils.clamp(seatZoom.current * factor, 0.48, 1.35);
+    };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      zoom(Math.exp(MathUtils.clamp(e.deltaY, -200, 200) * 0.0015));
+    };
     const start = (e: PointerEvent) => {
-      drag = { x: e.clientX, y: e.clientY };
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       el.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
+      const drag = pointers.get(e.pointerId);
       if (!drag) return;
-      head.current.yaw = MathUtils.clamp(
-        head.current.yaw - (e.clientX - drag.x) * 0.006,
-        -Math.PI,
-        Math.PI,
-      );
+      const before = separation();
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size > 1) {
+        const after = separation();
+        if (before > 1 && after > 1) zoom(before / after);
+        return;
+      }
+      head.current.yaw -= (e.clientX - drag.x) * 0.006;
       head.current.pitch = MathUtils.clamp(
         head.current.pitch + (e.clientY - drag.y) * 0.005,
         -0.65,
         0.65,
       );
-      drag = { x: e.clientX, y: e.clientY };
     };
-    const finish = () => {
-      drag = null;
+    const finish = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
     };
     const keys = (e: KeyboardEvent) => {
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
@@ -228,6 +250,7 @@ export function HallCamera({
       );
     };
     if (seated) {
+      el.addEventListener('wheel', wheel, { passive: false });
       el.addEventListener('pointerdown', start);
       el.addEventListener('pointermove', move);
       el.addEventListener('pointerup', finish);
@@ -235,6 +258,7 @@ export function HallCamera({
     }
     el.addEventListener('keydown', keys);
     return () => {
+      el.removeEventListener('wheel', wheel);
       el.removeEventListener('pointerdown', start);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', finish);
@@ -251,6 +275,8 @@ export function HallCamera({
       motion.t = reduced ? 1 : Math.min(1, motion.t + dt / 0.94);
       const p = interpolateCameraPose(motion.from, motion.to, motion.t);
       lens.position.set(...p.position);
+      confineLens(lens.position, bounds, seated);
+      if (motion.t === 1) orbit.object.position.set(...p.position);
       orbit.target.set(...p.target);
       lens.lookAt(orbit.target);
       fov.current = p.fov ?? 53;
@@ -270,21 +296,13 @@ export function HallCamera({
       lens.lookAt(orbit.target);
     } else {
       orbit.update();
-      lens.position.x = MathUtils.clamp(
-        lens.position.x,
-        -config.dimensions.width * 0.48,
-        config.dimensions.width * 0.48,
+      limitHallPosition(
+        lens.position,
+        orbit.object.position,
+        orbit.target,
+        bounds,
       );
-      lens.position.y = MathUtils.clamp(
-        lens.position.y,
-        0.6,
-        config.dimensions.height - 0.25,
-      );
-      lens.position.z = MathUtils.clamp(
-        lens.position.z,
-        config.focalGeometry.position[2] + 1.2,
-        config.dimensions.depth * 0.5 - 0.12,
-      );
+      lens.lookAt(orbit.target);
     }
     const view = central.current;
     const adjusted = frameLayout
@@ -294,8 +312,9 @@ export function HallCamera({
           MathUtils.radToDeg(
             2 *
               Math.atan(
-                Math.tan(MathUtils.degToRad(fov.current / 2)) *
-                  Math.max(1, 1.14 / (view.w / view.h)),
+                Math.tan(
+                  MathUtils.degToRad((fov.current * seatZoom.current) / 2),
+                ) * Math.max(1, 1.14 / (view.w / view.h)),
               ),
           ),
         );

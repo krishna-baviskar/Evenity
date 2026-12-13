@@ -81,8 +81,8 @@ function ContextEvents({ lost, seated }: { lost(): void; seated: boolean }) {
     canvas.setAttribute(
       'aria-label',
       seated
-        ? 'View from your seat. Drag or use the arrow keys to look around.'
-        : 'Auditorium overview. Drag or use the arrow keys to orbit. Scroll to zoom.',
+        ? 'View from your seat. Drag or use the arrow keys to look around. Scroll or pinch to zoom.'
+        : 'Auditorium overview. Drag or use the arrow keys to orbit. Scroll or pinch to zoom.',
     );
     const report = (e: Event) => {
       e.preventDefault();
@@ -247,7 +247,7 @@ export default function CinemaCanvas(p: Props) {
             seated={p.seated}
             reset={p.resetNonce}
             reduced={p.reducedMotion}
-            config={config}
+            layout={p.layout}
             frameLayout={p.frameAuditorium ? p.layout : undefined}
           />
           {marked && <SeatMarkerPosition seat={marked} marker={marker} />}
