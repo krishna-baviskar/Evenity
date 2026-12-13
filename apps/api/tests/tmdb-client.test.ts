@@ -102,7 +102,7 @@ describe('TMDB image configuration and URL resolution', () => {
 describe('TMDB HTTP client resilience, endpoints, and validation', () => {
   test('sends Bearer authorization header and calls discovery and detail endpoints with region and original language', async () => {
     const requests: Array<{ url: string; auth: string | null; accept: string | null }> = [];
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
       const headers = new Headers(init?.headers);
       requests.push({
@@ -111,7 +111,7 @@ describe('TMDB HTTP client resilience, endpoints, and validation', () => {
         accept: headers.get('Accept'),
       });
 
-      if (url.endsWith('/configuration')) {
+      if (url.includes('/configuration')) {
         return Response.json({
           images: {
             secure_base_url: 'https://image.tmdb.org/t/p/',
@@ -120,7 +120,7 @@ describe('TMDB HTTP client resilience, endpoints, and validation', () => {
           },
         });
       }
-      if (url.endsWith('/genre/movie/list')) {
+      if (url.includes('/genre/movie/list')) {
         return Response.json({ genres: [{ id: 18, name: 'Drama' }] });
       }
       if (url.includes('/discover/movie')) {
