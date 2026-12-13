@@ -1,5 +1,15 @@
 import { usesAuditorium } from '../spatial/venue-resolver.ts';
-import { Armchair, Box, Grid2X2, MapPin, RotateCcw } from 'lucide-react';
+import {
+  Armchair,
+  Box,
+  Grid2X2,
+  MapPin,
+  RotateCcw,
+  Eye,
+  EyeOff,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { resolveCameraTargetPose } from '../spatial/camera-math.ts';
 import { BookedSeatPlan } from '../spatial/cinema/BookedSeatPlan.tsx';
@@ -10,6 +20,7 @@ import { useAppearance } from '../ui/Appearance.tsx';
 const CinemaCanvas = lazy(() => import('../spatial/cinema/CinemaCanvas.tsx'));
 
 export function AuditoriumPreview({
+  immersive = false,
   layout,
   name,
   venue,
@@ -17,6 +28,7 @@ export function AuditoriumPreview({
   capacity,
   publishedCapacity,
 }: {
+  immersive?: boolean;
   layout: GeneratedVenueLayout;
   name: string;
   venue: string;
@@ -28,6 +40,20 @@ export function AuditoriumPreview({
   const { light } = useAppearance();
   const [plan, setPlan] = useState(false);
   const [reset, setReset] = useState(0);
+  const [seatId, setSeatId] = useState('');
+  const [windowEl, setWindowEl] = useState<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(true);
+  const [large, setLarge] = useState(false);
+  const seat =
+    layout.seatsById.get(seatId) ??
+    layout.seats[Math.floor(layout.seats.length / 2)];
+  const pose = useMemo(
+    () =>
+      immersive && seat
+        ? resolveCameraTargetPose(layout, { mode: 'seat', seatId: seat.id })
+        : undefined,
+    [immersive, layout, seat],
+  );
   const cameraPose = useMemo(
     () => resolveCameraTargetPose(layout, { mode: 'overview' }),
     [layout],
@@ -106,21 +132,76 @@ export function AuditoriumPreview({
               {...scene}
               light={light}
               seated={false}
-              frameAuditorium
+              frameAuditorium={!immersive}
+              {...(immersive &&
+                seat && {
+                  preview: { pose, windowEl, active: visible, expanded: large },
+                  selectedSeatIds:
+                    seatId && seat.id === seatId ? [seat.id] : [],
+                  onSelectSeat: (s) => {
+                    setSeatId(s.id);
+                    setVisible(true);
+                  },
+                })}
               showtime={false}
             />
           </Suspense>
         )}
         {!classic && (
-          <button
-            className="studio-reset"
-            type="button"
-            aria-label="Reset preview camera"
-            title="Reset preview camera"
-            onClick={() => setReset((n) => n + 1)}
-          >
-            <RotateCcw size={17} />
-          </button>
+          <>
+            {immersive && seat && (
+              <div className="studio-live" data-large={large}>
+                <div>
+                  <span>Live preview</span>
+                  {visible && (
+                    <button
+                      type="button"
+                      aria-label={
+                        large ? 'Reduce live preview' : 'Expand live preview'
+                      }
+                      onClick={() => setLarge(!large)}
+                    >
+                      {large ? (
+                        <Minimize2 size={16} />
+                      ) : (
+                        <Maximize2 size={16} />
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={
+                      visible ? 'Hide live preview' : 'Show live preview'
+                    }
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                {visible && (
+                  <>
+                    <div className="studio-sightline" ref={setWindowEl} />
+                    <div>
+                      <strong>Seat {seat.id}</strong>
+                      {seat.classLabel}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+            <button
+              className="studio-reset"
+              type="button"
+              aria-label="Reset preview camera"
+              title="Reset preview camera"
+              onClick={() => {
+                setSeatId('');
+                setReset((n) => n + 1);
+              }}
+            >
+              <RotateCcw size={17} />
+            </button>
+          </>
         )}
       </div>
       <footer className="studio-preview-foot">

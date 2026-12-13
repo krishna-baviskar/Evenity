@@ -7,7 +7,13 @@ import type {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowLeft, Armchair, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowLeft,
+  Armchair,
+  SlidersHorizontal,
+  PanelRightClose,
+  PanelRightOpen,
+} from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 
@@ -107,6 +113,7 @@ function EventEditor({ event }: { event?: EventDetails }) {
   const [pending, setPending] = useState(false);
   const [edits, setEdits] = useState<VenueEdits>({});
   const [panel, setPanel] = useState<'details' | 'layout'>('details');
+  const [expanded, setExpanded] = useState(true);
   const [name, setName] = useState(original?.name ?? '');
   const [venue, setVenue] = useState(original?.venue ?? '');
   const [category, setCategory] = useState(original?.category ?? '');
@@ -236,9 +243,13 @@ function EventEditor({ event }: { event?: EventDetails }) {
   }
 
   return (
-    <section className="event-studio">
+    <section
+      className={original ? 'event-studio' : 'event-studio studio-create'}
+      data-expanded={expanded}
+    >
       {layoutReady ? (
         <AuditoriumPreview
+          immersive={!original}
           layout={draft.layout}
           name={name}
           venue={venue}
@@ -274,7 +285,31 @@ function EventEditor({ event }: { event?: EventDetails }) {
           )}
         </section>
       )}
-      <aside className="studio-panel" aria-label="Event editor">
+      {!original && (
+        <button
+          type="button"
+          className="studio-toggle"
+          aria-controls="event-editor"
+          aria-expanded={expanded}
+          aria-label={expanded ? 'Hide event editor' : 'Show event editor'}
+          title={expanded ? 'Hide event editor' : 'Show event editor'}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? (
+            <PanelRightClose size={19} />
+          ) : (
+            <>
+              <PanelRightOpen size={19} /> Create event
+            </>
+          )}
+        </button>
+      )}
+      <aside
+        id="event-editor"
+        hidden={!expanded}
+        className="studio-panel"
+        aria-label="Event editor"
+      >
         <header className="studio-panel-head">
           <Link className="back-link" to="/admin/events">
             <ArrowLeft size={14} /> Command centre
