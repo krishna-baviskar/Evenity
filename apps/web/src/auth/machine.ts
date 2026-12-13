@@ -13,7 +13,7 @@ export function mountMachine(
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   host.append(renderer.domElement);
   const scene = new T.Scene();
-  scene.background = new T.Color(0x101e4a);
+  scene.background = new T.Color(0x0d141c);
   const studio = new RoomEnvironment();
   const pmrem = new T.PMREMGenerator(renderer);
   const env = pmrem.fromScene(studio, 0.025);
@@ -21,18 +21,23 @@ export function mountMachine(
   studio.dispose();
   pmrem.dispose();
   const camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.1, 80);
-  const cobalt = new T.MeshStandardMaterial({
-    color: 0x254ca0,
-    metalness: 0.52,
-    roughness: 0.23,
+  const goldRail = new T.MeshStandardMaterial({
+    color: 0xd8b477,
+    metalness: 0.68,
+    roughness: 0.24,
+  });
+  const graphitePillar = new T.MeshStandardMaterial({
+    color: 0x16202b,
+    metalness: 0.35,
+    roughness: 0.42,
   });
   const chrome = new T.MeshStandardMaterial({
-    color: 0xf6f7fb,
+    color: 0xf4f5f6,
     metalness: 1,
     roughness: 0.095,
   });
   const glass = new T.MeshPhysicalMaterial({
-    color: 0xc5e0fc,
+    color: 0xdce7ee,
     transparent: true,
     opacity: 0.17,
     depthWrite: false,
@@ -42,7 +47,7 @@ export function mountMachine(
   const tile = document.createElement('canvas');
   tile.width = tile.height = 256;
   const ctx = tile.getContext('2d')!;
-  ctx.fillStyle = '#e5e2d9';
+  ctx.fillStyle = '#e8e2d5';
   ctx.fillRect(0, 0, 256, 256);
   let seed = 42;
   function random() {
@@ -50,7 +55,7 @@ export function mountMachine(
     return seed / 4294967296;
   }
   for (let i = 0; i < 5600; i++) {
-    ctx.fillStyle = ['#9fa9bd', '#f8f5ed', '#557098', '#b6b3aa'][i % 4]!;
+    ctx.fillStyle = ['#b8ab96', '#f7f3ea', '#86755b', '#cbc3b4'][i % 4]!;
     const x = random() * 256,
       y = random() * 256,
       r = random() * 2 + 0.3;
@@ -125,9 +130,9 @@ export function mountMachine(
       material,
     );
   }
-  channel(0, -0.22, 0.215, cobalt);
+  channel(0, -0.22, 0.215, goldRail);
   for (const side of [-1, 1]) {
-    channel(side * 0.21, -0.11, 0.105, cobalt);
+    channel(side * 0.21, -0.11, 0.105, goldRail);
     channel(side * 0.22, -0.008, 0.038, chrome);
   }
   mesh(
@@ -166,7 +171,13 @@ export function mountMachine(
   mesh(tunnel, stone, -1.1, -2.56, 1.55).rotation.y = Math.PI / 2;
   mesh(new T.BoxGeometry(9, 0.8, 8), stone, 0, -3.1, 0);
   for (let i = 0; i < 7; i++)
-    mesh(new T.BoxGeometry(1.08, 5.5, 1.1), cobalt, i * 1.1 - 3.3, -0.9, -2.55);
+    mesh(
+      new T.BoxGeometry(1.08, 5.5, 1.1),
+      graphitePillar,
+      i * 1.1 - 3.3,
+      -0.9,
+      -2.55,
+    );
   const ball = new T.SphereGeometry(0.265, 48, 32);
   const balls = new T.InstancedMesh(ball, chrome, 9);
   balls.castShadow = true;
@@ -236,8 +247,8 @@ export function mountMachine(
     balls.dispose();
     ball.dispose();
     geometries.forEach((g) => g.dispose());
-    [chrome, cobalt, glass, stone, grain, env].forEach((resource) =>
-      resource.dispose(),
+    [chrome, goldRail, graphitePillar, glass, stone, grain, env].forEach(
+      (resource) => resource.dispose(),
     );
     light.shadow.dispose();
     renderer.dispose();

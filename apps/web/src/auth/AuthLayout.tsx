@@ -1,6 +1,8 @@
 import { memo, useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, Outlet } from 'react-router-dom';
-import { Pause, Play, Ticket } from 'lucide-react';
+import { Moon, Pause, Play, Sun, Ticket } from 'lucide-react';
+
+import { useAppearance } from '../ui/Appearance.tsx';
 import './auth.css';
 
 export type AuthDraft = { email: RefObject<string> };
@@ -70,19 +72,39 @@ const Machine = memo(function Machine() {
 
 export default function AuthLayout() {
   const email = useRef('');
+  const appearance = useAppearance();
+  const theme = appearance.light ? 'light' : 'dark';
+
   return (
-    <div className="auth-world">
+    <div className="auth-world" data-theme={theme}>
       <div className="auth-window">
         <div className="auth-header" aria-hidden="true">
           <i />
           <i />
           <i />
         </div>
+        <button
+          type="button"
+          className="auth-theme-toggle"
+          aria-label={
+            appearance.light ? 'Switch to dark theme' : 'Switch to light theme'
+          }
+          title={
+            appearance.light ? 'Switch to dark theme' : 'Switch to light theme'
+          }
+          onClick={() => appearance.choose(appearance.light ? 'dark' : 'light')}
+        >
+          {appearance.light ? (
+            <Moon size={15} aria-hidden="true" />
+          ) : (
+            <Sun size={15} aria-hidden="true" />
+          )}
+        </button>
         <div className="auth-body">
           <div className="auth-column">
             <div className="auth-content">
               <Link className="auth-brand" to="/">
-                <Ticket size={32} strokeWidth={2.8} /> Evenity
+                <Ticket size={32} strokeWidth={2.6} /> Evenity
               </Link>
               <Outlet context={{ email } satisfies AuthDraft} />
             </div>

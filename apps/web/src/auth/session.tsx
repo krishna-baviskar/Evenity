@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useContext,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -159,10 +160,19 @@ export interface AccountApi {
 
 export function useAccountApi(): AccountApi {
   const { session, authorize, isCurrent } = useAuth();
-  if (!session) throw new Error('This operation requires an Evenity session.');
-  return {
-    accountId: session.user.id,
-    isCurrent: () => isCurrent(session),
-    call: (work) => authorize(session, work),
-  };
+  const handlers = useRef({ authorize, isCurrent });
+  handlers.current = { authorize, isCurrent };
+  const api = useMemo<AccountApi | null>(
+    () =>
+      session
+        ? {
+            accountId: session.user.id,
+            isCurrent: () => handlers.current.isCurrent(session),
+            call: (work) => handlers.current.authorize(session, work),
+          }
+        : null,
+    [session],
+  );
+  if (!api) throw new Error('This operation requires an Evenity session.');
+  return api;
 }
