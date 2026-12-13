@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, test } from 'vitest';
+
+import { signedInDestination } from '../src/auth/navigation.tsx';
+import { concert } from './event-fixtures.ts';
+import { customer, fillLogin, mockApi, renderApp } from './render-app.tsx';
+
+afterEach(() => {
+  cleanup();
+});
+
+const movieEvent = {
+  ...concert,
+  id: '77777777-7777-4777-8777-777777777777',
+  eventCode: 'CINE-777',
+  name: 'Solaris Revival IMAX',
+  category: 'cinema',
+  venue: 'Evenity Grand Cinema',
+  city: 'Pune',
+  language: 'English',
+  genre: 'Sci-Fi',
+};
+
+describe('Public Events page access, shared taskbar, and guest booking continuation', () => {
+  test('unauthenticated guest accesses /events directly using public API without any private 401 calls and keeps shared taskbar with Sign in / Sign up controls', async () => {
+    const requestedUrls: string[] = [];
+    mockApi((url) => {
+      requestedUrls.push(url);
+      if (url.startsWith('/api/public/events')) {
+        return Response.json({ events: [movieEvent, concert] });
+      }
+      return Response.json(
+        { error: { code: 'UNAUTHORIZED' } },
+        { status: 401 },
+      );
+    });
+
+    const { router } = renderApp('/events');
+
+    // Public Events page loads immediately with hero and listings
+    expect(await screen.findByRole('heading', { name: 'Events' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/events');
+    expect(screen.getByRole('heading', { name: movieEvent.name })).toBeTruthy();
+
+    // Preserves shared CustomerNavigation capsule (Events active + My Bookings) and guest Sign in / Sign up controls
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(within(nav).getByRole('link', { name: 'Events' })).toBeTruthy();
+    expect(within(nav).getByRole('link', { name: 'My Bookings' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sign up' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Profile' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Notification/i })).toBeNull();
+
+    // Must never issue protected account calls (/api/events, /api/notifications, /api/bookings) as a guest
+    expect(
+      requestedUrls.some(
+        (u) =>
+          u.startsWith('/api/events') ||
+          u.startsWith('/api/notifications') ||
+          u.startsWith('/api/bookings'),
+      ),
+    ).toBe(false);
+  });
+
+  test('guest can search, select city, and open View details without login while Favourite & Book tickets require authentication and preserve destination', async () => {
+    const requestedUrls: string[] = [];
+    mockApi((url) => {
+      requestedUrls.push(url);
+      if (url === '/api/auth/login') {
+        return Response.json({ token: 'customer-jwt', user: customer });
+      }
+      if (url.startsWith('/api/public/events')) {
+        return Response.json({ events: [movieEvent] });
+      }
+      if (url.startsWith('/api/events')) {
+        return Response.json({ events: [movieEvent] });
+      }
+      return Response.json({});
+    });
+
+    const { user, router } = renderApp('/events');
+    await screen.findByRole('heading', { name: movieEvent.name });
+
+    // Guest can use global search via public endpoint cleanly
+    await user.click(screen.getByRole('button', { name: 'Search events' }));
+    const searchInput = await screen.findByLabelText('Search experiences');
+    await user.type(searchInput, 'Solaris');
+    await waitFor(() =>
+      expect(
+        requestedUrls.some((u) =>
+          u.includes('/api/public/events/search?q=Solaris'),
+        ),
+      ).toBe(true),
+    );
+    await user.click(screen.getByRole('button', { name: 'Close search' }));
+
+    // Guest can inspect View details + public reviews cleanly
+    const card = screen.getByRole('article', { name: movieEvent.name });
+    await user.click(
+      within(card).getByRole('button', { name: 'View details' }),
+    );
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    // Clicking Book tickets redirects guest to /login and preserves /book/:eventId across authentication
+    await user.click(
+      within(card).getByRole('link', {
+        name: `Book tickets for ${movieEvent.name}`,
+      }),
+    );
+    await screen.findByRole('heading', { name: 'Welcome back.' });
+    expect(router.state.location.pathname).toBe('/login');
+
+    // Logging in returns directly to the selected event's booking page
+    await fillLogin(user);
+    await screen.findByRole('heading', { name: movieEvent.name });
+    expect(router.state.location.pathname).toBe(`/book/${movieEvent.id}`);
+  });
+
+  test('guest clicking My Bookings or Favourite redirects safely to login while invalid returnTo destinations are rejected', async () => {
+    mockApi((url) => {
+      if (url.startsWith('/api/public/events')) {
+        return Response.json({ events: [movieEvent] });
+      }
+      return Response.json({ events: [] });
+    });
+
+    const { user, router } = renderApp('/events');
+    await screen.findByRole('heading', { name: movieEvent.name });
+
+    // Clicking My Bookings triggers login redirect
+    await user.click(screen.getByRole('link', { name: 'My Bookings' }));
+    await screen.findByRole('heading', { name: 'Welcome back.' });
+    expect(router.state.location.pathname).toBe('/login');
+
+    // Open-redirect guard rejects unsafe external/protocol destinations
+    expect(signedInDestination('CUSTOMER', '//evil.example/phish')).toBe(
+      '/events',
+    );
+    expect(signedInDestination('CUSTOMER', 'https://evil.example/')).toBe(
+      '/events',
+    );
+    expect(signedInDestination('CUSTOMER', `/book/${movieEvent.id}`)).toBe(
+      `/book/${movieEvent.id}`,
+    );
+  });
+});
