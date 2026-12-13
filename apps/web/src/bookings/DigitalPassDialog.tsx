@@ -7,6 +7,8 @@ import { CalendarPlus, Check, Copy, Download, QrCode, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useAccountApi } from '../auth/session.tsx';
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
+import { LOADING_MESSAGES } from '../lib/loading/index.ts';
 import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
@@ -188,29 +190,54 @@ export function DigitalPassDialog({
 
       <div className="digital-pass-card">
         <div className="digital-pass-qr" aria-label="Gate verification QR">
-          <svg
-            viewBox={`0 0 ${matrix.length} ${matrix.length}`}
-            width="132"
-            height="132"
-            role="img"
-            aria-label="Signed admission QR code"
-          >
-            <rect width={matrix.length} height={matrix.length} fill="#fffdf8" />
-            {matrix.map((row, r) =>
-              row.map((cell, c) =>
-                cell ? (
-                  <rect
-                    key={`${r}-${c}`}
-                    x={c}
-                    y={r}
-                    width="1"
-                    height="1"
-                    fill="#0b141a"
-                  />
-                ) : null,
-              ),
-            )}
-          </svg>
+          {loading ? (
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                width: '132px',
+                height: '132px',
+                display: 'grid',
+                placeItems: 'center',
+                textAlign: 'center',
+                padding: '0.75rem',
+                borderRadius: '0.65rem',
+                border: '1px dashed rgba(216, 180, 119, 0.35)',
+              }}
+            >
+              <BrandLoadingIndicator
+                message={LOADING_MESSAGES.transaction.preparingTicket}
+              />
+            </div>
+          ) : (
+            <svg
+              viewBox={`0 0 ${matrix.length} ${matrix.length}`}
+              width="132"
+              height="132"
+              role="img"
+              aria-label="Signed admission QR code"
+            >
+              <rect
+                width={matrix.length}
+                height={matrix.length}
+                fill="#fffdf8"
+              />
+              {matrix.map((row, r) =>
+                row.map((cell, c) =>
+                  cell ? (
+                    <rect
+                      key={`${r}-${c}`}
+                      x={c}
+                      y={r}
+                      width="1"
+                      height="1"
+                      fill="#0b141a"
+                    />
+                  ) : null,
+                ),
+              )}
+            </svg>
+          )}
         </div>
         <dl className="digital-pass-meta">
           <div>

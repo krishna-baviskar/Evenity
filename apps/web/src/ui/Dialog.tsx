@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from 'react';
 
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
 import { Button } from './forms.tsx';
 
 interface DialogProps {
@@ -103,7 +104,11 @@ export function ConfirmationDialog({
           {dialog.busy ? busyLabel : confirmLabel}
         </Button>
       </form>
-      {dialog.busy && <p role="status">{busyLabel}</p>}
+      {dialog.busy && (
+        <p role="status">
+          <BrandLoadingIndicator message={busyLabel} />
+        </p>
+      )}
     </Dialog>
   );
 }

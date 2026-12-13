@@ -20,6 +20,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
+import { LoadingProgress } from '../components/loading/LoadingProgress.tsx';
 import { ApiError } from '../lib/http.ts';
 import { formatInr } from '../lib/money.ts';
 import { refreshQueries } from '../lib/server-state.ts';
@@ -80,6 +82,9 @@ export function CommercialCheckoutDialog({
   const [order, setOrder] = useState<CommercialOrderSummary>();
   const [paymentId, setPaymentId] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [txStage, setTxStage] = useState<
+    'creating' | 'authorizing' | 'verifying' | 'reconciling' | null
+  >(null);
   const [error, setError] = useState<string>();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [idempotencyKey] = useState(
@@ -196,6 +201,7 @@ export function CommercialCheckoutDialog({
   async function submitOrder() {
     if (!hold) return;
     setBusy(true);
+    setTxStage('creating');
     setError(undefined);
     try {
       const addons = Object.entries(addonQty)
@@ -214,6 +220,7 @@ export function CommercialCheckoutDialog({
       );
       setOrder(created.order);
       if (created.order.status === 'CONFIRMED' || !created.payment) {
+        setTxStage('reconciling');
         await refreshQueries(client, api, 'bookings');
         onCompleted();
         setStep('done');
@@ -231,17 +238,20 @@ export function CommercialCheckoutDialog({
       );
     } finally {
       setBusy(false);
+      setTxStage(null);
     }
   }
 
   async function completeSandboxPayment() {
     if (!paymentId) return;
     setBusy(true);
+    setTxStage('authorizing');
     setError(undefined);
     try {
       const auth = await api.call((token) =>
         authorizeSandboxPayment(token, paymentId),
       );
+      setTxStage('verifying');
       const verified = await api.call((token) =>
         verifySandboxPayment(token, {
           paymentId,
@@ -250,6 +260,7 @@ export function CommercialCheckoutDialog({
         }),
       );
       setOrder(verified.order);
+      setTxStage('reconciling');
       await refreshQueries(client, api, 'bookings');
       onCompleted();
       if (verified.order.status === 'CONFIRMED') {
@@ -263,6 +274,7 @@ export function CommercialCheckoutDialog({
       setError('Sandbox payment verification failed. Please retry.');
     } finally {
       setBusy(false);
+      setTxStage(null);
     }
   }
 
@@ -521,6 +533,49 @@ export function CommercialCheckoutDialog({
               ? 'Verifying sandbox payment…'
               : `Authorize Sandbox Payment (${formatInr(order.finalTotalMinor)})`}
           </button>
+        </div>
+      )}
+
+      {busy && txStage && (
+        <div
+          className="ev-transaction-overlay"
+          data-testid="commercial-tx-progress"
+          role="status"
+          aria-live="polite"
+        >
+          <BrandLoadingIndicator
+            message={
+              txStage === 'creating'
+                ? 'Creating reservation order…'
+                : txStage === 'authorizing'
+                  ? 'Authorizing sandbox test payment…'
+                  : txStage === 'verifying'
+                    ? 'Verifying cryptographic signature…'
+                    : 'Confirming booking status…'
+            }
+          />
+          <LoadingProgress
+            message={
+              txStage === 'creating'
+                ? 'Creating reservation order…'
+                : txStage === 'authorizing'
+                  ? 'Authorizing payment'
+                  : txStage === 'verifying'
+                    ? 'Issuing demonstration passes'
+                    : 'Finalizing wallet record'
+            }
+            progress={
+              txStage === 'authorizing'
+                ? 40
+                : txStage === 'verifying'
+                  ? 80
+                  : txStage === 'reconciling'
+                    ? 95
+                    : null
+            }
+            compact
+            announce={false}
+          />
         </div>
       )}
 

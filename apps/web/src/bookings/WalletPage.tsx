@@ -4,6 +4,8 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
+import { TicketWalletSkeleton } from '../components/loading/LoadingSkeletons.tsx';
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
 import { refreshQueries } from '../lib/server-state.ts';
 import { useStartClock } from '../lib/time.tsx';
@@ -14,7 +16,6 @@ import {
   ErrorMessage,
   LoadError,
   Notice,
-  Skeleton,
 } from '../ui/feedback.tsx';
 import { Button, Select } from '../ui/forms.tsx';
 import { cancelBooking } from './api.ts';
@@ -168,7 +169,7 @@ export default function WalletPage() {
         <ErrorMessage>{feedback.text}</ErrorMessage>
       )}
       {history.isPending ? (
-        <Skeleton message="Loading your bookings…" />
+        <TicketWalletSkeleton count={3} />
       ) : history.isError ? (
         <LoadError
           message="We could not load your bookings."
@@ -214,9 +215,13 @@ export default function WalletPage() {
               <div className="wallet-pass-canvas">
                 <Suspense
                   fallback={
-                    <p className="inline-venue-status" role="status">
-                      Rendering 3D pass…
-                    </p>
+                    <div
+                      className="ev-background-hud"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <BrandLoadingIndicator message="Preparing 3D pass…" />
+                    </div>
                   }
                 >
                   <TicketRevealWebglCanvas
@@ -244,7 +249,11 @@ export default function WalletPage() {
               disabled={history.isFetching}
               onClick={() => void history.refetch()}
             >
-              {history.isFetching ? 'Refreshing…' : 'Refresh bookings'}
+              {history.isFetching ? (
+                <BrandLoadingIndicator message="Refreshing…" />
+              ) : (
+                'Refresh bookings'
+              )}
             </Button>
           </div>
           {visible.length ? (

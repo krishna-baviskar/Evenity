@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
 import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
+import { LoadingProgress } from '../components/loading/LoadingProgress.tsx';
 import { VenueLoadingScreen } from '../components/loading/VenueLoadingScreen.tsx';
 import { eventAvailability } from '../events/availability.ts';
 import { eventArtwork } from '../events/event-artwork.ts';
@@ -409,7 +410,22 @@ function BookingWorkflow({ id }: { id: string }) {
                   Change quantity
                 </Button>
               </div>
-              {pending && <p role="status">Waiting for the booking server.</p>}
+              {pending && (
+                <div
+                  className="ev-transaction-overlay"
+                  data-testid="transaction-progress-panel"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <BrandLoadingIndicator message="Waiting for the booking server." />
+                  <LoadingProgress
+                    message="Checking availability & issuing reservation…"
+                    progress={null}
+                    compact
+                    announce={false}
+                  />
+                </div>
+              )}
             </form>
           ) : unavailable ? (
             <p role="status">Booking is unavailable for this event.</p>

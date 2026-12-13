@@ -5,10 +5,13 @@ import { List, Plus, RefreshCw } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
+import { CommandCentreLoader } from '../components/loading/CommandCentreLoader.tsx';
 import { managedEvents } from '../events/queries.ts';
+import { LOADING_MESSAGES } from '../lib/loading/index.ts';
 import { formatInr } from '../lib/money.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
-import { ErrorMessage, LoadError, Notice, Skeleton } from '../ui/feedback.tsx';
+import { ErrorMessage, LoadError, Notice } from '../ui/feedback.tsx';
 import { Button } from '../ui/forms.tsx';
 import { AdminOperationsSuite } from './AdminOperationsSuite.tsx';
 import { CommandDisplay } from './CommandDisplay.tsx';
@@ -144,8 +147,14 @@ export default function AdminEventsPage() {
             disabled={events.isFetching}
             onClick={() => void events.refetch()}
           >
-            <RefreshCw size={16} />
-            Refresh inventory
+            {events.isFetching && !events.isPending ? (
+              <BrandLoadingIndicator message="Refreshing inventory…" />
+            ) : (
+              <>
+                <RefreshCw size={16} />
+                Refresh inventory
+              </>
+            )}
           </button>
           <Link className="button" to="/admin/events/new">
             <Plus size={17} />
@@ -166,7 +175,10 @@ export default function AdminEventsPage() {
           </Notice>
         )}
       {events.isPending ? (
-        <Skeleton message="Loading event inventory…" />
+        <CommandCentreLoader
+          message={LOADING_MESSAGES.auth.adminInit}
+          stage={LOADING_MESSAGES.auth.adminInventory}
+        />
       ) : events.isError ? (
         <LoadError
           message="We could not load event inventory."

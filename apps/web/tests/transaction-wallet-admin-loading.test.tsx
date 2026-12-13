@@ -27,7 +27,7 @@ describe('Transactional, Ticket Wallet, and Command Centre loading states', () =
         return Response.json({ token: 'jwt-token', user: customer });
       }
       if (url.endsWith('/bookings/me')) return historyDeferred.promise;
-      if (url === '/api/commercial/tickets/me') return ticketsDeferred.promise;
+      if (url.endsWith('/tickets/me')) return ticketsDeferred.promise;
       if (url.startsWith('/api/events')) {
         return Response.json({ events: [concert] });
       }
@@ -61,12 +61,13 @@ describe('Transactional, Ticket Wallet, and Command Centre loading states', () =
         Response.json({
           tickets: [
             {
-              id: 'ticket-1',
+              id: '11111111-1111-4111-8111-111111111111',
               bookingId: historyEntry.id,
-              orderId: 'order-1',
+              eventId: concert.id,
               ticketCode: 'EV-PASS-01',
               seatId: null,
               seatClass: 'GENERAL',
+              priceMinor: concert.ticketPriceMinor,
               status: 'ISSUED',
               qrToken: 'VERIFIED-QR-PAYLOAD',
               checkedInAt: null,
