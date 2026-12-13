@@ -40,11 +40,17 @@ test('renders public Privacy Policy directly while logged out with metadata, TOC
       .getByRole('link', { name: /Google API Services User Data Policy/i })
       .getAttribute('href'),
   ).toBe('https://developers.google.com/terms/api-services-user-data-policy');
+  const googlePermsLinks = screen.getAllByRole('link', {
+    name: /Google Account Permissions/i,
+  });
+  expect(googlePermsLinks.length).toBeGreaterThanOrEqual(1);
   expect(
-    screen
-      .getByRole('link', { name: /Google Account Permissions/i })
-      .getAttribute('href'),
-  ).toBe('https://myaccount.google.com/connections');
+    googlePermsLinks.every(
+      (link) =>
+        link.getAttribute('href') ===
+        'https://myaccount.google.com/connections',
+    ),
+  ).toBe(true);
 
   // Theme switcher works cleanly on legal layout
   const root = document.querySelector('.ev-landing-root');
@@ -74,7 +80,9 @@ test('renders public Terms and Conditions with TMDB attribution, accurate 5-minu
   mockApi(() => Response.json({ events: [] }));
   const { user, router } = renderApp('/');
 
-  const landingFooter = within(screen.getByRole('contentinfo'));
+  const landingFooter = within(
+    await screen.findByRole('contentinfo', {}, { timeout: 5000 }),
+  );
   expect(
     landingFooter
       .getByRole('link', { name: 'Privacy Policy' })
@@ -93,7 +101,7 @@ test('renders public Terms and Conditions with TMDB attribution, accurate 5-minu
   ).toBeTruthy();
   expect(router.state.location.pathname).toBe('/terms-and-conditions');
   expect(document.title).toBe('Terms and Conditions — Evenity');
-  expect(screen.getByText(/5-minute/i)).toBeTruthy();
+  expect(screen.getAllByText(/5-minute/i).length).toBeGreaterThanOrEqual(1);
 
   // Official TMDB attribution & logo included in Intellectual Property section
   const main = within(screen.getByRole('main'));

@@ -24,6 +24,8 @@ export function Footer() {
           ) : (
             <Link to="/login">Sign in</Link>
           )}
+          <Link to="/privacy-policy">Privacy Policy</Link>
+          <Link to="/terms-and-conditions">Terms &amp; Conditions</Link>
         </nav>
       </div>
       <div className="shell">

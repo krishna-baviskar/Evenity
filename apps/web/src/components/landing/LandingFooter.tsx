@@ -1,13 +1,15 @@
 import { Ticket } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../../auth/session.tsx';
 import { TmdbAttribution } from '../../ui/TmdbAttribution.tsx';
 
 export function LandingFooter() {
   const { session } = useAuth();
+  const { pathname } = useLocation();
   const year = new Date().getFullYear();
   const isAdmin = session?.user.role === 'ADMIN';
+  const anchor = (id: string) => (pathname === '/' ? id : `/${id}`);
 
   return (
     <footer className="ev-landing-footer">
@@ -29,16 +31,16 @@ export function LandingFooter() {
           <h2 className="ev-footer-heading">Product</h2>
           <ul>
             <li>
-              <a href="#experience">Experience</a>
+              <a href={anchor('#experience')}>Experience</a>
             </li>
             <li>
-              <a href="#features">Features</a>
+              <a href={anchor('#features')}>Features</a>
             </li>
             <li>
               <Link to={isAdmin ? '/admin' : '/events'}>Explore Events</Link>
             </li>
             <li>
-              <a href="#how-it-works">How It Works</a>
+              <a href={anchor('#how-it-works')}>How It Works</a>
             </li>
           </ul>
         </nav>
@@ -77,13 +79,19 @@ export function LandingFooter() {
           <h2 className="ev-footer-heading">Platform</h2>
           <ul>
             <li>
-              <a href="#upcoming-events">Published Events</a>
+              <a href={anchor('#upcoming-events')}>Published Events</a>
             </li>
             <li>
-              <a href="#reliability">Engineering &amp; Reliability</a>
+              <a href={anchor('#reliability')}>Engineering &amp; Reliability</a>
             </li>
             <li>
-              <a href="#faq">FAQ</a>
+              <a href={anchor('#faq')}>FAQ</a>
+            </li>
+            <li>
+              <Link to="/privacy-policy">Privacy Policy</Link>
+            </li>
+            <li>
+              <Link to="/terms-and-conditions">Terms &amp; Conditions</Link>
             </li>
           </ul>
         </nav>

@@ -152,6 +152,11 @@ export default function RegisterPage() {
         disabled={pending || auth.state.stage === 'AUTHENTICATING'}
         onError={setError}
       />
+      <p className="auth-legal-note">
+        By creating an account, you agree to the{' '}
+        <Link to="/terms-and-conditions">Terms &amp; Conditions</Link> and
+        acknowledge the <Link to="/privacy-policy">Privacy Policy</Link>.
+      </p>
       <p>
         Already have an account?{' '}
         <Link to="/login" state={location.state}>

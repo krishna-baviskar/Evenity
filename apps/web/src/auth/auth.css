@@ -369,7 +369,14 @@
   color: var(--muted);
   text-align: center;
 }
-.auth-fields form ~ p {
+.auth-fields .auth-legal-note {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 14px 0 0;
+}
+.auth-fields form ~ p:not(.auth-legal-note) {
   text-align: center;
   font-size: 13px;
   margin: 20px 0 0;

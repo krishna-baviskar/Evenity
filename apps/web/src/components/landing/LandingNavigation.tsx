@@ -24,15 +24,17 @@ type SectionId = (typeof SECTION_LINKS)[number]['id'];
 
 export function LandingNavigation({
   reducedMotion,
+  mode = 'landing',
 }: {
   readonly reducedMotion: boolean;
+  readonly mode?: 'landing' | 'legal' | undefined;
 }) {
   const { session, signOut } = useAuth();
   const appearance = useAppearance();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(mode === 'legal');
   const [activeSection, setActiveSection] = useState<SectionId>('experience');
   const [menu, setMenu] = useState<'account' | null>(null);
   const utilitiesRef = useRef<HTMLDivElement | null>(null);
@@ -149,6 +151,16 @@ export function LandingNavigation({
 
   const handleSearchEventsClick = () => {
     setMenu(null);
+    if (mode === 'legal') {
+      navigate(
+        session && !isAdmin
+          ? '/events#event-search'
+          : session && isAdmin
+            ? '/admin'
+            : '/#upcoming-events',
+      );
+      return;
+    }
     if (scrollToSection('upcoming-events')) {
       window.setTimeout(
         () => {
@@ -169,7 +181,7 @@ export function LandingNavigation({
   return (
     <header
       className={
-        scrolled
+        scrolled || mode === 'legal'
           ? 'ev-landing-header ev-landing-header-scrolled'
           : 'ev-landing-header'
       }
@@ -183,25 +195,56 @@ export function LandingNavigation({
           <span className="ev-brand-wordmark">Evenity</span>
         </Link>
 
-        <nav
-          className="ev-taskbar-tabs"
-          data-active={activeSection}
-          aria-label="Main navigation"
-        >
-          {SECTION_LINKS.map((item) => {
-            const active = activeSection === item.id;
-            return (
-              <a
-                key={item.id}
-                href={item.href}
-                aria-current={active ? 'location' : undefined}
-                onClick={(e) => handleSectionClick(e, item.id)}
-              >
-                {item.label}
-              </a>
-            );
-          })}
-        </nav>
+        {mode === 'legal' ? (
+          <nav
+            className="ev-taskbar-tabs ev-legal-tabs"
+            aria-label="Main navigation"
+          >
+            <Link to="/">Home</Link>
+            <Link
+              to="/privacy-policy"
+              aria-current={
+                location.pathname.toLowerCase().startsWith('/privacy-policy')
+                  ? 'page'
+                  : undefined
+              }
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              to="/terms-and-conditions"
+              aria-current={
+                location.pathname
+                  .toLowerCase()
+                  .startsWith('/terms-and-conditions')
+                  ? 'page'
+                  : undefined
+              }
+            >
+              Terms &amp; Conditions
+            </Link>
+          </nav>
+        ) : (
+          <nav
+            className="ev-taskbar-tabs"
+            data-active={activeSection}
+            aria-label="Main navigation"
+          >
+            {SECTION_LINKS.map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  aria-current={active ? 'location' : undefined}
+                  onClick={(e) => handleSectionClick(e, item.id)}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
+        )}
 
         <div
           className="ev-taskbar-utilities"

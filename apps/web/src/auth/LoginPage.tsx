@@ -135,6 +135,10 @@ export default function LoginPage() {
         </Button>
       </form>
       <GoogleSignInButton disabled={pending} onError={setError} />
+      <p className="auth-legal-note">
+        <Link to="/privacy-policy">Privacy Policy</Link> &middot;{' '}
+        <Link to="/terms-and-conditions">Terms &amp; Conditions</Link>
+      </p>
       <p>
         New to Evenity?{' '}
         <Link to="/register" state={{ returnTo: state?.returnTo }}>

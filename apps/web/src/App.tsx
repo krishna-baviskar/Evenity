@@ -22,6 +22,10 @@ import { RouteBoundary } from './ui/RouteBoundary.tsx';
 import { Skeleton } from './ui/feedback.tsx';
 
 const LandingExperience = lazy(() => import('./LandingPage.tsx'));
+const PrivacyPolicyPage = lazy(() => import('./legal/PrivacyPolicyPage.tsx'));
+const TermsConditionsPage = lazy(
+  () => import('./legal/TermsConditionsPage.tsx'),
+);
 const EventsPage = lazy(() => import('./events/EventsPage.tsx'));
 const BookPage = lazy(() => import('./bookings/BookPage.tsx'));
 const WalletPage = lazy(() => import('./bookings/WalletPage.tsx'));
@@ -36,6 +40,8 @@ function AppRoutes() {
   const { pathname, hash } = useLocation();
   const authPage = /^\/(login|register)\/?$/i.test(pathname);
   const landingPage = pathname === '/';
+  const privacyPage = /^\/privacy-policy\/?$/i.test(pathname);
+  const termsPage = /^\/terms-and-conditions\/?$/i.test(pathname);
   const navigationType = useNavigationType();
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
@@ -50,6 +56,16 @@ function AppRoutes() {
     }
     previousPath.current = pathname;
   }, [pathname, hash, navigationType]);
+
+  if (privacyPage || termsPage) {
+    return (
+      <Suspense fallback={<Skeleton message="Loading legal document…" />}>
+        <RouteBoundary key={pathname}>
+          {privacyPage ? <PrivacyPolicyPage /> : <TermsConditionsPage />}
+        </RouteBoundary>
+      </Suspense>
+    );
+  }
 
   if (landingPage) {
     return (
