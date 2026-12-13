@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
+import { VenueLoadingScreen } from '../components/loading/VenueLoadingScreen.tsx';
 import { eventAvailability } from '../events/availability.ts';
 import { eventArtwork } from '../events/event-artwork.ts';
 import {
@@ -9,6 +11,7 @@ import {
   useEventSeatMap,
   useEventShowtimes,
 } from '../events/queries.ts';
+import { LOADING_MESSAGES } from '../lib/loading/index.ts';
 import { formatInr, multiplyPaise } from '../lib/money.ts';
 import { parseWholeNumber } from '../lib/numbers.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
@@ -22,7 +25,6 @@ import {
   ErrorMessage,
   LoadError,
   Notice,
-  Skeleton,
 } from '../ui/feedback.tsx';
 import { Button, focusField, QuantitySelector } from '../ui/forms.tsx';
 import { bookingMessage } from './booking-state.ts';
@@ -199,7 +201,13 @@ function BookingWorkflow({ id }: { id: string }) {
 
   const message = bookingMessage(state.stage);
   if (details.isFetching && !details.isFetchedAfterMount)
-    return <Skeleton message="Loading event…" />;
+    return (
+      <VenueLoadingScreen
+        message={LOADING_MESSAGES.venue.architecture}
+        stage="Loading event details…"
+        progress={25}
+      />
+    );
   if (details.isError && !event)
     return (
       <LoadError
@@ -295,7 +303,13 @@ function BookingWorkflow({ id }: { id: string }) {
             retry={() => void seatMap.refetch()}
           />
         ) : (
-          <Skeleton message="Loading the seat map…" />
+          <VenueLoadingScreen
+            eventTitle={event.name}
+            category={event.category}
+            message={LOADING_MESSAGES.venue.inventory}
+            stage="Syncing live availability…"
+            progress={65}
+          />
         )}
 
         <aside
@@ -306,6 +320,11 @@ function BookingWorkflow({ id }: { id: string }) {
           }
           aria-label="Ticket reservation panel"
         >
+          {seatMap.isFetching && seatMap.data ? (
+            <div className="ev-background-hud" role="status" aria-live="polite">
+              <BrandLoadingIndicator message={LOADING_MESSAGES.venue.refresh} />
+            </div>
+          ) : null}
           <ol className="reservation-steps" aria-label="Reservation progress">
             <li aria-current={!review ? 'step' : undefined}>
               {isAssignedSeating ? 'Seats' : 'Tickets'}

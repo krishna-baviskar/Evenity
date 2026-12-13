@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useAuth } from '../../auth/session.tsx';
+import { BrandLoadingIndicator } from '../loading/BrandLoadingIndicator.tsx';
+import { EventPosterSkeleton } from '../loading/LoadingSkeletons.tsx';
 import { eventAvailability } from '../../events/availability.ts';
 import { eventArtwork } from '../../events/event-artwork.ts';
 import { formatInr } from '../../lib/money.ts';
@@ -79,8 +81,14 @@ export function UpcomingEventsPreview({
             disabled={isFetching}
             onClick={onRefresh}
           >
-            <RefreshCw size={15} aria-hidden="true" />
-            Refresh events
+            {isFetching ? (
+              <BrandLoadingIndicator message="Refreshing events…" />
+            ) : (
+              <>
+                <RefreshCw size={15} aria-hidden="true" />
+                Refresh events
+              </>
+            )}
           </button>
         </div>
 
@@ -138,8 +146,11 @@ export function UpcomingEventsPreview({
         </div>
 
         {isLoading ? (
-          <div className="ev-events-empty-box" role="status">
-            <p>Loading published events…</p>
+          <div className="ev-events-empty-box" role="status" aria-busy="true">
+            <BrandLoadingIndicator message="Loading published events…" />
+            <div style={{ width: '100%', marginTop: '0.75rem' }}>
+              <EventPosterSkeleton count={3} />
+            </div>
           </div>
         ) : isError ? (
           <div className="ev-events-empty-box" role="alert">

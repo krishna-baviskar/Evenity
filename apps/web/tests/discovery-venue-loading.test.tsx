@@ -39,7 +39,7 @@ describe('Discovery and 3D venue loading states', () => {
 
     // Initial Events load displays matched skeleton hierarchy
     expect(await screen.findByTestId('route-fallback-events')).toBeTruthy();
-    expect(screen.getByText('Loading events…')).toBeTruthy();
+    expect(await screen.findByText('Loading events…')).toBeTruthy();
 
     await act(async () => {
       initialEvents.resolve(Response.json({ events: [concert] }));
@@ -48,6 +48,20 @@ describe('Discovery and 3D venue loading states', () => {
     expect(
       await screen.findByRole('heading', { name: concert.name }),
     ).toBeTruthy();
+
+    // Background refresh keeps already-loaded cards visible
+    const refreshDeferred = deferred<Response>();
+    mockApi((url) => {
+      if (url.startsWith('/api/events')) return refreshDeferred.promise;
+      if (url === '/api/favourites') return Response.json({ events: [] });
+      return Response.json({});
+    });
+    await user.click(screen.getByRole('button', { name: 'Refresh events' }));
+    expect(await screen.findByText('Refreshing events…')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: concert.name })).toBeTruthy();
+    await act(async () => {
+      refreshDeferred.resolve(Response.json({ events: [concert] }));
+    });
   });
 
   test('DiscoveryTools search overlay renders SearchResultsSkeleton while debouncing or fetching', async () => {

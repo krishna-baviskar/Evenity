@@ -23,6 +23,8 @@ import {
   bookingMessage,
   type BookingState,
 } from '../../bookings/booking-state.ts';
+import { VenueLoadingScreen } from '../../components/loading/VenueLoadingScreen.tsx';
+import { LOADING_MESSAGES } from '../../lib/loading/index.ts';
 import { formatInr } from '../../lib/money.ts';
 import { parseWholeNumber } from '../../lib/numbers.ts';
 import { Dialog } from '../../ui/Dialog.tsx';
@@ -215,9 +217,11 @@ export function CinemaBooking(p: Props) {
       >
         <Suspense
           fallback={
-            <p className="cin-loading" role="status">
-              Opening the hall…
-            </p>
+            <VenueLoadingScreen
+              eventTitle={hallName}
+              category="cinema"
+              message={LOADING_MESSAGES.venue.architecture}
+            />
           }
         >
           {hasLayout ? (
@@ -247,9 +251,11 @@ export function CinemaBooking(p: Props) {
               reservationOpen={locked}
             />
           ) : (
-            <p className="cin-loading" role="status">
-              {mapNotice ?? 'Loading the venue layout…'}
-            </p>
+            <VenueLoadingScreen
+              eventTitle={hallName}
+              category="cinema"
+              message={mapNotice ?? LOADING_MESSAGES.venue.architecture}
+            />
           )}
         </Suspense>
         {hovered && !locked && !showList && (

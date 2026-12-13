@@ -73,10 +73,7 @@ export function EventsPageSkeleton({
       aria-label={message}
       className="ev-route-stage"
     >
-      <p className="visually-hidden" role="status" aria-live="polite">
-        {message}
-      </p>
-      <div style={{ marginBottom: '0.85rem' }}>
+      <div role="status" aria-live="polite" style={{ marginBottom: '0.85rem' }}>
         <BrandLoadingIndicator message={message} light={light} />
       </div>
       <EventHeroSkeleton />
@@ -124,10 +121,7 @@ export function TicketWalletSkeleton({
       aria-label="Loading ticket wallet"
       className="ev-route-stage"
     >
-      <p className="visually-hidden" role="status" aria-live="polite">
-        Loading your bookings…
-      </p>
-      <div style={{ marginBottom: '1rem' }}>
+      <div role="status" aria-live="polite" style={{ marginBottom: '1rem' }}>
         <BrandLoadingIndicator message="Loading your bookings…" light={light} />
       </div>
       <div className="ev-skeleton-wallet-list">

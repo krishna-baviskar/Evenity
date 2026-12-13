@@ -11,6 +11,7 @@ import {
   Theater,
 } from 'lucide-react';
 import { z } from 'zod';
+import { SearchResultsSkeleton } from '../components/loading/LoadingSkeletons.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { useAccountApi } from '../auth/session.tsx';
 import { formatInr } from '../lib/money.ts';
@@ -265,7 +266,9 @@ function SearchOverlay({
         {!parsed.success ? (
           <p>Review your advanced filters.</p>
         ) : pending ? (
-          <p role="status">Searching events…</p>
+          <div role="status" aria-live="polite">
+            <SearchResultsSkeleton count={3} />
+          </div>
         ) : result.isError ? (
           <button onClick={() => void result.refetch()}>
             Search unavailable. Retry

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAccountApi } from '../auth/session.tsx';
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { discoveryEvents } from './queries.ts';
 import { useCityPreference } from './city-preference.ts';
@@ -201,7 +202,13 @@ export function CityChooser() {
             >
               Detect my location
             </button>
-            <span role="status">{detect}</span>
+            <span role="status">
+              {detect === 'Detecting your location...' ? (
+                <BrandLoadingIndicator message={detect} />
+              ) : (
+                detect
+              )}
+            </span>
             {found && (
               <>
                 <button onClick={() => select(found)}>Use {found}</button>

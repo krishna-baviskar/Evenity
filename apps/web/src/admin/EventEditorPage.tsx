@@ -12,8 +12,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 
 import { useAccountApi } from '../auth/session.tsx';
+import { CommandCentreLoader } from '../components/loading/CommandCentreLoader.tsx';
+import { VenueLoadingScreen } from '../components/loading/VenueLoadingScreen.tsx';
 import { useEventDetails, useEventSeatMap } from '../events/queries.ts';
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
+import { LOADING_MESSAGES } from '../lib/loading/index.ts';
 import { asRupeeInput } from '../lib/money.ts';
 import { refreshQueries } from '../lib/server-state.ts';
 import { AdminVenueBuilder } from '../spatial/AdminVenueBuilder.tsx';
@@ -31,7 +34,6 @@ import {
   ErrorMessage,
   LoadError,
   Notice,
-  Skeleton,
 } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
 import { createEvent, updateEvent } from './api.ts';
@@ -67,7 +69,12 @@ function ExistingEvent({ id }: { id: string }) {
   const result = useEventDetails(api, id, 'managed');
 
   if (result.isFetching && !result.isFetchedAfterMount)
-    return <Skeleton message="Loading event details…" />;
+    return (
+      <CommandCentreLoader
+        message="Loading Venue Studio…"
+        stage={LOADING_MESSAGES.venue.architecture}
+      />
+    );
   if (result.isError && !result.data)
     return (
       <LoadError
@@ -254,7 +261,11 @@ function EventEditor({ event }: { event?: EventDetails }) {
           aria-label="Auditorium preview"
         >
           {map.isPending ? (
-            <Skeleton message="Loading the saved auditorium…" />
+            <VenueLoadingScreen
+              eventTitle={original?.name}
+              category={original?.category}
+              message="Loading the saved auditorium…"
+            />
           ) : (
             <LoadError
               message="Could not load the saved auditorium."

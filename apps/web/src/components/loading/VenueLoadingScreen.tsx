@@ -125,9 +125,9 @@ export function VenueLoadingScreen({
     >
       <div className="ev-venue-loader-card">
         <span className="ev-loader-eyebrow">ENTERING THE EXPERIENCE</span>
-        <h2 className="ev-loader-heading">
+        <p className="ev-loader-heading">
           {eventTitle ?? 'Assembling interactive venue'}
-        </h2>
+        </p>
 
         <div
           className="ev-venue-stage-preview"

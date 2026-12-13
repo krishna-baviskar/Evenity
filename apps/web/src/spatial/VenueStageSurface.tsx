@@ -1,6 +1,8 @@
 import { usesAuditorium } from './venue-resolver.ts';
 import { Suspense, lazy, useState } from 'react';
 
+import { VenueLoadingScreen } from '../components/loading/VenueLoadingScreen.tsx';
+import { LOADING_MESSAGES } from '../lib/loading/index.ts';
 import { formatInr } from '../lib/money.ts';
 import type { CameraMode } from './camera-math.ts';
 import { VenueInfoOverlay } from './components/VenueInfoOverlay.tsx';
@@ -105,9 +107,11 @@ export function VenueStageSurface({
       {render3D ? (
         <Suspense
           fallback={
-            <div className="venue-classic-poster" role="status">
-              Initializing 3D architectural environment…
-            </div>
+            <VenueLoadingScreen
+              eventTitle={eventTitle}
+              category={layout.config.venueType}
+              message={LOADING_MESSAGES.venue.architecture}
+            />
           }
         >
           <VenueWebglCanvas

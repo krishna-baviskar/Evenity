@@ -7,8 +7,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 
 import { useAccountApi } from '../auth/session.tsx';
+import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
+import {
+  EventsPageSkeleton,
+  SearchResultsSkeleton,
+} from '../components/loading/LoadingSkeletons.tsx';
 import { useStartClock } from '../lib/time.tsx';
-import { LoadError, Skeleton } from '../ui/feedback.tsx';
+import { LoadError } from '../ui/feedback.tsx';
 import { EventCard } from './EventCard.tsx';
 import { DiscoveryCollections, Collection } from './DiscoveryCollections.tsx';
 import { FeaturedEvents } from './FeaturedEvents.tsx';
@@ -69,6 +74,7 @@ export default function EventsPage({
       type="button"
       className={empty ? 'button' : 'refresh-events'}
       disabled={events.isFetching || !parsed.success}
+      aria-label="Refresh events"
       onClick={() => {
         if (favouritesOnly) {
           void favourites.refetch();
@@ -78,8 +84,14 @@ export default function EventsPage({
         if (searching) void matches.refetch();
       }}
     >
-      <RefreshCw size={16} aria-hidden="true" />
-      <span>Refresh events</span>
+      {events.isFetching && !events.isPending ? (
+        <BrandLoadingIndicator message="Refreshing events…" />
+      ) : (
+        <>
+          <RefreshCw size={16} aria-hidden="true" />
+          <span>Refresh events</span>
+        </>
+      )}
     </button>
   );
 
@@ -247,9 +259,11 @@ export default function EventsPage({
         </div>
       )}
       {!parsed.success ? null : events.isPending ? (
-        <Skeleton
-          message={searching ? 'Searching events…' : 'Loading events…'}
-        />
+        searching ? (
+          <SearchResultsSkeleton />
+        ) : (
+          <EventsPageSkeleton message="Loading events…" />
+        )
       ) : events.isError ? (
         <LoadError
           message={
