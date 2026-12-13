@@ -165,6 +165,27 @@ test('supports guest landing curation, public /events discovery, booking login c
   await page.getByRole('button', { name: 'Light', exact: true }).click();
   await expect(header).toHaveAttribute('data-theme', 'light');
   await page.keyboard.press('Escape');
+  for (const width of [320, 361, 390, 540, 541, 640]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const link of await guestAuth.getByRole('link').all()) {
+      expect(
+        await link.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const label = range.getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return (
+            label.left >= box.left &&
+            label.right <= box.right &&
+            box.left >= 0 &&
+            box.right <= innerWidth
+          );
+        }),
+        `guest link at ${width}px`,
+      ).toBe(true);
+      await link.click({ trial: true });
+    }
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
