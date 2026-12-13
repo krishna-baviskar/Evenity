@@ -70,3 +70,9 @@ The **Heatmap toggle** switches between `Seating class`, `View quality`, and `Av
 ## Discovery preview
 
 A customer can open **View details ? Experience venue** on the featured performance or any programme card. Fetch the selected event's published layout when requested. Resolve its geometry and unavailable positions with the same function used for booked-ticket inspection. The accessible plan and 3D camera share the resolved layout. General admission capacity and the number of modelled seats are labelled separately. Closing the dialog releases the preview and returns focus to the initiating control. [Browser evidence](screenshots/discovery/venue-preview.png)
+
+## Inline 3D stages, rendering modes and seat comparison
+
+- **Inline 3D page presence**: `InlineVenueStage3D` mounts lazy-loaded WebGL auditoriums directly inside the Featured Events hero on `/events` (`Interactive 3D stage`) and inside the Spatial Command Chamber on `/admin` (`Live 3D hall`), with Overview, Seat View and Showtime Lighting controls and automatic Classic 2D seating plan fallback. `/bookings` and `/offers` render rotatable 3D titanium passes via `TicketRevealWebglCanvas`.
+- **Rendering mode preferences**: Customers and administrators can switch between `Auto`, `Cinematic 3D`, `Performance 3D` and `Classic 2D` inside the `Appearance` menu alongside `Dark`, `Light` and `System preference`.
+- **Two-seat viewpoint comparison**: `SeatComparisonDialog` (`Compare seats` in the auditorium toolbar) compares any two seats side by side across overall view score (`/100`), Euclidean focal distance in metres, horizontal alignment, vertical angle, sightline clearance, seating class and actual class price, with one-click camera fly-to-seat and the non-certified heuristic disclaimer.

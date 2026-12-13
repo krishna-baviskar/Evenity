@@ -157,9 +157,12 @@ export default function EventsPage({
               ))}
             </Select>
           )}
-          <Link to={favouritesOnly ? '/events' : '/favourites'}>
-            {favouritesOnly ? 'Discover events' : 'Favourites'}
-          </Link>
+          <div className="actions">
+            <Link to={favouritesOnly ? '/events' : '/favourites'}>
+              {favouritesOnly ? 'Discover events' : 'Favourites'}
+            </Link>
+            {!favouritesOnly && <Link to="/offers">Offers</Link>}
+          </div>
         </header>
         {!favouritesOnly && (
           <SearchForm

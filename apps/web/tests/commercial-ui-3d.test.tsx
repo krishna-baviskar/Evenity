@@ -122,11 +122,7 @@ test('exposes interactive 3D stages across discovery, wallet and Command Centre 
     within(featured).getByRole('button', { name: /Interactive 3D stage/i }),
   );
   expect(
-    await within(featured).findByLabelText(
-      'Rendered 3D scene',
-      {},
-      { timeout: 4000 },
-    ),
+    await within(featured).findByLabelText('Rendered 3D scene'),
   ).toBeTruthy();
 
   // Appearance menu lets users switch between Cinematic, Performance and Classic modes
@@ -147,11 +143,7 @@ test('exposes interactive 3D stages across discovery, wallet and Command Centre 
     name: 'Interactive 3D ticket pass',
   });
   expect(
-    await within(walletStage).findByLabelText(
-      'Rendered 3D scene',
-      {},
-      { timeout: 4000 },
-    ),
+    await within(walletStage).findByLabelText('Rendered 3D scene'),
   ).toBeTruthy();
 });
 

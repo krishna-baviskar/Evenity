@@ -124,3 +124,13 @@ See [database setup](../README.md#database-setup) for separate development and t
 ## Programme discovery and favourites
 
 The additive programme migration introduces optional city, language, genre, performer and synopsis columns. Older events keep null values until an administrator supplies details. The favourites migration adds one association per account and event, enforced by a composite primary key. Removing a favourite affects only the authenticated owner's association. The collection reads current event availability and filters out deleted and past performances.
+
+## Commercial platform persistence
+
+Migration [`20261212000300_commercial_platform`](../apps/api/prisma/migrations/20261212000300_commercial_platform/migration.sql) extends PostgreSQL without altering historical `events` or `bookings` check constraints:
+
+- **`venues` and `venue_halls`**: Reusable physical venues and auditoriums (`UNIQUE (venue_id, name)`, positive capacity and bounded `turnaround_minutes`). `events` links optionally via `venue_id`, `hall_id`, `series_id`, `duration_minutes`, `publication_status` (defaulting to `PUBLISHED`) and `class_prices` JSONB.
+- **`seat_holds` and `seat_hold_items`**: Server-clocked temporary holds (`ACTIVE`, `EXPIRED`, `RELEASED`, `CONSUMED`) indexed by `(event_id, status, expires_at)`. Stale holds transition to `EXPIRED` inside event-locked transactions before checking seat or aggregate availability.
+- **`food_products`, `coupons` and `coupon_redemptions`**: Non-negative paise prices and stock counters, `PERCENTAGE` / `FIXED` discount rules (`expires_at > starts_at`), and unique `(order_id)` redemptions indexed by `(coupon_id, user_id)`.
+- **`commercial_orders`, `commercial_order_addons`, `payments`, `payment_webhook_events` and `refunds`**: Enforces `UNIQUE (user_id, idempotency_key)` and `UNIQUE (booking_id)`. Confirmed orders create standard `bookings` rows satisfying `total_price_minor = unit_price_minor * ticket_quantity` (preserving `auditBookingIntegrity`), while `commercial_orders` snapshots per-seat class prices, food items, discounts and final payable totals. Duplicate webhook deliveries deduplicate on `provider_event_id`.
+- **`issued_tickets`, `ticket_check_ins`, `reviews`, `notifications` and `audit_logs`**: Unique `ticket_code` and HMAC-signed `qr_token` per pass, row-locked check-in history, `UNIQUE (event_id, user_id)` 1–5 star verified reviews, deduplicated in-app notifications, and append-only administrative audit logs.

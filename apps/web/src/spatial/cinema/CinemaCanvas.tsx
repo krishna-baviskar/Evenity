@@ -170,7 +170,7 @@ export default function CinemaCanvas(p: Props) {
         p.activeBookedSeatId ?? p.selectedSeatIds?.at(-1) ?? '',
       );
   return (
-    <div className="venue-canvas-frame">
+    <div className="venue-canvas-frame" data-experience-mode={p.mode}>
       <CanvasBoundary fallback={p.notifyContextLost}>
         <Canvas
           dpr={p.mode === 'performance' ? 0.85 : [1, 1.5]}

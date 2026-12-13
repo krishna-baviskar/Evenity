@@ -9,16 +9,19 @@ import { useAppearance } from '../ui/Appearance.tsx';
 
 function passColors(frame: HTMLElement) {
   const style = getComputedStyle(frame);
-  const color = (name: string) => style.getPropertyValue(name).trim();
+  const color = (primary: string, secondary: string, fallback: string) =>
+    style.getPropertyValue(primary).trim() ||
+    style.getPropertyValue(secondary).trim() ||
+    fallback;
   return {
-    face: color('--pass-surface'),
-    stage: color('--pass-stage'),
-    line: color('--pass-line'),
-    ink: color('--pass-ink'),
-    muted: color('--pass-muted'),
-    gold: color('--gold'),
-    accentText: color('--color-lavender'),
-    success: color('--success-text'),
+    face: color('--pass-surface', '--surface-raised', '#18262c'),
+    stage: color('--pass-stage', '--surface-deep', '#091317'),
+    line: color('--pass-line', '--border', '#34434a'),
+    ink: color('--pass-ink', '--color-platinum', '#f5f4ed'),
+    muted: color('--pass-muted', '--muted', '#c1cccf'),
+    gold: color('--gold', '--color-lavender', '#f3bc68'),
+    accentText: color('--color-lavender', '--gold', '#f2bf70'),
+    success: color('--success-text', '--gold', '#75e0a7'),
   };
 }
 

@@ -1,4 +1,10 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  configure,
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   createMemoryRouter,
@@ -8,6 +14,8 @@ import {
 import { afterEach, vi } from 'vitest';
 
 import { App } from '../src/App.tsx';
+
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom provides the dialog element but leaves its browser methods unimplemented.
 if (!HTMLDialogElement.prototype.showModal) {

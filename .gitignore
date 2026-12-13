@@ -22,3 +22,8 @@ prompts/codex/*
 !prompts/codex/.gitkeep
 prompts/chatgpt/*
 !prompts/chatgpt/.gitkeep
+
+# Unused raw landing media archives and alternative v2 drafts
+docs/design-references/*.mp4
+docs/design-references/*.zip
+apps/web/public/evenity-scroll/v2/

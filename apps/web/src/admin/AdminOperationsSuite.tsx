@@ -131,10 +131,12 @@ export function AdminOperationsSuite({
     useState<z.output<typeof analyticsSchema>>();
   const [auditData, setAuditData] = useState<z.output<typeof auditSchema>>();
 
+  const selectedEventId = selectedEvent?.id;
+
   useEffect(() => {
     let cancelled = false;
     if (tab === 'checkin') {
-      const qs = selectedEvent ? `?eventId=${selectedEvent.id}` : '';
+      const qs = selectedEventId ? `?eventId=${selectedEventId}` : '';
       void api
         .call((token) =>
           request(`/admin/check-in/stats${qs}`, 200, checkInStatsSchema, {
@@ -179,7 +181,7 @@ export function AdminOperationsSuite({
     return () => {
       cancelled = true;
     };
-  }, [api, bookingQuery, selectedEvent, tab]);
+  }, [api, bookingQuery, selectedEventId, tab]);
 
   async function submitScan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -253,6 +255,7 @@ export function AdminOperationsSuite({
     if (!couponCode.trim() || !couponTitle.trim()) return;
     try {
       const now = new Date();
+      const start = new Date(now.getTime() - 7 * 86400_000);
       const expiry = new Date(now.getTime() + 60 * 86400_000);
       await api.call((token) =>
         request('/coupons', 201, z.object({ coupon: z.unknown() }), {
@@ -264,7 +267,7 @@ export function AdminOperationsSuite({
             discountType: 'PERCENTAGE',
             discountValue: Number(couponPercent),
             minOrderMinor: 0,
-            startsAt: now.toISOString(),
+            startsAt: start.toISOString(),
             expiresAt: expiry.toISOString(),
           },
         }),
@@ -304,7 +307,7 @@ export function AdminOperationsSuite({
       className="admin-ops-dock"
       aria-label="Command Centre operations suite"
     >
-      <div className="category-nav" role="tablist" aria-label="Admin modules">
+      <div className="category-nav" role="group" aria-label="Admin modules">
         {(
           [
             ['inventory', 'Event Inventory', ClipboardList],
@@ -318,8 +321,6 @@ export function AdminOperationsSuite({
           <button
             key={id}
             type="button"
-            role="tab"
-            aria-selected={tab === id}
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
           >

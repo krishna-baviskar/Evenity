@@ -256,7 +256,7 @@ export default function WalletPage() {
                   event={ticket.event}
                   cancelledAt={ticket.cancelledAt}
                 >
-                  {ticket.status === 'CONFIRMED' && (
+                  {isUpcomingBooking(ticket, now) && (
                     <div className="actions">
                       <Button
                         className="button-secondary"
@@ -264,22 +264,18 @@ export default function WalletPage() {
                       >
                         Digital pass & QR
                       </Button>
-                      {isUpcomingBooking(ticket, now) && (
-                        <>
-                          <Link
-                            className="button button-secondary"
-                            to={'/bookings/' + ticket.id + '/experience'}
-                          >
-                            Experience in 3D
-                          </Link>
-                          <Button
-                            className="button-secondary"
-                            onClick={() => setSelected(ticket)}
-                          >
-                            Cancel booking
-                          </Button>
-                        </>
-                      )}
+                      <Link
+                        className="button button-secondary"
+                        to={'/bookings/' + ticket.id + '/experience'}
+                      >
+                        Experience in 3D
+                      </Link>
+                      <Button
+                        className="button-secondary"
+                        onClick={() => setSelected(ticket)}
+                      >
+                        Cancel booking
+                      </Button>
                     </div>
                   )}
                 </TicketCard>

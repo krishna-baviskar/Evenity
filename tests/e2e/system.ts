@@ -207,7 +207,9 @@ export async function open(page: Page, system: System, path = '/') {
 
 export async function signIn(page: Page, account: Account) {
   await page.getByLabel('Your email address').fill(account.email);
-  await page.getByLabel('Your password', { exact: true }).fill(account.password);
+  await page
+    .getByLabel('Your password', { exact: true })
+    .fill(account.password);
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
 }
 

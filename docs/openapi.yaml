@@ -633,6 +633,265 @@ paths:
           $ref: '#/components/responses/BodyTooLarge'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/venues:
+    get:
+      summary: List reusable venues and auditoriums
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Reusable venue records
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+    post:
+      summary: Create a reusable venue with halls
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Created venue and halls
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/events/{id}/showtimes:
+    get:
+      summary: List showtime occurrences for an event series
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Scheduled showtimes
+    post:
+      summary: Schedule additional showtime occurrences with hall overlap checks
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '201':
+          description: Updated showtime series
+        '409':
+          description: SHOWTIME_OVERLAP or EVENT_CODE_CONFLICT
+  /api/events/{id}/pricing:
+    put:
+      summary: Configure authoritative minor-unit seat-class pricing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Updated seat-class prices
+  /api/events/{id}/holds:
+    post:
+      summary: Create a temporary server-clocked seat hold
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '201':
+          description: Active seat hold
+        '409':
+          description: SEAT_UNAVAILABLE, INSUFFICIENT_SEATS or EVENT_ALREADY_STARTED
+        '429':
+          description: HOLD_LIMIT_EXCEEDED
+  /api/holds/{id}:
+    delete:
+      summary: Release an owned temporary seat hold
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200':
+          description: Released or expired seat hold
+  /api/food-products:
+    get:
+      summary: List active food and beverage products
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Food product list
+    post:
+      summary: Create a food or beverage add-on product
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Created food product
+  /api/coupons:
+    get:
+      summary: List promotional coupons
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Coupon list
+    post:
+      summary: Create a promotional coupon rule
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Created coupon
+  /api/coupons/preview:
+    post:
+      summary: Validate coupon eligibility and calculate server discount
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Authoritative discount preview
+        '409':
+          description: COUPON_NOT_ELIGIBLE
+  /api/checkout/orders:
+    post:
+      summary: Create an idempotent commercial order from an active seat hold
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Existing order returned for matching idempotencyKey
+        '201':
+          description: Created commercial order
+        '409':
+          description: HOLD_EXPIRED, INSUFFICIENT_STOCK or COUPON_NOT_ELIGIBLE
+  /api/payments/{id}/sandbox-authorize:
+    post:
+      summary: Authorize test-mode sandbox payment (no live charge)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200':
+          description: Signed sandbox verification payload
+  /api/payments/verify:
+    post:
+      summary: Verify HMAC-SHA256 sandbox payment signature and issue tickets
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Settled or reconciled commercial order
+        '400':
+          description: INVALID_PAYMENT_SIGNATURE
+  /api/payments/webhooks/sandbox:
+    post:
+      summary: Process deduplicated HMAC-verified sandbox payment webhook
+      responses:
+        '200':
+          description: Processed or deduplicated webhook event
+        '400':
+          description: INVALID_PAYMENT_SIGNATURE
+  /api/tickets/me:
+    get:
+      summary: List signed digital admission passes for the caller
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Caller digital tickets
+  /api/events/{id}/reviews:
+    get:
+      summary: List published event ratings and verified reviews
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Rating summary and published reviews
+    post:
+      summary: Submit a verified attendee rating and review
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '201':
+          description: Published verified review
+        '403':
+          description: REVIEW_NOT_ELIGIBLE
+        '409':
+          description: REVIEW_ALREADY_SUBMITTED
+  /api/notifications:
+    get:
+      summary: List caller notifications and unread count
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Caller notifications
+  /api/notifications/read-all:
+    post:
+      summary: Mark all caller notifications as read
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Updated unread count
+  /api/admin/check-in/scan:
+    post:
+      summary: Atomically validate and check in a signed QR token or ticket code
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Accepted ticket check-in
+        '400':
+          description: TICKET_INVALID
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: TICKET_ALREADY_CHECKED_IN
+  /api/admin/check-in/stats:
+    get:
+      summary: Retrieve check-in attendance metrics and recent scans
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Attendance statistics
+  /api/admin/bookings:
+    get:
+      summary: Search administrative booking and payment records
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Matching administrative booking summaries
+  /api/admin/analytics:
+    get:
+      summary: Retrieve event occupancy, reservation value and captured revenue metrics
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Analytics summary
+  /api/admin/analytics/export.csv:
+    get:
+      summary: Export formula-sanitized CSV analytics report
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: CSV report attachment
+  /api/admin/audit-logs:
+    get:
+      summary: List administrative audit trail records
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Chronological audit logs
 components:
   parameters:
     EventId:

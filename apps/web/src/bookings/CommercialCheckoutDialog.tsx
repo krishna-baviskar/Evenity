@@ -92,13 +92,18 @@ export function CommercialCheckoutDialog({
     return () => window.clearInterval(timer);
   }, []);
 
+  const seatKey = seatIds?.join('\0') ?? '';
+
   useEffect(() => {
     let cancelled = false;
+    const requestedSeats = seatKey ? seatKey.split('\0') : undefined;
     setBusy(true);
     setError(undefined);
 
     void Promise.all([
-      api.call((token) => createHoldRequest(token, event.id, tickets, seatIds)),
+      api.call((token) =>
+        createHoldRequest(token, event.id, tickets, requestedSeats),
+      ),
       api
         .call((token) => listFoodProducts(token, event.id))
         .catch(() => ({ products: [] })),
@@ -136,7 +141,7 @@ export function CommercialCheckoutDialog({
     return () => {
       cancelled = true;
     };
-  }, [api, event.category, event.id, seatIds, tickets]);
+  }, [api, event.category, event.id, seatKey, tickets]);
 
   async function cancelAndRelease() {
     if (hold && hold.status === 'ACTIVE' && step !== 'done') {
