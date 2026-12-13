@@ -481,7 +481,7 @@ Thanks to [TMDB](https://www.themoviedb.org/) for catalogue metadata and Google 
 
 <div align="center">
 
-<img src="docs/logo/Cream-Gold_Ticket_Emblem_on_Navy.png" alt="Evenity" width="56" />
+<img src="docs/logo/Cream-Gold Ticket Emblem on Navy.png" alt="Evenity" width="56" />
 
 **Evenity** · Go Beyond. Go Live.
 
