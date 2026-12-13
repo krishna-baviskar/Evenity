@@ -13,6 +13,28 @@ import {
 
 const signedIn = () => Response.json({ user: admin, token: 'admin-token' });
 
+test('expands the admin auditorium without losing the event draft', async () => {
+  mockApi((url) =>
+    url.endsWith('/login') ? signedIn() : Response.json({ events: [] }),
+  );
+  const { user } = renderApp('/admin/events/new');
+  await fillLogin(user, admin.email);
+  const input = await screen.findByLabelText<HTMLInputElement>('Event name');
+  await user.type(input, 'After the Tide');
+  const preview = screen.getByRole('region', { name: 'Auditorium preview' });
+  await user.click(screen.getByRole('button', { name: 'Hide event editor' }));
+  expect(
+    screen.queryByRole('complementary', { name: 'Event editor' }),
+  ).toBeNull();
+  expect(screen.getByRole('region', { name: 'Auditorium preview' })).toBe(
+    preview,
+  );
+  await user.click(screen.getByRole('button', { name: 'Show event editor' }));
+  expect(screen.getByLabelText<HTMLInputElement>('Event name').value).toBe(
+    'After the Tide',
+  );
+});
+
 test.each(['theatre', 'concert', 'conference'])(
   'publishes the configured %s draft and generated capacity in the event request',
   async (venueType) => {
