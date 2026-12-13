@@ -4,9 +4,27 @@
 
 Evenity is an event ticket booking system for Incubyte’s TDD Kata. Its React app lets customers discover events and manage tickets, and lets administrators publish events and manage inventory. Express and PostgreSQL handle accounts, availability and committed booking records.
 
-## Development status
+## Explore Evenity
 
-On `visual/cinema-booking`, the administrator can publish a performance and select it in the Command Centre. A customer in a separate session can discover it, reserve an assigned seat and reopen the ticket in My Bookings. The verification follows one event UUID through both accounts and PostgreSQL. [Publication, booking and cancellation evidence](reports/event-publication.md)
+[Live application](https://eveniity.vercel.app) · [Engineering documentation](docs/README.md) · [Customer guide](docs/USER-GUIDE.md) · [Administrator guide](docs/ADMIN-GUIDE.md)
+
+A guest can discover performances before signing in. Customers can reserve general-admission tickets or assigned seats, reopen a digital pass, and cancel an eligible booking. Administrators publish performances, configure venues and operate check-in. The event transaction ties the customer-facing seat count to the booking record.
+
+```mermaid
+flowchart LR
+  Guest[Browser] --> Web[React and Vite]
+  Web --> API[Express modular monolith]
+  API --> DB[(PostgreSQL)]
+  Google[Google Identity Services] --> Web
+  TMDB[TMDB metadata] --> CLI[Catalogue commands]
+  CLI --> DB
+```
+
+For implementation details, see the [technology stack](docs/TECH-STACK.md), [API reference](docs/API-REFERENCE.md), [schema](docs/DATABASE-SCHEMA.md), [CLI commands](docs/CLI-REFERENCE.md) and [deployment guide](docs/DEPLOYMENT.md). The [limitations](docs/KNOWN-LIMITATIONS.md) distinguish sandbox payments and recorded test evidence from live operational guarantees.
+
+## Development milestones
+
+The administrator can publish a performance and select it in the Command Centre. A customer in a separate session can discover it, reserve an assigned seat and reopen the ticket in My Bookings. The verification follows one event UUID through both accounts and PostgreSQL. [Publication, booking and cancellation evidence](reports/event-publication.md)
 
 Milestones A and B are ready for developer visual review. Customers can inspect the full-screen cinema, preview a seat and reserve it through confirmation. General-admission screenings use their saved layout for sightlines and sell tickets by quantity. The review includes twelve Edge captures and PostgreSQL-backed journeys through both booking URLs. [1440 × 900 overview](docs/screenshots/cinema-gate/01-overview.png) · [Visual gate report and reproduction](reports/cinema-visual-gate.md)
 
@@ -364,3 +382,7 @@ In Phase 7, Antigravity implemented the universal procedural Three.js / React Th
 In Phase 8, Antigravity stabilized the discovery baseline (`f17c5c4`), added automatic Prisma client generation to `@evenity/api` builds, refined workspace typography and proportions across discovery, checkout, wallet and Command Centre, added inline interactive 3D venue stages on `/events` and `/admin` plus 3D titanium pass showcases on `/bookings` and `/offers`, added two-seat geometric viewpoint comparison and user-selectable rendering modes, and implemented the commercial entertainment expansion across four RED-GREEN cycles: reusable venues and halls, multi-showtime occurrence scheduling with hall turnaround overlap checks, seat-class pricing and server-clocked 5-minute temporary seat holds, food and beverage stock concurrency, promotional coupons, idempotent commercial orders, HMAC-SHA256 sandbox payment verification and webhook deduplication, late-capture refund reconciliation without overselling, PII-free signed QR digital passes, atomic single-entry gate check-in, verified reviews, persistent notifications, financial vs. reservation analytics, formula-sanitized CSV exports, and administrative audit logs. [Phase 8 verification](reports/phase-8.md)
 
 **Developer reflection to complete before submission.** Record any prior ChatGPT planning or other AI use that contributed, with the corresponding original sessions. Describe where each tool helped, what you reviewed or changed, and how its use affected your workflow. Use examples from your own work and be ready to discuss them in the interview.
+
+## Author and acknowledgements
+
+Krishna Baviskar maintains Evenity for the Incubyte TDD Kata. The project uses TMDB metadata for catalogue enrichment and Google Identity Services for optional sign-in. The AI usage notes above record tool contributions.
