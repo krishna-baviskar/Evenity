@@ -1,0 +1,16 @@
+Artwork for the Evenity sample programme
+
+Metropolis: Boris Bilinski, French film poster. Wikimedia Commons.
+https://commons.wikimedia.org/wiki/File:Boris_Bilinski_(1900-1948)_Plakat_f%C3%BCr_den_Film_Metropolis_(3).jpg
+The General: United Artists theatrical poster. Wikimedia Commons.
+https://commons.wikimedia.org/wiki/File:The_General_(1926)_-_Movie_Poster_2.png
+College: H. C. Miner Litho Co. theatrical poster. Wikimedia Commons.
+https://commons.wikimedia.org/wiki/File:Keaton_College_1927_H_C_Miner.jpg
+
+After Hours Club and Open Air Sessions use illustrative Unsplash photographs.
+https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3
+https://images.unsplash.com/photo-1501386761578-eac5c94b800a
+
+The venues, performances, prices and showtimes are Evenity sample listings.
+To install next month's edition in the local development database, run from the repository root:
+node --env-file=.env apps/api/src/commands/seed-repertoire.ts

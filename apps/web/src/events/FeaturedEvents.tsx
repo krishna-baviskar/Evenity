@@ -8,6 +8,7 @@ import {
   MapPin,
   Ticket,
 } from 'lucide-react';
+import './poster-wall.css';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatInr } from '../lib/money.ts';
@@ -19,14 +20,23 @@ import { eventArtwork } from './event-artwork.ts';
 import { EventDetailsButton } from './EventDetailsButton.tsx';
 
 export function FeaturedEvents({
-  events,
+  events: performances,
   now,
   onView,
+  onPublicDetails,
 }: {
   events: EventDetails[];
   now: number;
   onView(id: string): void;
+  onPublicDetails?(event: EventDetails): void;
 }) {
+  const seen = new Set<string>();
+  const events = performances.filter((item) => {
+    const key = item.seriesId ?? item.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const [chosen, setChosen] = useState<string>();
   const [liveStage, setLiveStage] = useState(false);
   const index = Math.max(
@@ -35,6 +45,11 @@ export function FeaturedEvents({
   );
   const event = events[index];
   if (!event) return null;
+  const screenings = event.seriesId
+    ? performances
+        .filter((item) => item.seriesId === event.seriesId)
+        .sort((a, b) => a.dateTime.localeCompare(b.dateTime))
+    : [];
   const unavailable = eventAvailability(event, now);
   function move(direction: number) {
     setChosen(events[(index + direction + events.length) % events.length]!.id);
@@ -42,11 +57,34 @@ export function FeaturedEvents({
   return (
     <section
       className={
-        'featured-event' + (liveStage ? ' featured-event-stage-open' : '')
+        'featured-event poster-feature' +
+        (liveStage ? ' featured-event-stage-open' : '')
       }
       aria-label="Featured events"
     >
-      <img className="featured-art" alt="" src={eventArtwork(event.category)} />
+      <div className="poster-rail">
+        {events.map((item, i) => {
+          let offset = (i - index + events.length) % events.length;
+          if (offset > events.length / 2) offset -= events.length;
+          if (Math.abs(offset) > 2) return null;
+          return (
+            <button
+              type="button"
+              key={item.id}
+              data-position={offset}
+              className="rail-poster"
+              aria-label={'Feature ' + item.name}
+              aria-pressed={offset === 0}
+              onClick={() => setChosen(item.id)}
+            >
+              <img src={item.posterUrl || eventArtwork(item.category)} alt="" />
+              {(!item.posterUrl || item.category !== 'cinema') && (
+                <span aria-hidden="true">{item.name}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
       <div className="featured-content">
         <span className="display-category">
           <Ticket size={13} />
@@ -69,6 +107,24 @@ export function FeaturedEvents({
             From {formatInr(event.ticketPriceMinor)}
           </span>
         </div>
+        {screenings.length > 1 && (
+          <nav
+            className="screening-times"
+            aria-label={'Screenings of ' + event.name}
+          >
+            {screenings.map((show) =>
+              eventAvailability(show, now) ? (
+                <span key={show.id}>
+                  <Time value={show.dateTime} /> ? Unavailable
+                </span>
+              ) : (
+                <Link key={show.id} to={'/book/' + show.id}>
+                  <Time value={show.dateTime} />
+                </Link>
+              ),
+            )}
+          </nav>
+        )}
         <div className="actions">
           {unavailable ? (
             <button className="button" disabled>
@@ -79,16 +135,27 @@ export function FeaturedEvents({
               Book tickets <ArrowRight size={14} />
             </Link>
           )}
-          <EventDetailsButton event={event} now={now} onView={onView} />
-          <button
-            type="button"
-            className="button button-secondary"
-            aria-pressed={liveStage}
-            onClick={() => setLiveStage((v) => !v)}
-          >
-            <Box size={14} />
-            {liveStage ? 'Hide 3D stage' : 'Interactive 3D stage'}
-          </button>
+          {onPublicDetails ? (
+            <button
+              className="button button-secondary"
+              onClick={() => onPublicDetails(event)}
+            >
+              View details
+            </button>
+          ) : (
+            <EventDetailsButton event={event} now={now} onView={onView} />
+          )}
+          {!onPublicDetails && (
+            <button
+              type="button"
+              className="button button-secondary"
+              aria-pressed={liveStage}
+              onClick={() => setLiveStage((v) => !v)}
+            >
+              <Box size={14} />
+              {liveStage ? 'Hide 3D stage' : 'Interactive 3D stage'}
+            </button>
+          )}
         </div>
       </div>
       {liveStage && (

@@ -38,8 +38,15 @@ test('the featured carousel links each administrator-created event to its own bo
   await user.click(
     within(feature).getByRole('button', { name: 'Next featured event' }),
   );
-  expect(within(feature).getByRole('button', {name:'Feature Second performance'}).querySelector('img')?.getAttribute('src')).toBe(second.posterUrl);
-  expect(within(feature).getByText(second.name)).toBeTruthy();
+  expect(
+    within(feature)
+      .getByRole('button', { name: 'Feature Second performance' })
+      .querySelector('img')
+      ?.getAttribute('src'),
+  ).toBe(second.posterUrl);
+  expect(
+    within(feature).getByText(second.name, { selector: '.feature-title' }),
+  ).toBeTruthy();
   expect(
     within(feature)
       .getByRole('link', { name: 'Book tickets' })

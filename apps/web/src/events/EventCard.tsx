@@ -35,7 +35,11 @@ export function EventCard({
   return (
     <article className="event-card" aria-labelledby={titleId}>
       <div className="event-card-band" data-category={event.category}>
-        <img src={eventArtwork(event.category)} loading="lazy" alt="" />
+        <img
+          src={event.posterUrl || eventArtwork(event.category)}
+          loading="lazy"
+          alt=""
+        />
         <span className="category">{event.category}</span>
         <span className="event-code">{event.eventCode}</span>
       </div>

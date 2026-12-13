@@ -240,7 +240,7 @@ function BookingWorkflow({ id }: { id: string }) {
           <header className="page-heading">
             <img
               className="booking-poster"
-              src={eventArtwork(event.category)}
+              src={event.posterUrl || eventArtwork(event.category)}
               alt=""
             />
             <p className="eyebrow">
