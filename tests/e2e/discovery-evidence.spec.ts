@@ -57,7 +57,7 @@ test('captures customer discovery and verifies independent rails and booking des
     },
   };
   await system.createEvent(assigned);
-  await open(page, system, '/events');
+  await open(page, system, '/login');
   await signIn(page, system.customer);
   await expect(
     page.getByRole('region', { name: 'Recently Added Events', exact: true }),

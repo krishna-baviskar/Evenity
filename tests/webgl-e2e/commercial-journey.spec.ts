@@ -126,7 +126,7 @@ test('completes commercial admin-to-customer 3D journey with holds, food, promo,
   const buyer = await customerContext.newPage();
   buyer.on('pageerror', (err) => pageErrors.push(err.message));
 
-  await open(buyer, system, '/events');
+  await open(buyer, system, '/login');
   await signIn(buyer, system.customer);
   await expect(
     buyer.getByRole('heading', { name: 'Upcoming events' }),

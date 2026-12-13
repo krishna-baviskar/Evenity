@@ -82,7 +82,7 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
       try {
         const buyer = await context.newPage();
         await system.register(system.customer);
-        await open(buyer, system, '/events');
+        await open(buyer, system, '/login');
         await signIn(buyer, system.customer);
         await expect(buyer.getByRole('article').first()).toBeVisible();
         await open(page, system, '/admin');

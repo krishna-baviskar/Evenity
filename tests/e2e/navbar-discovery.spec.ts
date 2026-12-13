@@ -8,7 +8,7 @@ test('search and filters open from the customer navbar', async ({
   context,
 }) => {
   await system.register(system.customer);
-  await open(page, system, '/events');
+  await open(page, system, '/login');
   await signIn(page, system.customer);
   const header = page.locator('.customer-nav');
   await expect(
@@ -82,6 +82,10 @@ test('search and filters open from the customer navbar', async ({
     page.getByRole('link', { name: 'Book tickets for Pune Winter Live' }),
   ).toBeVisible();
   await page.reload();
+  await header
+    .getByTestId('guest-auth-controls')
+    .getByRole('link', { name: 'Sign in' })
+    .click();
   await signIn(page, system.customer);
   await expect(header.getByRole('button', { name: 'Pune' })).toBeVisible();
   await page.keyboard.press('Control+k');

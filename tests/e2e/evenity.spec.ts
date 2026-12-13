@@ -299,7 +299,7 @@ test('rejects an in-flight availability conflict with real inventory changes', a
   });
   await system.register(system.customer);
   await system.register(system.secondCustomer);
-  await open(page, system, '/events');
+  await open(page, system, '/login');
   await signIn(page, system.customer);
   await review(page, event.name, '2');
   const competitor = await system.token(system.secondCustomer);
@@ -324,7 +324,7 @@ test('reconciles a committed booking when its HTTP response is lost', async ({
   system,
 }) => {
   await system.register(system.customer);
-  await open(page, system, '/events');
+  await open(page, system, '/login');
   await signIn(page, system.customer);
   await review(page, sampleConcert.name, '2');
   await page.route('**/api/events/*/book', async (route) => {
@@ -397,6 +397,14 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   await capture(page, 'mobile-landing');
   const browse = page.getByRole('link', { name: 'Explore Events' }).first();
   await browse.focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('article', { name: sampleConcert.name }),
+  ).toBeVisible();
+  const guestSignIn = page
+    .getByTestId('guest-auth-controls')
+    .getByRole('link', { name: 'Sign in' });
+  await guestSignIn.focus();
   await page.keyboard.press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Welcome back.' }),
