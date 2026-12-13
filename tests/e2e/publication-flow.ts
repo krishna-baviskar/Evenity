@@ -225,11 +225,14 @@ export function verifyPublication(rendering: 'WebGL' | 'accessible') {
         await buyer
           .getByRole('link', { name: 'Discover events', exact: true })
           .click();
+        await buyer.getByRole('button', { name: 'Select City' }).click();
+        await buyer
+          .getByRole('button', { name: 'Mumbai', exact: true })
+          .click();
+        await buyer.getByRole('button', { name: 'Advanced filters' }).click();
         await buyer.getByLabel('Event name').fill(name);
-        await buyer.getByRole('button', { name: 'More filters' }).click();
-        await buyer.getByLabel('City', { exact: true }).fill('Mumbai');
         await buyer.getByLabel('Event code', { exact: true }).fill(code);
-        await buyer.getByRole('button', { name: 'Search events' }).click();
+        await buyer.getByRole('button', { name: 'Apply filters' }).click();
         await expect(buyer.getByRole('article')).toHaveCount(1);
         const bookingLink = eventCard.getByRole('link', {
           name: 'Book tickets for ' + name,

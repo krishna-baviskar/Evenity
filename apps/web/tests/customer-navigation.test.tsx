@@ -43,13 +43,14 @@ test('keeps the same three destinations across discovery, checkout and the walle
   await user.click(tab('Booking'));
   await screen.findByRole('heading', { name: concert.name });
   active('Booking');
-  await user.click(screen.getByRole('link', { name: 'Search events' }));
+  await user.click(screen.getByRole('button', { name: 'Search events' }));
   await waitFor(() =>
     expect(document.activeElement).toBe(
-      screen.getByRole('searchbox', { name: 'Event name' }),
+      screen.getByRole('searchbox', { name: 'Search experiences' }),
     ),
   );
-  active('Events');
+  active('Booking');
+  await user.click(screen.getByRole('button', { name: 'Close search' }));
   expect(screen.getByRole('button', { name: 'Appearance' })).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Profile' }));
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();

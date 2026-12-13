@@ -168,6 +168,9 @@ export async function findUpcomingEvents(
     dateTime,
     ticketPriceMinor,
   };
+  if (filters.availability)
+    where.seatsAvailable = filters.availability === 'available' ? { gt: 0 } : 0;
+  if (filters.bookingMode) where.bookingMode = filters.bookingMode;
   for (const key of ['city', 'genre', 'language'] as const) {
     if (filters[key])
       where[key] = { equals: filters[key], mode: 'insensitive' };
@@ -184,9 +187,25 @@ export async function findUpcomingEvents(
   if (filters.sort === 'price-asc') orderBy.push({ ticketPriceMinor: 'asc' });
   if (filters.sort === 'price-desc') orderBy.push({ ticketPriceMinor: 'desc' });
   orderBy.push({ dateTime: 'asc' }, { id: 'asc' });
+  if (filters.q) {
+    const contains = literalSubstring(filters.q);
+    where.OR = [
+      'name',
+      'eventCode',
+      'category',
+      'venue',
+      'city',
+      'language',
+      'genre',
+      'performer',
+      'organizer',
+      'synopsis',
+    ].map((key) => ({ [key]: contains }));
+  }
   if (favouritesOnly) where.favourites = { some: { userId } };
   const events = await database.event.findMany({
     where,
+    ...(filters.limit && { take: filters.limit }),
     orderBy,
     select: {
       ...eventFields,
@@ -218,6 +237,9 @@ export async function findPublicUpcomingEvents(
     dateTime,
     ticketPriceMinor,
   };
+  if (filters.availability)
+    where.seatsAvailable = filters.availability === 'available' ? { gt: 0 } : 0;
+  if (filters.bookingMode) where.bookingMode = filters.bookingMode;
   for (const key of ['city', 'genre', 'language'] as const) {
     if (filters[key])
       where[key] = { equals: filters[key], mode: 'insensitive' };

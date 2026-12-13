@@ -102,8 +102,8 @@ test('customer registers, searches, books, cancels and verifies the restored sea
   await capture(page, 'discovery');
   await accessibility(page);
 
+  await page.getByRole('button', { name: 'Advanced filters' }).click();
   await page.getByLabel('Event name').fill('Neon');
-  await page.getByRole('button', { name: 'More filters' }).click();
   await page.getByLabel('Venue').fill('Orbit');
   await page.getByLabel('Category', { exact: true }).fill('concert');
   await page.getByLabel('From date').fill('2027-01-15');
@@ -115,7 +115,7 @@ test('customer registers, searches, books, cancels and verifies the restored sea
       response.url().includes('/api/events/search?') &&
       response.status() === 200,
   );
-  await page.getByRole('button', { name: 'Search events' }).click();
+  await page.getByRole('button', { name: 'Apply filters' }).click();
   await search;
   await expect(page.getByRole('article')).toHaveCount(1);
   await review(page, sampleConcert.name, '2');

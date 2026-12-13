@@ -26,7 +26,7 @@ import {
 import {
   addSeatsSchema,
   createEventSchema,
-  eventSearchSchema,
+  customerSearchSchema,
   parseEventId,
   updateEventSchema,
 } from './event-input.ts';
@@ -249,7 +249,7 @@ export function createEventRouter(
     } catch {
       throw new InvalidRequest(invalidQueryMessage);
     }
-    const query = eventSearchSchema.safeParse(request.query);
+    const query = customerSearchSchema.safeParse(request.query);
     if (!query.success) throw new InvalidRequest(invalidQueryMessage);
 
     const body: EventListResponse = {

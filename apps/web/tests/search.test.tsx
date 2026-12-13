@@ -23,7 +23,7 @@ test('combines filters using exact paise and inclusive/exclusive local date boun
   const { user, router } = renderApp('/events');
   await fillLogin(user);
   await screen.findByRole('heading', { name: concert.name });
-  await user.click(screen.getByRole('button', { name: 'More filters' }));
+  await user.click(screen.getByRole('button', { name: 'Advanced filters' }));
   await user.type(screen.getByLabelText('Event name'), 'Midnight');
   await user.type(screen.getByLabelText('Venue'), 'Orbit');
   await user.type(screen.getByLabelText('Category'), 'concert');
@@ -35,7 +35,7 @@ test('combines filters using exact paise and inclusive/exclusive local date boun
   });
   await user.type(screen.getByLabelText('Minimum price (₹)'), '0.29');
   await user.type(screen.getByLabelText('Maximum price (₹)'), '1250.25');
-  await user.click(screen.getByRole('button', { name: 'Search events' }));
+  await user.click(screen.getByRole('button', { name: 'Apply filters' }));
 
   const search = fetch.mock.calls.find(([url]) =>
     url.includes('/events/search?'),
@@ -54,6 +54,7 @@ test('combines filters using exact paise and inclusive/exclusive local date boun
   expect(router.state.location.search).toContain('minPrice=0.29');
   await user.click(screen.getByRole('button', { name: 'Clear filters' }));
   expect(router.state.location.search).toBe('');
+  await user.click(screen.getByRole('button', { name: 'Advanced filters' }));
   expect((screen.getByLabelText('Event name') as HTMLInputElement).value).toBe(
     '',
   );
@@ -73,13 +74,17 @@ test('cancels the old query and renders only the response for the active search'
   });
   const { user } = renderApp('/events');
   await fillLogin(user);
+  await user.click(
+    await screen.findByRole('button', { name: 'Advanced filters' }),
+  );
   await user.type(await screen.findByLabelText('Event name'), 'first');
-  await user.click(screen.getByRole('button', { name: 'Search events' }));
+  await user.click(screen.getByRole('button', { name: 'Apply filters' }));
   await screen.findByText('Searching events…');
+  await user.click(screen.getByRole('button', { name: 'Advanced filters' }));
   const query = screen.getByLabelText('Event name');
   await user.clear(query);
   await user.type(query, 'second');
-  await user.click(screen.getByRole('button', { name: 'Search events' }));
+  await user.click(screen.getByRole('button', { name: 'Apply filters' }));
   await screen.findByText('No matching events');
   expect(previousSignal?.aborted).toBe(true);
   await act(async () => older.resolve(allEvents()));
@@ -96,19 +101,21 @@ test('surfaces search failures and rejects inverted price ranges before sending 
   );
   const { user } = renderApp('/events');
   await fillLogin(user);
+  await user.click(
+    await screen.findByRole('button', { name: 'Advanced filters' }),
+  );
   const name = await screen.findByLabelText('Event name');
-  await user.click(screen.getByRole('button', { name: 'More filters' }));
   await user.type(name, 'Orbit');
   await user.type(screen.getByLabelText('Minimum price (₹)'), '99');
   const max = screen.getByLabelText('Maximum price (₹)');
   await user.type(max, '18');
-  await user.click(screen.getByRole('button', { name: 'Search events' }));
+  await user.click(screen.getByRole('button', { name: 'Apply filters' }));
   expect(
     await screen.findByText('Maximum price must be at least the minimum.'),
   ).toBeTruthy();
   expect(fetch.mock.calls.some(([url]) => url.includes('/search'))).toBe(false);
   await user.clear(max);
-  await user.click(screen.getByRole('button', { name: 'Search events' }));
+  await user.click(screen.getByRole('button', { name: 'Apply filters' }));
   expect(await screen.findByText('We could not search events.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
   await waitFor(() =>

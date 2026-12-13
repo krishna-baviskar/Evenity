@@ -1,3 +1,4 @@
+import { DiscoveryTools } from '../events/DiscoveryTools.tsx';
 import { CityChooser } from '../events/CityChooser.tsx';
 import {
   Aperture,
@@ -8,7 +9,6 @@ import {
   LogOut,
   LayoutDashboard,
   Moon,
-  Search,
   Sun,
   Ticket,
 } from 'lucide-react';
@@ -135,18 +135,7 @@ export function CustomerNavigation({
       >
         {tab !== 'admin' && (
           <>
-            <Link
-              to={{
-                pathname: '/events',
-                search: tab === 'events' ? location.search : '',
-                hash: '#event-search',
-              }}
-              className="customer-tool"
-              aria-label="Search events"
-              title="Search events"
-            >
-              <Search />
-            </Link>
+            <DiscoveryTools />
             <CityChooser />
             <NotificationBell
               open={menu === 'notifications'}

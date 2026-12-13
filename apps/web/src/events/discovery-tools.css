@@ -73,3 +73,108 @@
     transition: none;
   }
 }
+.dialog:has(.discovery-search),
+.dialog:has(.discovery-drawer) {
+  color: var(--nav-ink);
+  background: var(--nav-panel);
+  pointer-events: auto;
+  position: fixed;
+  max-height: 100dvh;
+  box-sizing: border-box;
+}
+.dialog:has(.discovery-search) {
+  inset: 0;
+  margin: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  border-radius: 0;
+  padding: clamp(24px, 6vw, 80px) max(20px, calc((100vw - 740px) / 2));
+}
+.dialog:has(.discovery-drawer) {
+  margin: 0 0 0 auto;
+  inset: 0;
+  width: min(500px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  overflow-y: auto;
+}
+.discovery-search {
+  display: grid;
+  gap: 1rem;
+}
+.discovery-scope,
+.discovery-results a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.discovery-search button,
+.discovery-drawer .discovery-close {
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--nav-line);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+.discovery-results a {
+  padding: 0.9rem 0.35rem;
+  border-bottom: 1px solid var(--nav-line);
+  text-decoration: none;
+  color: inherit;
+}
+.discovery-results a:is(:hover, :focus-visible) {
+  background: var(--nav-active);
+}
+.discovery-results a span {
+  flex: 1;
+}
+.discovery-results a small {
+  display: block;
+  color: var(--nav-muted);
+}
+.discovery-drawer .filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.discovery-drawer .search-panel {
+  display: block;
+  width: 100%;
+}
+.discovery-drawer .programme-search {
+  display: block;
+}
+.filter-trigger {
+  position: relative;
+}
+.filter-trigger small {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: var(--nav-active);
+  border-radius: 50%;
+  padding: 0 0.25rem;
+}
+@media (max-width: 740px) {
+  .customer-utilities .customer-tool {
+    min-width: 29px;
+    width: 30px;
+    padding: 3px;
+  }
+  .customer-utilities {
+    gap: 2px;
+  }
+}
+.date-presets {
+  grid-column: 1/-1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.date-presets button {
+  margin: 2px;
+}

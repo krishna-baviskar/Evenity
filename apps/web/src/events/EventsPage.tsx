@@ -124,7 +124,37 @@ export default function EventsPage({
             {!favouritesOnly && <Link to="/offers">Offers</Link>}
           </div>
         </header>
-        {!favouritesOnly && (
+        {discovery && Object.keys(filters).some((k) => k !== 'city') && (
+          <section aria-label="Applied filters" className="actions">
+            <strong>
+              {listed.length} matching{' '}
+              {listed.length === 1 ? 'event' : 'events'}
+            </strong>
+            {Object.entries(filters)
+              .filter(([k]) => k !== 'city')
+              .map(([k, v]) => (
+                <button
+                  key={k}
+                  onClick={() => {
+                    const next = new URLSearchParams(params);
+                    next.delete(k);
+                    setParams(next);
+                  }}
+                  aria-label={'Remove ' + k}
+                >
+                  {k} &middot; {v} &times;
+                </button>
+              ))}
+            <button
+              onClick={() =>
+                setParams(filters.city ? { city: filters.city } : {})
+              }
+            >
+              Clear filters
+            </button>
+          </section>
+        )}
+        {choosingEvent && (
           <SearchForm
             values={filters}
             urlErrors={

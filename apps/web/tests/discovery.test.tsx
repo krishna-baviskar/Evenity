@@ -217,15 +217,13 @@ test('restores the selected city for the same customer on returning to discovery
   await user.click(
     await screen.findByRole('button', { name: /Select City|All Cities/i }),
   );
-  await user.click(screen.getByRole('button', { name: 'Pune', exact: true }));
+  await user.click(screen.getByRole('button', { name: 'Pune' }));
   expect(
     fetch.mock.calls.some(([url]) => url === '/api/events/search?city=Pune'),
   ).toBe(true);
   await router.navigate('/bookings');
   await router.navigate('/events');
-  await user.click(
-    await screen.findByRole('button', { name: 'Pune', exact: true }),
-  );
+  await user.click(await screen.findByRole('button', { name: 'Pune' }));
   await user.click(screen.getByRole('button', { name: 'Browse All Cities' }));
   expect(screen.getByRole('button', { name: 'All Cities' })).toBeTruthy();
 });
