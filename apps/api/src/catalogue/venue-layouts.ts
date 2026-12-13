@@ -4,7 +4,9 @@ export function buildCinemaAssignedLayout(options?: {
   rows?: readonly string[];
   vipRecliner?: boolean;
 }): VenueConfiguration {
-  const rowLabels = [...(options?.rows ?? ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'])];
+  const rowLabels = [
+    ...(options?.rows ?? ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']),
+  ];
   const vip = Boolean(options?.vipRecliner);
   return {
     bookingMode: 'ASSIGNED_SEATING',

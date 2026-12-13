@@ -192,10 +192,7 @@ export async function synchronizeTmdbCatalogue(
         const currentValue = ev[field] ?? null;
         const freshValue = freshValues[field];
 
-        if (
-          priorBaseline &&
-          currentHashes[field] !== priorBaseline[field]
-        ) {
+        if (priorBaseline && currentHashes[field] !== priorBaseline[field]) {
           // Admin customized this field after import/last sync -> preserve it!
           preservedAdminCustomizations += 1;
           continue;
@@ -250,7 +247,8 @@ export async function synchronizeTmdbCatalogue(
   return {
     apply,
     scannedEvents: events.length,
-    uniqueMoviesSynced: targetMovieIds.length - missingUpstreamIds.length - failedMovieIds.length,
+    uniqueMoviesSynced:
+      targetMovieIds.length - missingUpstreamIds.length - failedMovieIds.length,
     updatedEvents,
     unchangedEvents,
     preservedAdminCustomizations,

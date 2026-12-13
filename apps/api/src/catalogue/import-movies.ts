@@ -83,7 +83,9 @@ export function buildMovieScreeningPlans(
   const assignedRatio = options.assignedRatio ?? 0.25;
   const totalMovies = options.movies.length;
   const multiScreeningTarget =
-    totalMovies >= 40 ? Math.min(40, Math.floor(totalMovies * 0.2)) : Math.floor(totalMovies * 0.25);
+    totalMovies >= 40
+      ? Math.min(40, Math.floor(totalMovies * 0.2))
+      : Math.floor(totalMovies * 0.25);
 
   const planned: PlannedCatalogueEvent[] = [];
   let skippedExisting = 0;
@@ -133,14 +135,13 @@ export function buildMovieScreeningPlans(
       const gaHall = cityCinemaHalls.find((h) => h.role === 'cinema-classic');
 
       const preferAssigned =
-        s === 0 &&
-        (i === 0 || i < Math.ceil(totalMovies * assignedRatio));
+        s === 0 && (i === 0 || i < Math.ceil(totalMovies * assignedRatio));
       const hall =
         (preferAssigned
           ? i % 3 === 0
-            ? vipHall ?? imaxHall
-            : imaxHall ?? vipHall
-          : gaHall ?? imaxHall) ?? cityCinemaHalls[0]!;
+            ? (vipHall ?? imaxHall)
+            : (imaxHall ?? vipHall)
+          : (gaHall ?? imaxHall)) ?? cityCinemaHalls[0]!;
 
       const useAssigned =
         preferAssigned && hall.layout.bookingMode === 'ASSIGNED_SEATING';
@@ -245,7 +246,8 @@ export interface CatalogueImportOptions {
   rollPastScreenings?: boolean | undefined;
   batchSize?: number | undefined;
   now?: Date | undefined;
-  onBeforeBatchWrite?: ((batchIndex: number) => void | Promise<void>) | undefined;
+  onBeforeBatchWrite?:
+    ((batchIndex: number) => void | Promise<void>) | undefined;
 }
 
 export interface CatalogueImportPlanSummary {
@@ -326,26 +328,14 @@ export async function runCatalogueImport(
     },
   });
 
-  const existingByCode = new Map(
-    existingEvents.map((e) => [e.eventCode, e]),
-  );
+  const existingByCode = new Map(existingEvents.map((e) => [e.eventCode, e]));
   const existingUpcomingSeriesCities = new Set<string>();
   const tracker = new HallScheduleTracker();
   for (const ev of existingEvents) {
     if (ev.deletedAt === null && ev.hallId) {
-      tracker.seed(
-        ev.hallId,
-        ev.dateTime,
-        ev.durationMinutes ?? 120,
-        30,
-      );
+      tracker.seed(ev.hallId, ev.dateTime, ev.durationMinutes ?? 120, 30);
     }
-    if (
-      ev.deletedAt === null &&
-      ev.seriesId &&
-      ev.city &&
-      ev.dateTime > now
-    ) {
+    if (ev.deletedAt === null && ev.seriesId && ev.city && ev.dateTime > now) {
       existingUpcomingSeriesCities.add(`${ev.seriesId}::${ev.city}`);
     }
   }
@@ -466,7 +456,9 @@ export async function runCatalogueImport(
   );
 
   if (Object.keys(persistOutcome.baselines).length > 0) {
-    const existingBaselines = await readSyncBaselineCheckpoint(options.database);
+    const existingBaselines = await readSyncBaselineCheckpoint(
+      options.database,
+    );
     await writeSyncBaselineCheckpoint(
       options.database,
       { ...existingBaselines, ...persistOutcome.baselines },

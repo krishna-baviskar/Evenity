@@ -42,18 +42,19 @@ const CATEGORY_CODE_PREFIX: Readonly<Record<LiveDemoCategory, string>> = {
   'performing arts': 'PARTS',
 };
 
-const CATEGORY_ARTWORK: Readonly<Record<LiveDemoCategory, readonly string[]>> = {
-  concert: [
-    '/programme/concert.jpg',
-    '/programme/repertoire/night-stage.jpg',
-    '/programme/repertoire/live-stage.jpg',
-  ],
-  comedy: ['/programme/comedy.webp'],
-  theatre: ['/programme/theatre.jpg'],
-  musical: ['/programme/musicals.webp'],
-  conference: ['/programme/conference.jpg'],
-  'performing arts': ['/programme/dance.jpg'],
-};
+const CATEGORY_ARTWORK: Readonly<Record<LiveDemoCategory, readonly string[]>> =
+  {
+    concert: [
+      '/programme/concert.jpg',
+      '/programme/repertoire/night-stage.jpg',
+      '/programme/repertoire/live-stage.jpg',
+    ],
+    comedy: ['/programme/comedy.webp'],
+    theatre: ['/programme/theatre.jpg'],
+    musical: ['/programme/musicals.webp'],
+    conference: ['/programme/conference.jpg'],
+    'performing arts': ['/programme/dance.jpg'],
+  };
 
 interface ShowSeed {
   titleBase: string;
@@ -75,7 +76,8 @@ const CONCERT_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 135,
     ageGuidance: '16+',
     organizer: 'Evenity Live Studio (Demo)',
-    blurb: 'Layered electric guitars, analog brass pads, and contemporary percussion in an immersive live set.',
+    blurb:
+      'Layered electric guitars, analog brass pads, and contemporary percussion in an immersive live set.',
   },
   {
     titleBase: 'Raga & Resonance',
@@ -85,7 +87,8 @@ const CONCERT_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 120,
     ageGuidance: 'U',
     organizer: 'Raga Acoustic Works (Demo)',
-    blurb: 'Hindustani classical improvisation woven into modern orchestral strings and acoustic rhythms.',
+    blurb:
+      'Hindustani classical improvisation woven into modern orchestral strings and acoustic rhythms.',
   },
   {
     titleBase: 'Midnight Pulse Analog',
@@ -95,7 +98,8 @@ const CONCERT_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 150,
     ageGuidance: '18+',
     organizer: 'Pulse Soundscapes (Demo)',
-    blurb: 'Live modular synthesizer arrangements paired with synchronized architectural lighting.',
+    blurb:
+      'Live modular synthesizer arrangements paired with synchronized architectural lighting.',
   },
   {
     titleBase: 'Coastal Winds Unplugged',
@@ -105,7 +109,8 @@ const CONCERT_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 110,
     ageGuidance: 'U',
     organizer: 'Harbour Stage Collective (Demo)',
-    blurb: 'Intimate unplugged folk ballads and coastal percussion tailored for resonant concert halls.',
+    blurb:
+      'Intimate unplugged folk ballads and coastal percussion tailored for resonant concert halls.',
   },
   {
     titleBase: 'Deccan Brass & Groove',
@@ -115,7 +120,8 @@ const CONCERT_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 125,
     ageGuidance: '12+',
     organizer: 'Deccan Sound Guild (Demo)',
-    blurb: 'Horn-driven grooves, warm upright bass, and high-energy concert arrangements.',
+    blurb:
+      'Horn-driven grooves, warm upright bass, and high-energy concert arrangements.',
   },
   {
     titleBase: 'Saffron Twilight Live',
@@ -125,7 +131,8 @@ const CONCERT_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 130,
     ageGuidance: 'U',
     organizer: 'Meridian Live Presents (Demo)',
-    blurb: 'Poetic vocal recitals backed by acoustic guitar, tabla, and chamber strings.',
+    blurb:
+      'Poetic vocal recitals backed by acoustic guitar, tabla, and chamber strings.',
   },
   {
     titleBase: 'Bayshore Electric Night',
@@ -135,7 +142,8 @@ const CONCERT_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 140,
     ageGuidance: '12+',
     organizer: 'Orbit Touring Works (Demo)',
-    blurb: 'Upbeat chorus anthems, live percussion solos, and multi-tier stadium lighting.',
+    blurb:
+      'Upbeat chorus anthems, live percussion solos, and multi-tier stadium lighting.',
   },
   {
     titleBase: 'Hooghly Echoes Tour',
@@ -145,7 +153,8 @@ const CONCERT_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 115,
     ageGuidance: 'U',
     organizer: 'Eastern Stage Collective (Demo)',
-    blurb: 'Story-driven acoustic songs blending eastern folk melodies with modern harmonies.',
+    blurb:
+      'Story-driven acoustic songs blending eastern folk melodies with modern harmonies.',
   },
 ];
 
@@ -158,7 +167,8 @@ const COMEDY_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 85,
     ageGuidance: '16+',
     organizer: 'Spotlight Comedy Guild (Demo)',
-    blurb: 'Sharp stories about commuter rail chaos, family group chats, and midnight hostel cooking.',
+    blurb:
+      'Sharp stories about commuter rail chaos, family group chats, and midnight hostel cooking.',
   },
   {
     titleBase: 'Ctrl+Alt+Laugh',
@@ -168,7 +178,8 @@ const COMEDY_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 80,
     ageGuidance: '16+',
     organizer: 'Spotlight Comedy Guild (Demo)',
-    blurb: 'Stand-up reflections on remote work standups, smart home mishaps, and city traffic.',
+    blurb:
+      'Stand-up reflections on remote work standups, smart home mishaps, and city traffic.',
   },
   {
     titleBase: 'Chai & Punchlines',
@@ -178,7 +189,8 @@ const COMEDY_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 90,
     ageGuidance: '12+',
     organizer: 'Deccan Laugh House (Demo)',
-    blurb: 'Fast-paced Marathi storytelling on neighbourhood cricket, weddings, and housing society meetings.',
+    blurb:
+      'Fast-paced Marathi storytelling on neighbourhood cricket, weddings, and housing society meetings.',
   },
   {
     titleBase: 'Two Mics No Filter',
@@ -188,7 +200,8 @@ const COMEDY_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 95,
     ageGuidance: '18+',
     organizer: 'Improv Basement Club (Demo)',
-    blurb: 'Unscripted audience-prompted scenes and musical comedy skits built live on stage.',
+    blurb:
+      'Unscripted audience-prompted scenes and musical comedy skits built live on stage.',
   },
   {
     titleBase: 'Filter Kaapi Chronicles',
@@ -198,7 +211,8 @@ const COMEDY_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 85,
     ageGuidance: '12+',
     organizer: 'Southside Comedy Room (Demo)',
-    blurb: 'Warm observational humour covering engineering hostels, cricket debates, and cinema tropes.',
+    blurb:
+      'Warm observational humour covering engineering hostels, cricket debates, and cinema tropes.',
   },
   {
     titleBase: 'Bengaluru Gridlock Diaries',
@@ -208,7 +222,8 @@ const COMEDY_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 80,
     ageGuidance: '16+',
     organizer: 'Garden City Comedy (Demo)',
-    blurb: 'Wry observations on tech jargon, coffee snobbery, and finding a cab during monsoon showers.',
+    blurb:
+      'Wry observations on tech jargon, coffee snobbery, and finding a cab during monsoon showers.',
   },
 ];
 
@@ -221,7 +236,8 @@ const THEATRE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 125,
     ageGuidance: '12+',
     organizer: 'Meridian Theatre Trust (Demo)',
-    blurb: 'A chamber drama set inside a coastal lighthouse where three siblings settle a decade-old secret.',
+    blurb:
+      'A chamber drama set inside a coastal lighthouse where three siblings settle a decade-old secret.',
   },
   {
     titleBase: 'Wada Chirebandi Revisited',
@@ -231,7 +247,8 @@ const THEATRE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 145,
     ageGuidance: 'U',
     organizer: 'Sahyadri Stage Works (Demo)',
-    blurb: 'An evocative family drama exploring heritage, ambition, and reconciliation under one courtyard roof.',
+    blurb:
+      'An evocative family drama exploring heritage, ambition, and reconciliation under one courtyard roof.',
   },
   {
     titleBase: 'Paper Lanterns at Dusk',
@@ -241,7 +258,8 @@ const THEATRE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 115,
     ageGuidance: '12+',
     organizer: 'Rangmanch Ensemble (Demo)',
-    blurb: 'Ensemble theatre weaving live foley sound design with poetic monologue in an intimate proscenium.',
+    blurb:
+      'Ensemble theatre weaving live foley sound design with poetic monologue in an intimate proscenium.',
   },
   {
     titleBase: 'The Clockmaker of Park Street',
@@ -251,7 +269,8 @@ const THEATRE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 130,
     ageGuidance: '12+',
     organizer: 'Bengal Stage Collective (Demo)',
-    blurb: 'A gripping theatrical mystery set in a 1950s clock shop where every chime reveals a clue.',
+    blurb:
+      'A gripping theatrical mystery set in a 1950s clock shop where every chime reveals a clue.',
   },
   {
     titleBase: 'Letters Never Posted',
@@ -261,7 +280,8 @@ const THEATRE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 110,
     ageGuidance: 'U',
     organizer: 'Meridian Theatre Trust (Demo)',
-    blurb: 'Two retired postmasters discover an attic chest of unsent letters and set out to deliver them.',
+    blurb:
+      'Two retired postmasters discover an attic chest of unsent letters and set out to deliver them.',
   },
 ];
 
@@ -274,7 +294,8 @@ const MUSICAL_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 145,
     ageGuidance: 'U',
     organizer: 'Aurora Musical Productions (Demo)',
-    blurb: 'A full-stage musical featuring live pit percussion, choreographed ensembles, and illuminated sets.',
+    blurb:
+      'A full-stage musical featuring live pit percussion, choreographed ensembles, and illuminated sets.',
   },
   {
     titleBase: 'Sangeet Sagar: The Journey',
@@ -284,7 +305,8 @@ const MUSICAL_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 150,
     ageGuidance: 'U',
     organizer: 'Navrang Stage Studio (Demo)',
-    blurb: 'Original theatrical ballads and grand choral choreography celebrating travelling theatre companies.',
+    blurb:
+      'Original theatrical ballads and grand choral choreography celebrating travelling theatre companies.',
   },
   {
     titleBase: 'Velvet Curtains & Brass',
@@ -294,7 +316,8 @@ const MUSICAL_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 135,
     ageGuidance: '12+',
     organizer: 'West Stage Guild (Demo)',
-    blurb: 'A backstage comedy-musical packed with brass fanfares, tap choreography, and quick-change staging.',
+    blurb:
+      'A backstage comedy-musical packed with brass fanfares, tap choreography, and quick-change staging.',
   },
   {
     titleBase: 'Monsoon Melodies Live',
@@ -304,7 +327,8 @@ const MUSICAL_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 130,
     ageGuidance: 'U',
     organizer: 'Aurora Musical Productions (Demo)',
-    blurb: 'An ensemble musical storytelling production uniting live folk rhythms with dramatic staging.',
+    blurb:
+      'An ensemble musical storytelling production uniting live folk rhythms with dramatic staging.',
   },
 ];
 
@@ -317,7 +341,8 @@ const CONFERENCE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 240,
     ageGuidance: 'U',
     organizer: 'Apex Tech Summits (Demo)',
-    blurb: 'Architectural deep dives into resilient PostgreSQL clusters, event streaming, and zero-downtime deploys.',
+    blurb:
+      'Architectural deep dives into resilient PostgreSQL clusters, event streaming, and zero-downtime deploys.',
   },
   {
     titleBase: 'Design & Spatial Web Summit',
@@ -327,7 +352,8 @@ const CONFERENCE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 210,
     ageGuidance: 'U',
     organizer: 'Apex Design Guild (Demo)',
-    blurb: 'Talks and live demos covering WebGL interfaces, accessible motion systems, and typography craft.',
+    blurb:
+      'Talks and live demos covering WebGL interfaces, accessible motion systems, and typography craft.',
   },
   {
     titleBase: 'Sustainable Cities Conclave',
@@ -337,7 +363,8 @@ const CONFERENCE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 180,
     ageGuidance: 'U',
     organizer: 'Civic Futures Forum (Demo)',
-    blurb: 'Keynote sessions on urban transit corridors, acoustic architecture, and civic cultural hubs.',
+    blurb:
+      'Keynote sessions on urban transit corridors, acoustic architecture, and civic cultural hubs.',
   },
   {
     titleBase: 'Independent Cinema & Sound Lab',
@@ -347,7 +374,8 @@ const CONFERENCE_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 195,
     ageGuidance: 'U',
     organizer: 'Cinema Craft Collective (Demo)',
-    blurb: 'Masterclasses on colour grading, immersive spatial audio mixing, and independent distribution.',
+    blurb:
+      'Masterclasses on colour grading, immersive spatial audio mixing, and independent distribution.',
   },
 ];
 
@@ -360,7 +388,8 @@ const PERFORMING_ARTS_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 105,
     ageGuidance: 'U',
     organizer: 'Aurora Performing Arts (Demo)',
-    blurb: 'Bharatanatyam choreography accompanied by live mridangam, violin, and dynamic stage lighting.',
+    blurb:
+      'Bharatanatyam choreography accompanied by live mridangam, violin, and dynamic stage lighting.',
   },
   {
     titleBase: 'Silk & Silhouette',
@@ -370,7 +399,8 @@ const PERFORMING_ARTS_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 100,
     ageGuidance: 'U',
     organizer: 'Nritya Studio Collective (Demo)',
-    blurb: 'Percussive Kathak footwork paired with contemporary minimalist stage design and ambient strings.',
+    blurb:
+      'Percussive Kathak footwork paired with contemporary minimalist stage design and ambient strings.',
   },
   {
     titleBase: 'Kochi Tide: Movement Piece',
@@ -380,7 +410,8 @@ const PERFORMING_ARTS_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 95,
     ageGuidance: 'U',
     organizer: 'Malabar Arts Trust (Demo)',
-    blurb: 'Physical theatre and fluid contemporary movement inspired by maritime rhythms and folklore.',
+    blurb:
+      'Physical theatre and fluid contemporary movement inspired by maritime rhythms and folklore.',
   },
   {
     titleBase: 'Arias & Acoustic Chamber',
@@ -390,11 +421,14 @@ const PERFORMING_ARTS_SEEDS: readonly ShowSeed[] = [
     durationMinutes: 110,
     ageGuidance: 'U',
     organizer: 'Meridian Arts Society (Demo)',
-    blurb: 'An acoustic evening of chamber opera excerpts, piano duets, and dramatic vocal storytelling.',
+    blurb:
+      'An acoustic evening of chamber opera excerpts, piano duets, and dramatic vocal storytelling.',
   },
 ];
 
-const SEEDS_BY_CATEGORY: Readonly<Record<LiveDemoCategory, readonly ShowSeed[]>> = {
+const SEEDS_BY_CATEGORY: Readonly<
+  Record<LiveDemoCategory, readonly ShowSeed[]>
+> = {
   concert: CONCERT_SEEDS,
   comedy: COMEDY_SEEDS,
   theatre: THEATRE_SEEDS,
@@ -445,9 +479,14 @@ function deterministicUuidV5(seed: string): string {
   ].join('-');
 }
 
-function allocateCategoryCounts(targetCount: number): Record<LiveDemoCategory, number> {
+function allocateCategoryCounts(
+  targetCount: number,
+): Record<LiveDemoCategory, number> {
   const categories = Object.keys(DEMO_EVENT_QUOTAS) as LiveDemoCategory[];
-  const totalQuota = categories.reduce((sum, cat) => sum + DEMO_EVENT_QUOTAS[cat], 0);
+  const totalQuota = categories.reduce(
+    (sum, cat) => sum + DEMO_EVENT_QUOTAS[cat],
+    0,
+  );
 
   if (targetCount === totalQuota) {
     return { ...DEMO_EVENT_QUOTAS };
@@ -464,7 +503,9 @@ function allocateCategoryCounts(targetCount: number): Record<LiveDemoCategory, n
 
   let remaining = Math.max(0, targetCount);
   for (const cat of categories) {
-    const share = Math.floor((targetCount * DEMO_EVENT_QUOTAS[cat]) / totalQuota);
+    const share = Math.floor(
+      (targetCount * DEMO_EVENT_QUOTAS[cat]) / totalQuota,
+    );
     allocated[cat] = share;
     remaining -= share;
   }
@@ -498,12 +539,22 @@ function pickHallForDemoEvent(
     );
   }
   if (category === 'comedy') {
-    return findRole('comedy-studio') ?? findRole('theatre-main') ?? cityHalls[0]!;
+    return (
+      findRole('comedy-studio') ?? findRole('theatre-main') ?? cityHalls[0]!
+    );
   }
-  if (category === 'theatre' || category === 'musical' || category === 'performing arts') {
-    return findRole('theatre-main') ?? findRole('comedy-studio') ?? cityHalls[0]!;
+  if (
+    category === 'theatre' ||
+    category === 'musical' ||
+    category === 'performing arts'
+  ) {
+    return (
+      findRole('theatre-main') ?? findRole('comedy-studio') ?? cityHalls[0]!
+    );
   }
-  return findRole('conference-hall') ?? findRole('theatre-main') ?? cityHalls[0]!;
+  return (
+    findRole('conference-hall') ?? findRole('theatre-main') ?? cityHalls[0]!
+  );
 }
 
 export interface BuildDemoLiveEventsOptions {
@@ -553,12 +604,16 @@ export function buildDemoLiveEventPlans(
 
       const seed = seeds[i % seeds.length]!;
       const cycle = Math.floor(i / seeds.length);
-      const titleSuffix =
-        cycle === 0 ? '' : ` · Edition ${cycle + 1}`;
+      const titleSuffix = cycle === 0 ? '' : ` · Edition ${cycle + 1}`;
       const name = `${seed.titleBase}${titleSuffix}`;
 
       const preferAssigned = i < Math.ceil(count * assignedRatio);
-      const hall = pickHallForDemoEvent(hallsByCity, city, category, preferAssigned);
+      const hall = pickHallForDemoEvent(
+        hallsByCity,
+        city,
+        category,
+        preferAssigned,
+      );
 
       const useAssigned =
         preferAssigned && hall.layout.bookingMode === 'ASSIGNED_SEATING';

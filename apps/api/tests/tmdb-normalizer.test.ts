@@ -9,7 +9,10 @@ import {
   toCinemaEventMetadata,
 } from '../src/integrations/tmdb/normalizer.ts';
 import type { TmdbClient } from '../src/integrations/tmdb/client.ts';
-import type { TmdbMovieDetails, TmdbMovieSummary } from '../src/integrations/tmdb/types.ts';
+import type {
+  TmdbMovieDetails,
+  TmdbMovieSummary,
+} from '../src/integrations/tmdb/types.ts';
 
 const imageSelection = {
   secureBaseUrl: 'https://image.tmdb.org/t/p/',
@@ -17,7 +20,9 @@ const imageSelection = {
   backdropSize: 'w1280',
 };
 
-function makeDetail(overrides: Partial<TmdbMovieDetails> = {}): TmdbMovieDetails {
+function makeDetail(
+  overrides: Partial<TmdbMovieDetails> = {},
+): TmdbMovieDetails {
   return {
     id: 1001,
     title: 'Monsoon Horizon',
@@ -54,18 +59,35 @@ function makeDetail(overrides: Partial<TmdbMovieDetails> = {}): TmdbMovieDetails
     videos: {
       results: [
         { site: 'YouTube', type: 'Teaser', key: 'teaser1234', official: true },
-        { site: 'YouTube', type: 'Trailer', key: 'trailer5678', official: true },
+        {
+          site: 'YouTube',
+          type: 'Trailer',
+          key: 'trailer5678',
+          official: true,
+        },
       ],
     },
     release_dates: {
       results: [
         {
           iso_3166_1: 'US',
-          release_dates: [{ certification: 'PG-13', release_date: '2026-11-01T00:00:00.000Z', type: 3 }],
+          release_dates: [
+            {
+              certification: 'PG-13',
+              release_date: '2026-11-01T00:00:00.000Z',
+              type: 3,
+            },
+          ],
         },
         {
           iso_3166_1: 'IN',
-          release_dates: [{ certification: 'UA 13+', release_date: '2026-11-14T00:00:00.000Z', type: 3 }],
+          release_dates: [
+            {
+              certification: 'UA 13+',
+              release_date: '2026-11-14T00:00:00.000Z',
+              type: 3,
+            },
+          ],
         },
       ],
     },
@@ -120,8 +142,12 @@ describe('TMDB metadata normalization and language mapping', () => {
 
   test('skips adult titles or missing titles and falls back safely when runtime, overview, or artwork are absent', () => {
     const now = new Date('2026-12-13T10:00:00.000Z');
-    expect(normalizeTmdbMovie(makeDetail({ adult: true }), imageSelection, now)).toBeNull();
-    expect(normalizeTmdbMovie(makeDetail({ title: '   ' }), imageSelection, now)).toBeNull();
+    expect(
+      normalizeTmdbMovie(makeDetail({ adult: true }), imageSelection, now),
+    ).toBeNull();
+    expect(
+      normalizeTmdbMovie(makeDetail({ title: '   ' }), imageSelection, now),
+    ).toBeNull();
 
     const sparse = normalizeTmdbMovie(
       makeDetail({
@@ -199,15 +225,15 @@ describe('Balanced TMDB discovery and deduplication', () => {
         pageOf([makeSummary(2, 'en'), makeSummary(3, 'ta')]),
       getPopularMovies: async () =>
         pageOf([makeSummary(1, 'hi'), makeSummary(4, 'te')]),
-      getTopRatedMovies: async () =>
-        pageOf([makeSummary(5, 'ml')]),
+      getTopRatedMovies: async () => pageOf([makeSummary(5, 'ml')]),
       getTrendingMovies: async () =>
         pageOf([makeSummary(1, 'hi'), makeSummary(6, 'mr')]),
       discoverMovies: async (params) => {
         const originalLanguage = params?.originalLanguage;
         if (originalLanguage === 'kn') return pageOf([makeSummary(7, 'kn')]);
         if (originalLanguage === 'bn') return pageOf([makeSummary(8, 'bn')]);
-        if (originalLanguage === 'hi') return pageOf([makeSummary(1, 'hi'), makeSummary(9, 'hi')]);
+        if (originalLanguage === 'hi')
+          return pageOf([makeSummary(1, 'hi'), makeSummary(9, 'hi')]);
         return pageOf([]);
       },
       getMovieDetails: async (id) =>
@@ -215,7 +241,21 @@ describe('Balanced TMDB discovery and deduplication', () => {
           id,
           title: `Film ${id}`,
           original_language:
-            id === 2 ? 'en' : id === 3 ? 'ta' : id === 4 ? 'te' : id === 5 ? 'ml' : id === 6 ? 'mr' : id === 7 ? 'kn' : id === 8 ? 'bn' : 'hi',
+            id === 2
+              ? 'en'
+              : id === 3
+                ? 'ta'
+                : id === 4
+                  ? 'te'
+                  : id === 5
+                    ? 'ml'
+                    : id === 6
+                      ? 'mr'
+                      : id === 7
+                        ? 'kn'
+                        : id === 8
+                          ? 'bn'
+                          : 'hi',
           poster_path: `/p${id}.jpg`,
           backdrop_path: `/b${id}.jpg`,
         }),

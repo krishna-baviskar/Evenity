@@ -89,7 +89,11 @@ describe('Deterministic ticket pricing and class prices', () => {
     expect(arts).toBeGreaterThanOrEqual(39_900);
     expect(arts).toBeLessThanOrEqual(249_900);
 
-    const classPrices = computeClassPrices(p1, ['classic', 'prime', 'recliner']);
+    const classPrices = computeClassPrices(p1, [
+      'classic',
+      'prime',
+      'recliner',
+    ]);
     expect(classPrices.classic).toBe(p1);
     expect(classPrices.prime).toBeGreaterThan(classPrices.classic!);
     expect(classPrices.recliner).toBeGreaterThan(classPrices.prime!);
@@ -128,9 +132,9 @@ describe('IST showtime scheduling, release-date guard, overlap avoidance, and ev
       preferredSlotIndex: 1,
     });
     expect(second).not.toBeNull();
-    expect(Math.abs(second!.getTime() - first!.getTime())).toBeGreaterThanOrEqual(
-      (140 + 30) * 60_000,
-    );
+    expect(
+      Math.abs(second!.getTime() - first!.getTime()),
+    ).toBeGreaterThanOrEqual((140 + 30) * 60_000);
   });
 
   test('never schedules an unreleased movie before its release date and formats compliant uppercase event codes', () => {

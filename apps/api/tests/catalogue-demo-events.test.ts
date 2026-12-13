@@ -90,7 +90,9 @@ describe('Demonstration live-event generator', () => {
     expect(new Set(events.map((e) => e.city))).toEqual(
       new Set(['Mumbai', 'Pune']),
     );
-    expect(new Set(events.map((e) => e.category)).size).toBeGreaterThanOrEqual(4);
+    expect(new Set(events.map((e) => e.category)).size).toBeGreaterThanOrEqual(
+      4,
+    );
   });
 });
 
@@ -109,10 +111,7 @@ describe('Demonstration payment safety guard', () => {
     ).not.toThrow();
 
     expect(() =>
-      assertDemonstrationPaymentAllowed(
-        'DEMO-CONCERT-001',
-        'RESERVATION_ONLY',
-      ),
+      assertDemonstrationPaymentAllowed('DEMO-CONCERT-001', 'RESERVATION_ONLY'),
     ).not.toThrow();
 
     expect(() =>

@@ -259,7 +259,9 @@ export function createTmdbClient(options: TmdbClientOptions): TmdbClient {
         return parsed.data;
       }
 
-      throw new TmdbNetworkError(`TMDB request exhausted retries at ${safeEndpoint}.`);
+      throw new TmdbNetworkError(
+        `TMDB request exhausted retries at ${safeEndpoint}.`,
+      );
     });
   }
 

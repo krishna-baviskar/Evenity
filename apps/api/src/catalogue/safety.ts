@@ -15,7 +15,9 @@ export function sanitizeDatabaseConnectionInfo(
     !parsed ||
     (parsed.protocol !== 'postgresql:' && parsed.protocol !== 'postgres:')
   ) {
-    throw new Error('DATABASE_URL must be a valid PostgreSQL connection string.');
+    throw new Error(
+      'DATABASE_URL must be a valid PostgreSQL connection string.',
+    );
   }
 
   const hostname = parsed.hostname;
@@ -71,17 +73,18 @@ export const SYNCABLE_EVENT_FIELDS = [
 export type SyncableEventField = (typeof SYNCABLE_EVENT_FIELDS)[number];
 export type EventFieldHashes = Record<SyncableEventField, string>;
 
-export function hashFieldValue(value: string | number | null | undefined): string {
+export function hashFieldValue(
+  value: string | number | null | undefined,
+): string {
   const normalized =
     value === null || value === undefined ? '<NULL>' : String(value);
-  return createHash('sha256')
-    .update(normalized)
-    .digest('hex')
-    .slice(0, 16);
+  return createHash('sha256').update(normalized).digest('hex').slice(0, 16);
 }
 
 export function computeEventMetadataHashes(
-  event: Partial<Record<SyncableEventField, string | number | null | undefined>>,
+  event: Partial<
+    Record<SyncableEventField, string | number | null | undefined>
+  >,
 ): EventFieldHashes {
   return {
     name: hashFieldValue(event.name),

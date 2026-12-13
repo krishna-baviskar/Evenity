@@ -1,9 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import {
-  TmdbNotFoundError,
-  type TmdbClient,
-} from './client.ts';
+import { TmdbNotFoundError, type TmdbClient } from './client.ts';
 import {
   buildTmdbImageUrls,
   selectImageSizes,
@@ -223,8 +220,7 @@ function extractTrailerUrl(details: TmdbMovieDetails): string | null {
       /^[A-Za-z0-9_-]{6,32}$/.test(v.key),
   );
   if (candidates.length === 0) return null;
-  const chosen =
-    candidates.find((v) => v.official === true) ?? candidates[0]!;
+  const chosen = candidates.find((v) => v.official === true) ?? candidates[0]!;
   return `https://www.youtube.com/watch?v=${chosen.key}`;
 }
 
@@ -247,17 +243,17 @@ export function normalizeTmdbMovie(
   const spokenLanguages = [
     ...new Set(
       (details.spoken_languages ?? [])
-        .map((lang) =>
-          cleanText(lang.english_name) ||
-          mapOriginalLanguage(lang.iso_639_1 ?? ''),
+        .map(
+          (lang) =>
+            cleanText(lang.english_name) ||
+            mapOriginalLanguage(lang.iso_639_1 ?? ''),
         )
         .filter(Boolean),
     ),
   ];
 
   const releaseDate = parseIsoDatePrefix(details.release_date);
-  const { indianReleaseDate, certification } =
-    selectIndianReleaseInfo(details);
+  const { indianReleaseDate, certification } = selectIndianReleaseInfo(details);
 
   const rawRuntime = details.runtime;
   const runtimeMinutes =

@@ -47,7 +47,9 @@ export const tmdbMovieListResponseSchema = z.object({
   results: z.array(tmdbMovieSummarySchema),
 });
 
-export type TmdbMovieListResponse = z.output<typeof tmdbMovieListResponseSchema>;
+export type TmdbMovieListResponse = z.output<
+  typeof tmdbMovieListResponseSchema
+>;
 
 export const tmdbMovieDetailsSchema = z.object({
   id: z.number().int().positive(),

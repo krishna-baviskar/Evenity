@@ -16,7 +16,10 @@ import { verifyCatalogue } from '../src/catalogue/verify-catalogue.ts';
 import { createDatabase } from '../src/database.ts';
 import type { TmdbClient } from '../src/integrations/tmdb/client.ts';
 import { TmdbNotFoundError } from '../src/integrations/tmdb/client.ts';
-import type { TmdbMovieDetails, TmdbMovieSummary } from '../src/integrations/tmdb/types.ts';
+import type {
+  TmdbMovieDetails,
+  TmdbMovieSummary,
+} from '../src/integrations/tmdb/types.ts';
 import type { PrismaClient } from '../src/generated/prisma/client.ts';
 import { testJwt as jwt } from './test-auth.ts';
 
@@ -68,14 +71,20 @@ async function startIsolatedCatalogueTestDb() {
       throw new Error('Isolated test DB must use loopback evenity_test role.');
     }
 
-    client = new Client({ connectionString: parsed.toString(), connectionTimeoutMillis: 5_000 });
+    client = new Client({
+      connectionString: parsed.toString(),
+      connectionTimeoutMillis: 5_000,
+    });
     await client.connect();
     await client.query(`CREATE SCHEMA "${schema}"`);
     schemaCreated = true;
 
     const migrationUrl = new URL(parsed);
     migrationUrl.searchParams.set('schema', schema);
-    const prismaCli = new URL('./build/index.js', import.meta.resolve('prisma/package.json'));
+    const prismaCli = new URL(
+      './build/index.js',
+      import.meta.resolve('prisma/package.json'),
+    );
     await execFileAsync(
       process.execPath,
       [fileURLToPath(prismaCli), 'migrate', 'deploy'],
@@ -141,13 +150,26 @@ function makeDetail(
       crew: [{ name: `Director ${id}`, job: 'Director' }],
     },
     videos: {
-      results: [{ site: 'YouTube', type: 'Trailer', key: `yt${id}abcd`, official: true }],
+      results: [
+        {
+          site: 'YouTube',
+          type: 'Trailer',
+          key: `yt${id}abcd`,
+          official: true,
+        },
+      ],
     },
     release_dates: {
       results: [
         {
           iso_3166_1: 'IN',
-          release_dates: [{ certification: 'UA', release_date: '2026-10-10T00:00:00.000Z', type: 3 }],
+          release_dates: [
+            {
+              certification: 'UA',
+              release_date: '2026-10-10T00:00:00.000Z',
+              type: 3,
+            },
+          ],
         },
       ],
     },
@@ -235,7 +257,10 @@ describe('Idempotent catalogue import, partial failure recovery, sync, verificat
 
     const tokens = createJwtService(jwt, () => fixedNow);
     adminToken = await tokens.issue({ id: adminUserId, role: 'ADMIN' });
-    customerToken = await tokens.issue({ id: customerUserId, role: 'CUSTOMER' });
+    customerToken = await tokens.issue({
+      id: customerUserId,
+      role: 'CUSTOMER',
+    });
   });
 
   afterAll(async () => {
@@ -360,7 +385,8 @@ describe('Idempotent catalogue import, partial failure recovery, sync, verificat
       .put(`/api/events/${assignedMovie.id}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
-        synopsis: 'Admin customized editorial note for this premiere screening.',
+        synopsis:
+          'Admin customized editorial note for this premiere screening.',
         ticketPriceMinor: 49_900,
       });
     expect(editRes.status).toBe(200);
@@ -456,5 +482,152 @@ describe('Idempotent catalogue import, partial failure recovery, sync, verificat
     expect(recoveryReport.applied.failedBatches).toBe(0);
     expect(recoveryReport.applied.insertedEvents).toBeGreaterThanOrEqual(2);
     expect((await auditBookingIntegrity(database)).ok).toBe(true);
+  }, 60_000);
+
+  test('customer APIs, search filters, seat/showtime endpoints, cancellation restore, and demo payment guard work end-to-end on imported records', async () => {
+    const app = createApp({ database, jwt, clock: () => fixedNow });
+
+    // 1. Public & customer discovery endpoints return imported records
+    const publicRes = await request(app).get('/api/public/events');
+    expect(publicRes.status).toBe(200);
+    expect(publicRes.body.events.length).toBeGreaterThanOrEqual(10);
+
+    const puneRes = await request(app).get(
+      '/api/public/events/search?city=Pune',
+    );
+    expect(puneRes.status).toBe(200);
+    expect(puneRes.body.events.length).toBeGreaterThanOrEqual(1);
+    expect(
+      puneRes.body.events.every(
+        (event: { city: string | null }) => event.city === 'Pune',
+      ),
+    ).toBe(true);
+
+    const hindiRes = await request(app)
+      .get('/api/events/search?language=Hindi')
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect(hindiRes.status).toBe(200);
+    expect(hindiRes.body.events.length).toBeGreaterThanOrEqual(1);
+    expect(
+      hindiRes.body.events.every((event: { language: string | null }) =>
+        event.language?.includes('Hindi'),
+      ),
+    ).toBe(true);
+
+    const dramaRes = await request(app)
+      .get('/api/events/search?genre=Drama')
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect(dramaRes.status).toBe(200);
+    expect(dramaRes.body.events.length).toBeGreaterThanOrEqual(1);
+    expect(
+      dramaRes.body.events.every((event: { genre: string | null }) =>
+        event.genre?.includes('Drama'),
+      ),
+    ).toBe(true);
+
+    const managedRes = await request(app)
+      .get('/api/events/managed')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(managedRes.status).toBe(200);
+    expect(managedRes.body.events.length).toBe(publicRes.body.events.length);
+
+    // 2. Seat map & showtimes reflect persisted 3D venue inventory
+    const targetMovie = await database.event.findFirstOrThrow({
+      where: {
+        eventCode: { startsWith: 'DEMO-TMDB-' },
+        bookingMode: 'ASSIGNED_SEATING',
+        publicationStatus: 'PUBLISHED',
+        seatsAvailable: { gte: 2 },
+      },
+      include: {
+        eventSeats: {
+          where: { activeBookingId: null },
+          take: 2,
+          orderBy: { seatId: 'asc' },
+        },
+      },
+    });
+    const seatMapRes = await request(app)
+      .get(`/api/events/${targetMovie.id}/seats`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect(seatMapRes.status).toBe(200);
+    expect(seatMapRes.body.seats.length).toBe(targetMovie.totalCapacity);
+
+    const showtimesRes = await request(app)
+      .get(`/api/events/${targetMovie.id}/showtimes`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect(showtimesRes.status).toBe(200);
+    expect(showtimesRes.body.showtimes.length).toBeGreaterThanOrEqual(1);
+
+    // 3. Cancellation on an imported assigned-seating event restores seat inventory
+    const cancelSeatId = targetMovie.eventSeats[0]!.seatId;
+    const cancelBookRes = await request(app)
+      .post(`/api/events/${targetMovie.id}/book`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ tickets: 1, seatIds: [cancelSeatId] });
+    expect(cancelBookRes.status).toBe(201);
+    const bookedId = cancelBookRes.body.booking.id as string;
+
+    const afterBook = await database.event.findUniqueOrThrow({
+      where: { id: targetMovie.id },
+    });
+    expect(afterBook.seatsAvailable).toBe(targetMovie.seatsAvailable - 1);
+
+    const cancelRes = await request(app)
+      .post(`/api/bookings/${bookedId}/cancel`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({});
+    expect(cancelRes.status).toBe(200);
+
+    const afterCancel = await database.event.findUniqueOrThrow({
+      where: { id: targetMovie.id },
+    });
+    expect(afterCancel.seatsAvailable).toBe(targetMovie.seatsAvailable);
+    const freedSeat = await database.eventSeat.findFirstOrThrow({
+      where: { eventId: targetMovie.id, seatId: cancelSeatId },
+    });
+    expect(freedSeat.activeBookingId).toBeNull();
+
+    // 4. Non-sandbox payment adapter is blocked on simulated DEMO-* events
+    const guardSeatId = targetMovie.eventSeats[1]!.seatId;
+    const guardHold = await request(app)
+      .post(`/api/events/${targetMovie.id}/holds`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ tickets: 1, seatIds: [guardSeatId] });
+    expect(guardHold.status).toBe(201);
+
+    const guardOrder = await request(app)
+      .post('/api/checkout/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        eventId: targetMovie.id,
+        holdId: guardHold.body.hold.id,
+        idempotencyKey: 'demo-cat-live-payment-guard-1',
+        paymentMode: 'SANDBOX_PAYMENT',
+      });
+    expect(guardOrder.status).toBe(201);
+
+    const paymentId = guardOrder.body.payment.id as string;
+    const sandboxAuth = await request(app)
+      .post(`/api/payments/${paymentId}/sandbox-authorize`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ outcome: 'SUCCESS' });
+    expect(sandboxAuth.status).toBe(200);
+
+    await database.payment.update({
+      where: { id: paymentId },
+      data: { provider: 'LIVE_COMMERCIAL_GATEWAY' },
+    });
+
+    const blockedVerify = await request(app)
+      .post('/api/payments/verify')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        paymentId,
+        providerPaymentId: sandboxAuth.body.providerPaymentId,
+        signature: sandboxAuth.body.signature,
+      });
+    expect(blockedVerify.status).toBe(403);
+    expect(blockedVerify.body.error.code).toBe('DEMONSTRATION_PAYMENT_BLOCKED');
   }, 60_000);
 });

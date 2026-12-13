@@ -3,10 +3,7 @@ import {
   type VenueConfiguration,
 } from '../events/venue-seating.ts';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
-import {
-  computeEventMetadataHashes,
-  type EventFieldHashes,
-} from './safety.ts';
+import { computeEventMetadataHashes, type EventFieldHashes } from './safety.ts';
 
 export interface PlannedCatalogueEvent {
   eventCode: string;
@@ -53,7 +50,8 @@ export async function persistPlannedEventsInBatches(
   events: readonly PlannedCatalogueEvent[],
   options?: {
     batchSize?: number | undefined;
-    onBeforeBatchWrite?: ((batchIndex: number) => void | Promise<void>) | undefined;
+    onBeforeBatchWrite?:
+      ((batchIndex: number) => void | Promise<void>) | undefined;
   },
 ): Promise<BatchPersistSummary> {
   const batchSize = Math.max(1, Math.min(25, options?.batchSize ?? 10));
@@ -65,7 +63,11 @@ export async function persistPlannedEventsInBatches(
   let failedBatches = 0;
   const baselines: Record<string, EventFieldHashes> = {};
 
-  for (let start = 0, batchIdx = 0; start < events.length; start += batchSize, batchIdx += 1) {
+  for (
+    let start = 0, batchIdx = 0;
+    start < events.length;
+    start += batchSize, batchIdx += 1
+  ) {
     const batch = events.slice(start, start + batchSize);
     try {
       if (options?.onBeforeBatchWrite) {

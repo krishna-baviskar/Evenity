@@ -10,6 +10,11 @@
     "db:migrate": "prisma migrate deploy",
     "admin:provision": "node --env-file-if-exists=../../.env src/commands/provision-admin.ts",
     "bookings:audit": "node --env-file-if-exists=../../.env src/commands/audit-bookings.ts",
+    "catalogue:check": "node --env-file-if-exists=../../.env src/commands/check-catalogue.ts",
+    "catalogue:dry-run": "node --env-file-if-exists=../../.env src/commands/import-catalogue.ts --dry-run",
+    "catalogue:import": "node --env-file-if-exists=../../.env src/commands/import-catalogue.ts",
+    "catalogue:sync": "node --env-file-if-exists=../../.env src/commands/sync-catalogue.ts",
+    "catalogue:verify": "node --env-file-if-exists=../../.env src/commands/verify-catalogue.ts",
     "typecheck": "tsc -p tsconfig.json",
     "build": "prisma generate && tsc -p tsconfig.build.json"
   },

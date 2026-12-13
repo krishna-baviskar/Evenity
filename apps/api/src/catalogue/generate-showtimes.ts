@@ -121,11 +121,10 @@ export function scheduleFutureSlot(options: ScheduleSlotOptions): Date | null {
   const maxHorizonDays = options.maxHorizonDays ?? 90;
   const minFutureMs = options.now.getTime() + 30 * 60_000;
   const todayIst = istDateString(options.now);
-  const horizonEndMs =
-    istSlotToUtcDate(
-      addDaysToIstDate(todayIst, maxHorizonDays),
-      '23:59',
-    ).getTime();
+  const horizonEndMs = istSlotToUtcDate(
+    addDaysToIstDate(todayIst, maxHorizonDays),
+    '23:59',
+  ).getTime();
 
   let minStartMs = minFutureMs;
   if (options.minReleaseDate) {
@@ -136,7 +135,10 @@ export function scheduleFutureSlot(options: ScheduleSlotOptions): Date | null {
     minStartMs = Math.max(minStartMs, releaseFloor.getTime());
   }
 
-  const startOffset = Math.max(0, Math.min(maxHorizonDays, options.preferredDayOffset));
+  const startOffset = Math.max(
+    0,
+    Math.min(maxHorizonDays, options.preferredDayOffset),
+  );
   const slotCount = slots.length;
 
   for (let delta = 0; delta <= maxHorizonDays; delta += 1) {
@@ -145,7 +147,10 @@ export function scheduleFutureSlot(options: ScheduleSlotOptions): Date | null {
     for (let s = 0; s < slotCount; s += 1) {
       const slotIndex = (options.preferredSlotIndex + s) % slotCount;
       const candidate = istSlotToUtcDate(ymd, slots[slotIndex]!);
-      if (candidate.getTime() < minStartMs || candidate.getTime() > horizonEndMs) {
+      if (
+        candidate.getTime() < minStartMs ||
+        candidate.getTime() > horizonEndMs
+      ) {
         continue;
       }
       if (

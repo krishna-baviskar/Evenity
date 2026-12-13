@@ -46,7 +46,8 @@ describe('Production database safety and sanitized connection parsing', () => {
     expect(
       resolveProductionDatabaseUrl({
         DATABASE_URL: 'postgresql://u:p@127.0.0.1:5432/evenity_dev',
-        TEST_DATABASE_URL: 'postgresql://evenity_test:p@127.0.0.1:5433/evenity_test',
+        TEST_DATABASE_URL:
+          'postgresql://evenity_test:p@127.0.0.1:5433/evenity_test',
       }),
     ).toBe('postgresql://u:p@127.0.0.1:5432/evenity_dev');
   });
@@ -160,12 +161,42 @@ describe('Catalogue readiness preflight check', () => {
         },
       }),
       getMovieGenres: async () => [{ id: 18, name: 'Drama' }],
-      getNowPlayingMovies: async () => ({ page: 1, total_pages: 1, total_results: 0, results: [] }),
-      getUpcomingMovies: async () => ({ page: 1, total_pages: 1, total_results: 0, results: [] }),
-      getPopularMovies: async () => ({ page: 1, total_pages: 1, total_results: 0, results: [] }),
-      getTopRatedMovies: async () => ({ page: 1, total_pages: 1, total_results: 0, results: [] }),
-      getTrendingMovies: async () => ({ page: 1, total_pages: 1, total_results: 0, results: [] }),
-      discoverMovies: async () => ({ page: 1, total_pages: 1, total_results: 0, results: [] }),
+      getNowPlayingMovies: async () => ({
+        page: 1,
+        total_pages: 1,
+        total_results: 0,
+        results: [],
+      }),
+      getUpcomingMovies: async () => ({
+        page: 1,
+        total_pages: 1,
+        total_results: 0,
+        results: [],
+      }),
+      getPopularMovies: async () => ({
+        page: 1,
+        total_pages: 1,
+        total_results: 0,
+        results: [],
+      }),
+      getTopRatedMovies: async () => ({
+        page: 1,
+        total_pages: 1,
+        total_results: 0,
+        results: [],
+      }),
+      getTrendingMovies: async () => ({
+        page: 1,
+        total_pages: 1,
+        total_results: 0,
+        results: [],
+      }),
+      discoverMovies: async () => ({
+        page: 1,
+        total_pages: 1,
+        total_results: 0,
+        results: [],
+      }),
       getMovieDetails: async () => {
         throw new Error('unused');
       },

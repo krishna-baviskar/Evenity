@@ -39,9 +39,9 @@ describe('TMDB configuration and authentication resolution', () => {
 
   test('never includes secret tokens in error messages', () => {
     const secret = 'super-secret-tmdb-bearer-token-999';
-    expect(() =>
-      resolveTmdbConfig({ TMDB_API_TOKEN: '   ' }),
-    ).not.toThrow(secret);
+    expect(() => resolveTmdbConfig({ TMDB_API_TOKEN: '   ' })).not.toThrow(
+      secret,
+    );
   });
 });
 
@@ -101,97 +101,123 @@ describe('TMDB image configuration and URL resolution', () => {
 
 describe('TMDB HTTP client resilience, endpoints, and validation', () => {
   test('sends Bearer authorization header and calls discovery and detail endpoints with region and original language', async () => {
-    const requests: Array<{ url: string; auth: string | null; accept: string | null }> = [];
-    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      const url = String(input);
-      const headers = new Headers(init?.headers);
-      requests.push({
-        url,
-        auth: headers.get('Authorization'),
-        accept: headers.get('Accept'),
-      });
-
-      if (url.includes('/configuration')) {
-        return Response.json({
-          images: {
-            secure_base_url: 'https://image.tmdb.org/t/p/',
-            poster_sizes: ['w342', 'w500'],
-            backdrop_sizes: ['w780', 'w1280'],
-          },
+    const requests: Array<{
+      url: string;
+      auth: string | null;
+      accept: string | null;
+    }> = [];
+    const fetchMock = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input);
+        const headers = new Headers(init?.headers);
+        requests.push({
+          url,
+          auth: headers.get('Authorization'),
+          accept: headers.get('Accept'),
         });
-      }
-      if (url.includes('/genre/movie/list')) {
-        return Response.json({ genres: [{ id: 18, name: 'Drama' }] });
-      }
-      if (url.includes('/discover/movie')) {
+
+        if (url.includes('/configuration')) {
+          return Response.json({
+            images: {
+              secure_base_url: 'https://image.tmdb.org/t/p/',
+              poster_sizes: ['w342', 'w500'],
+              backdrop_sizes: ['w780', 'w1280'],
+            },
+          });
+        }
+        if (url.includes('/genre/movie/list')) {
+          return Response.json({ genres: [{ id: 18, name: 'Drama' }] });
+        }
+        if (url.includes('/discover/movie')) {
+          return Response.json({
+            page: 1,
+            total_pages: 1,
+            total_results: 1,
+            results: [
+              {
+                id: 550,
+                title: 'Sample Drama',
+                original_title: 'Sample Drama',
+                original_language: 'mr',
+                overview: 'An original regional story.',
+                release_date: '2026-10-01',
+                genre_ids: [18],
+                poster_path: '/poster.jpg',
+                backdrop_path: '/backdrop.jpg',
+                adult: false,
+                vote_average: 7.9,
+                vote_count: 140,
+                popularity: 42.5,
+              },
+            ],
+          });
+        }
+        if (url.includes('/movie/550')) {
+          return Response.json({
+            id: 550,
+            title: 'Sample Drama',
+            original_title: 'Sample Drama',
+            original_language: 'mr',
+            overview: 'An original regional story.',
+            tagline: 'Every note counts.',
+            release_date: '2026-10-01',
+            runtime: 132,
+            adult: false,
+            poster_path: '/poster.jpg',
+            backdrop_path: '/backdrop.jpg',
+            vote_average: 7.9,
+            vote_count: 140,
+            popularity: 42.5,
+            genres: [{ id: 18, name: 'Drama' }],
+            spoken_languages: [{ iso_639_1: 'mr', english_name: 'Marathi' }],
+            production_countries: [{ iso_3166_1: 'IN', name: 'India' }],
+            production_companies: [{ id: 1, name: 'Sahyadri Pictures' }],
+            credits: {
+              cast: [{ name: 'Asha Deshmukh', order: 0 }],
+              crew: [{ name: 'Vikram Kulkarni', job: 'Director' }],
+            },
+            videos: {
+              results: [
+                {
+                  site: 'YouTube',
+                  type: 'Trailer',
+                  key: 'dQw4w9WgXcQ',
+                  official: true,
+                },
+              ],
+            },
+            release_dates: {
+              results: [
+                {
+                  iso_3166_1: 'IN',
+                  release_dates: [
+                    {
+                      certification: 'UA',
+                      release_date: '2026-10-02T00:00:00.000Z',
+                      type: 3,
+                    },
+                  ],
+                },
+              ],
+            },
+            images: {
+              backdrops: [
+                { file_path: '/alt-backdrop.jpg', width: 1920, height: 1080 },
+              ],
+              posters: [
+                { file_path: '/alt-poster.jpg', width: 1000, height: 1500 },
+              ],
+            },
+          });
+        }
         return Response.json({
           page: 1,
           total_pages: 1,
-          total_results: 1,
-          results: [
-            {
-              id: 550,
-              title: 'Sample Drama',
-              original_title: 'Sample Drama',
-              original_language: 'mr',
-              overview: 'An original regional story.',
-              release_date: '2026-10-01',
-              genre_ids: [18],
-              poster_path: '/poster.jpg',
-              backdrop_path: '/backdrop.jpg',
-              adult: false,
-              vote_average: 7.9,
-              vote_count: 140,
-              popularity: 42.5,
-            },
-          ],
+          total_results: 0,
+          results: [],
         });
-      }
-      if (url.includes('/movie/550')) {
-        return Response.json({
-          id: 550,
-          title: 'Sample Drama',
-          original_title: 'Sample Drama',
-          original_language: 'mr',
-          overview: 'An original regional story.',
-          tagline: 'Every note counts.',
-          release_date: '2026-10-01',
-          runtime: 132,
-          adult: false,
-          poster_path: '/poster.jpg',
-          backdrop_path: '/backdrop.jpg',
-          vote_average: 7.9,
-          vote_count: 140,
-          popularity: 42.5,
-          genres: [{ id: 18, name: 'Drama' }],
-          spoken_languages: [{ iso_639_1: 'mr', english_name: 'Marathi' }],
-          production_countries: [{ iso_3166_1: 'IN', name: 'India' }],
-          production_companies: [{ id: 1, name: 'Sahyadri Pictures' }],
-          credits: {
-            cast: [{ name: 'Asha Deshmukh', order: 0 }],
-            crew: [{ name: 'Vikram Kulkarni', job: 'Director' }],
-          },
-          videos: {
-            results: [
-              { site: 'YouTube', type: 'Trailer', key: 'dQw4w9WgXcQ', official: true },
-            ],
-          },
-          release_dates: {
-            results: [
-              {
-                iso_3166_1: 'IN',
-                release_dates: [{ certification: 'UA', release_date: '2026-10-02T00:00:00.000Z', type: 3 }],
-              },
-            ],
-          },
-          images: {
-            backdrops: [{ file_path: '/alt-backdrop.jpg', width: 1920, height: 1080 }],
-            posters: [{ file_path: '/alt-poster.jpg', width: 1000, height: 1500 }],
-          },
-        });
-      }
-      return Response.json({ page: 1, total_pages: 1, total_results: 0, results: [] });
-    });
+      },
+    );
 
     const client = createTmdbClient({
       token: 'secret-bearer-token-abc',
@@ -223,13 +249,17 @@ describe('TMDB HTTP client resilience, endpoints, and validation', () => {
       expect(req.auth).toBe('Bearer secret-bearer-token-abc');
       expect(req.accept).toBe('application/json');
     }
-    const discoverUrl = requests.find((r) => r.url.includes('/discover/movie'))!.url;
+    const discoverUrl = requests.find((r) =>
+      r.url.includes('/discover/movie'),
+    )!.url;
     expect(discoverUrl).toContain('with_original_language=mr');
     expect(discoverUrl).toContain('region=IN');
     expect(discoverUrl).toContain('include_adult=false');
 
     const detailUrl = requests.find((r) => r.url.includes('/movie/550'))!.url;
-    expect(detailUrl).toContain('append_to_response=credits%2Cvideos%2Crelease_dates%2Cimages');
+    expect(detailUrl).toContain(
+      'append_to_response=credits%2Cvideos%2Crelease_dates%2Cimages',
+    );
   });
 
   test('retries HTTP 429 respecting Retry-After and stops immediately on 401 without leaking token', async () => {
@@ -269,13 +299,18 @@ describe('TMDB HTTP client resilience, endpoints, and validation', () => {
       sleep: async () => undefined,
       fetchImpl: vi.fn(async () => {
         authAttempts += 1;
-        return new Response(JSON.stringify({ status_message: 'Invalid API key' }), {
-          status: 401,
-        });
+        return new Response(
+          JSON.stringify({ status_message: 'Invalid API key' }),
+          {
+            status: 401,
+          },
+        );
       }) as unknown as typeof fetch,
     });
 
-    await expect(authFailClient.getConfiguration()).rejects.toThrow(TmdbAuthError);
+    await expect(authFailClient.getConfiguration()).rejects.toThrow(
+      TmdbAuthError,
+    );
     expect(authAttempts).toBe(1);
 
     try {
@@ -346,7 +381,9 @@ describe('TMDB HTTP client resilience, endpoints, and validation', () => {
       }) as unknown as typeof fetch,
     });
 
-    await Promise.all(Array.from({ length: 10 }, () => client.getMovieGenres()));
+    await Promise.all(
+      Array.from({ length: 10 }, () => client.getMovieGenres()),
+    );
     expect(peak).toBeLessThanOrEqual(3);
     expect(peak).toBeGreaterThanOrEqual(2);
   });
