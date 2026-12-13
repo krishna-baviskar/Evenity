@@ -1,7 +1,6 @@
 import { DiscoveryTools } from '../events/DiscoveryTools.tsx';
 import { CityChooser } from '../events/CityChooser.tsx';
 import {
-  Aperture,
   Check,
   ChevronDown,
   CircleUserRound,
@@ -75,8 +74,8 @@ export function CustomerNavigation({
         to={tab === 'admin' ? '/admin' : '/events'}
         aria-label="Evenity"
       >
-        <span className="customer-brand-icon">
-          <Aperture size={27} strokeWidth={1.7} />
+        <span className="customer-brand-icon" aria-hidden="true">
+          <Ticket size={19} strokeWidth={2.1} />
         </span>
         <span>Evenity</span>
       </Link>

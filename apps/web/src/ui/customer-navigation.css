@@ -94,10 +94,14 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  color: #bcf1f3;
-  border: 1px solid #bdd7da65;
+  color: #d8b477;
+  border: 1px solid #2b3945;
   border-radius: 10px;
-  background: #15212b;
+  background: #080d12;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 16%);
+}
+.customer-brand-icon svg {
+  transform: rotate(-14deg);
 }
 .customer-tabs,
 .customer-tool,
