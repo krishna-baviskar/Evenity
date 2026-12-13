@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../auth/session.tsx';
+import { TmdbAttribution } from './TmdbAttribution.tsx';
 
 export function Footer() {
   const { session } = useAuth();
@@ -24,6 +25,9 @@ export function Footer() {
             <Link to="/login">Sign in</Link>
           )}
         </nav>
+      </div>
+      <div className="shell">
+        <TmdbAttribution className="site-footer-attribution" />
       </div>
     </footer>
   );

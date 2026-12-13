@@ -18,3 +18,8 @@ The photographs are category artwork used for the in-venue screening.
 Manrope, Inter and JetBrains Mono are bundled locally through Fontsource.
 Their SIL Open Font License notices accompany this file in licenses/.
 Lucide supplies the interface icons under the ISC license.
+
+FILM METADATA ATTRIBUTION
+Movie metadata and artwork references are provided via The Movie Database (TMDB).
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+Demonstration venues, showtimes, pricing and ticket inventory are simulated.
