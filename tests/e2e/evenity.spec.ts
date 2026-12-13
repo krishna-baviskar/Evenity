@@ -440,10 +440,18 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   const heading = page.getByRole('heading', { name: 'Events', exact: true });
   await expect(heading).toBeVisible();
   const header = await page.getByRole('banner').boundingBox();
-  const initialTop = (await heading.boundingBox())!.y;
+  const headingBox = (await heading.boundingBox())!;
+  const initialTop = headingBox.y;
   expect(initialTop).toBeGreaterThanOrEqual(header!.y + header!.height);
   await page.mouse.move(48, header!.height + 90);
-  await page.mouse.wheel(0, Math.ceil(initialTop - header!.height + 32));
+  await page.mouse.wheel(
+    0,
+    Math.ceil(
+      initialTop -
+        header!.height +
+        Math.max(4, Math.min(8, headingBox.height / 3)),
+    ),
+  );
   await expect
     .poll(async () => (await heading.boundingBox())!.y)
     .toBeLessThan(header!.height);
