@@ -85,9 +85,9 @@ describe('Landing page curated preview and Show More Events CTA', () => {
     ).toHaveLength(3);
   });
 
-  test('Landing page displays at most 6 curated event cards and navigates directly to /events via Show More Events', async () => {
+  test('Landing page displays four curated event cards and navigates directly to /events via Show More Events', async () => {
     const events = [
-      makeEvent(1, { name: 'Cinema Alpha', category: 'cinema' }),
+      makeEvent(9, { name: 'Cinema Alpha', category: 'cinema' }),
       makeEvent(2, { name: 'Concert Beta', category: 'concert' }),
       makeEvent(3, { name: 'Comedy Gamma', category: 'comedy' }),
       makeEvent(4, { name: 'Theatre Delta', category: 'theatre' }),
@@ -99,7 +99,7 @@ describe('Landing page curated preview and Show More Events CTA', () => {
 
     mockApi((url) => {
       if (url.includes('/public/events')) {
-        return Response.json({ events });
+        return Response.json({ events: [...events].reverse() });
       }
       return Response.json({ events: [] });
     });
@@ -114,8 +114,14 @@ describe('Landing page curated preview and Show More Events CTA', () => {
       name: /next unforgettable/i,
     });
     const cards = await within(section).findAllByRole('article');
-    expect(cards.length).toBeLessThanOrEqual(6);
-    expect(cards.length).toBe(6);
+    expect(cards[0]?.textContent).toMatch(/cinema/i);
+    const filters = within(section).getByRole('group', {
+      name: 'Filter by category',
+    });
+    expect(within(filters).getAllByRole('button')[1]?.textContent).toMatch(
+      /cinema/i,
+    );
+    expect(cards).toHaveLength(4);
 
     const showMore = within(section).getByRole('link', {
       name: /Show More Events/i,
