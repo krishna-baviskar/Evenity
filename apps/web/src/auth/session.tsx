@@ -1,4 +1,8 @@
-import type { LoginInput, LoginResponse } from '@evenity/contracts';
+import type {
+  GoogleLoginInput,
+  LoginInput,
+  LoginResponse,
+} from '@evenity/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -10,7 +14,7 @@ import {
 } from 'react';
 
 import { ApiError } from '../lib/http.ts';
-import { login } from './api.ts';
+import { login, loginWithGoogle } from './api.ts';
 
 type Session = LoginResponse;
 
@@ -71,6 +75,10 @@ interface Auth {
   session: Session | null;
   reportValidation(validating: boolean): void;
   authenticate(input: LoginInput, signal: AbortSignal): Promise<void>;
+  authenticateWithGoogle(
+    input: GoogleLoginInput,
+    signal: AbortSignal,
+  ): Promise<void>;
   signOut(): void;
   isCurrent(session: Session): boolean;
   authorize<T>(
@@ -92,12 +100,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState(transition({ type }));
   }
 
-  async function authenticate(input: LoginInput, signal: AbortSignal) {
+  async function runAuthRequest(
+    work: (requestSignal: AbortSignal) => Promise<Session>,
+    signal: AbortSignal,
+  ) {
     setState(transition({ type: 'REQUEST_STARTED' }));
     const reset = () => setState(transition({ type: 'RESET' }));
     signal.addEventListener('abort', reset, { once: true });
     try {
-      const session = await login(input, signal);
+      const session = await work(signal);
       if (signal.aborted) return;
       queryClient.clear();
       current.current = session;
@@ -109,6 +120,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       signal.removeEventListener('abort', reset);
     }
+  }
+
+  function authenticate(input: LoginInput, signal: AbortSignal) {
+    return runAuthRequest((s) => login(input, s), signal);
+  }
+
+  function authenticateWithGoogle(
+    input: GoogleLoginInput,
+    signal: AbortSignal,
+  ) {
+    return runAuthRequest((s) => loginWithGoogle(input, s), signal);
   }
 
   async function authorize<T>(
@@ -139,6 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }),
       ),
     authenticate,
+    authenticateWithGoogle,
     signOut: () => endSession('RESET'),
     isCurrent: (session) => current.current === session,
     authorize,

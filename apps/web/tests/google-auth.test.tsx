@@ -2,6 +2,7 @@
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { resetGoogleIdentityLoaderForTest } from '../src/auth/google-gsi.ts';
 import { customer, mockApi, renderApp } from './render-app.tsx';
 
 const CLIENT_ID = '1234567890-web.apps.googleusercontent.com';
@@ -9,12 +10,13 @@ const CLIENT_ID = '1234567890-web.apps.googleusercontent.com';
 interface MockGsiHarness {
   initialize: ReturnType<typeof vi.fn>;
   renderButton: ReturnType<typeof vi.fn>;
-  triggerCredential(credential: string): Promise<void>;
+  latestNonce(): string | undefined;
 }
 
 function installMockGsi(): MockGsiHarness {
   let latestCallback:
     ((response: { credential?: string }) => void | Promise<void>) | undefined;
+  let lastNonce: string | undefined;
 
   const initialize = vi.fn(
     (config: {
@@ -24,6 +26,7 @@ function installMockGsi(): MockGsiHarness {
       callback?: (response: { credential?: string }) => void | Promise<void>;
     }) => {
       latestCallback = config.callback;
+      lastNonce = config.nonce;
     },
   );
 
@@ -62,13 +65,12 @@ function installMockGsi(): MockGsiHarness {
   return {
     initialize,
     renderButton,
-    async triggerCredential(credential: string) {
-      await latestCallback?.({ credential });
-    },
+    latestNonce: () => lastNonce,
   };
 }
 
 beforeEach(() => {
+  resetGoogleIdentityLoaderForTest();
   if (typeof window.localStorage?.clear === 'function') {
     window.localStorage.clear();
   }
@@ -79,6 +81,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetGoogleIdentityLoaderForTest();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   delete (window as { google?: unknown }).google;
@@ -97,18 +101,16 @@ test('omits Google Sign-In cleanly when VITE_GOOGLE_CLIENT_ID is absent', () => 
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test('initializes official GIS button with challenge nonce, completes Google login, keeps token in memory, and signs out', async () => {
+test('renders GIS button without eager API calls on mount, authenticates on click, keeps JWT in memory, and signs out', async () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', CLIENT_ID);
   const gsi = installMockGsi();
-  let challengeCounter = 0;
 
   const fetch = mockApi(async (url, init) => {
     if (url.endsWith('/auth/google/challenge')) {
-      challengeCounter += 1;
       return Response.json(
         {
-          challengeId: `11111111-1111-4111-8111-11111111111${challengeCounter}`,
-          nonce: `server-nonce-abcdef123456-${challengeCounter}`,
+          challengeId: '11111111-1111-4111-8111-111111111111',
+          nonce: 'server-nonce-abcdef123456',
           expiresAt: '2026-12-13T14:00:00.000Z',
         },
         { status: 201 },
@@ -118,11 +120,11 @@ test('initializes official GIS button with challenge nonce, completes Google log
       const parsed = JSON.parse(String(init.body ?? '{}')) as {
         credential: string;
         challengeId: string;
+        expectedNonce: string;
       };
-      expect(parsed).toEqual({
-        credential: 'mock-google-id-token-jwt',
-        challengeId: '11111111-1111-4111-8111-111111111111',
-      });
+      expect(parsed.credential).toBe('mock-google-id-token-jwt');
+      expect(parsed.challengeId).toBe('11111111-1111-4111-8111-111111111111');
+      expect(parsed.expectedNonce).toBe(gsi.latestNonce());
       return Response.json({
         token: 'evenity-jwt-from-google',
         user: customer,
@@ -136,13 +138,14 @@ test('initializes official GIS button with challenge nonce, completes Google log
   const googleBtn = await screen.findByRole('button', {
     name: 'Continue with Google',
   });
+  expect(fetch).not.toHaveBeenCalled();
   expect(gsi.initialize).toHaveBeenCalledWith(
     expect.objectContaining({
       client_id: CLIENT_ID,
-      nonce: 'server-nonce-abcdef123456-1',
       ux_mode: 'popup',
     }),
   );
+  expect(gsi.latestNonce()).toMatch(/^[a-f0-9]{48}$/);
   expect(googleBtn.dataset.text).toBe('continue_with');
   expect(googleBtn.dataset.theme).toBe('filled_black');
 
@@ -163,7 +166,6 @@ test('initializes official GIS button with challenge nonce, completes Google log
   await screen.findByRole('heading', { name: 'Upcoming events' });
   expect(router.state.location.pathname).toBe('/events');
 
-  // Evenity JWT must stay in memory only, never persisted to web storage
   if (typeof window.localStorage?.getItem === 'function') {
     expect(window.localStorage.getItem('token')).toBeNull();
   }
@@ -171,29 +173,58 @@ test('initializes official GIS button with challenge nonce, completes Google log
     expect(window.sessionStorage.length).toBe(0);
   }
 
-  // Uses Evenity JWT on protected requests
   expect(fetch.mock.calls.some(([url]) => url === '/api/events')).toBe(true);
 
-  await user.click(
-    screen.getByRole('button', { name: 'Profile', exact: true }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Profile' }));
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
   await screen.findByRole('heading', { name: 'Welcome back.' });
 });
 
-test('first-time Google user on /register redirects straight to /events and handles conflict errors with challenge refresh', async () => {
+test('avoids duplicate Google Identity script tags when loaded cleanly', async () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', CLIENT_ID);
-  installMockGsi();
-  let challengeCount = 0;
+  const { loadGoogleIdentityScript } =
+    await import('../src/auth/google-gsi.ts');
+
+  const appendOriginal = document.head.appendChild.bind(document.head);
+  const appendedSrcs: string[] = [];
+  vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
+    const res = appendOriginal(node);
+    if (
+      node instanceof HTMLScriptElement &&
+      node.src.includes('accounts.google.com')
+    ) {
+      appendedSrcs.push(node.src);
+      queueMicrotask(() => {
+        Object.defineProperty(window, 'google', {
+          configurable: true,
+          writable: true,
+          value: {
+            accounts: {
+              id: { initialize: vi.fn(), renderButton: vi.fn() },
+            },
+          },
+        });
+        node.dispatchEvent(new Event('load'));
+      });
+    }
+    return res;
+  });
+
+  await Promise.all([loadGoogleIdentityScript(), loadGoogleIdentityScript()]);
+  expect(appendedSrcs).toHaveLength(1);
+});
+
+test('first-time Google user on /register redirects straight to /events and handles conflict errors with nonce rotation', async () => {
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', CLIENT_ID);
+  const gsi = installMockGsi();
   let attempt = 0;
 
   mockApi(async (url) => {
     if (url.endsWith('/auth/google/challenge')) {
-      challengeCount += 1;
       return Response.json(
         {
-          challengeId: `22222222-2222-4222-8222-22222222222${challengeCount}`,
-          nonce: `nonce-reg-${challengeCount}`,
+          challengeId: `22222222-2222-4222-8222-22222222222${attempt + 1}`,
+          nonce: 'server-nonce-reg',
           expiresAt: '2026-12-13T14:00:00.000Z',
         },
         { status: 201 },
@@ -224,13 +255,13 @@ test('first-time Google user on /register redirects straight to /events and hand
   const firstBtn = await screen.findByRole('button', {
     name: 'Continue with Google',
   });
+  const firstNonce = gsi.latestNonce();
   await user.click(firstBtn);
 
   expect((await screen.findByRole('alert')).textContent).toMatch(
     /already exists/i,
   );
-  // Challenge refreshed cleanly for retry
-  await waitFor(() => expect(challengeCount).toBe(2));
+  await waitFor(() => expect(gsi.latestNonce()).not.toBe(firstNonce));
 
   await user.click(
     screen.getByRole('button', { name: 'Continue with Google' }),
@@ -241,19 +272,7 @@ test('first-time Google user on /register redirects straight to /events and hand
 
 test('shows graceful fallback notice when Google Identity script fails to load', async () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', CLIENT_ID);
-  mockApi(async (url) => {
-    if (url.endsWith('/auth/google/challenge')) {
-      return Response.json(
-        {
-          challengeId: '33333333-3333-4333-8333-333333333333',
-          nonce: 'nonce-script-fail-0001',
-          expiresAt: '2026-12-13T14:00:00.000Z',
-        },
-        { status: 201 },
-      );
-    }
-    return Response.json({ events: [] });
-  });
+  mockApi(() => Response.json({ events: [] }));
 
   const appendOriginal = document.head.appendChild.bind(document.head);
   vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
@@ -271,6 +290,5 @@ test('shows graceful fallback notice when Google Identity script fails to load',
   expect(
     await screen.findByText(/Google Sign-In is unavailable/i),
   ).toBeTruthy();
-  // Password login form stays intact
   expect(screen.getByLabelText('Your email address')).toBeTruthy();
 });

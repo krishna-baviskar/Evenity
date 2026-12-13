@@ -40,12 +40,14 @@ export interface GoogleChallengeResponse {
 export interface GoogleLoginInput {
   credential: string;
   challengeId: string;
+  expectedNonce?: string | undefined;
   linkPassword?: string | undefined;
 }
 
 export interface GoogleLinkInput {
   credential: string;
   challengeId: string;
+  expectedNonce?: string | undefined;
   password: string;
 }
 

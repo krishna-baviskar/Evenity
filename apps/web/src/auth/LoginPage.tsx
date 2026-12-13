@@ -8,6 +8,7 @@ import { ErrorMessage, Notice } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
 import { useOutletContext } from 'react-router-dom';
 import type { AuthDraft } from './AuthLayout.tsx';
+import { GoogleSignInButton } from './GoogleSignInButton.tsx';
 import { signedInDestination } from './navigation.tsx';
 import { useAuth } from './session.tsx';
 
@@ -133,6 +134,7 @@ export default function LoginPage() {
           {pending ? 'Signing in…' : 'Log in'}
         </Button>
       </form>
+      <GoogleSignInButton disabled={pending} onError={setError} />
       <p>
         New to Evenity?{' '}
         <Link to="/register" state={{ returnTo: state?.returnTo }}>

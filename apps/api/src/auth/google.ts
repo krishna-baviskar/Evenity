@@ -48,12 +48,14 @@ export type GoogleIdTokenVerifier = (
 export const googleLoginSchema = z.strictObject({
   credential: z.string().trim().min(10).max(8192),
   challengeId: z.uuid(),
+  expectedNonce: z.string().trim().min(16).max(255).optional(),
   linkPassword: z.string().min(1).max(128).optional(),
 });
 
 export const googleLinkSchema = z.strictObject({
   credential: z.string().trim().min(10).max(8192),
   challengeId: z.uuid(),
+  expectedNonce: z.string().trim().min(16).max(255).optional(),
   password: z.string().min(1).max(128),
 });
 
@@ -257,12 +259,81 @@ export async function issueGoogleChallenge(
   };
 }
 
+function deterministicReplayMarkerId(nonce: string): string {
+  const bytes = createHash('sha256')
+    .update(`evenity:google:replay:${nonce}`)
+    .digest();
+  bytes[6] = (bytes[6]! & 0x0f) | 0x50;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = bytes.subarray(0, 16).toString('hex');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join('-');
+}
+
 async function consumeGoogleChallenge(
   database: PrismaClient,
   challengeId: string,
   nonce: string,
   now: Date,
+  expectedNonce?: string | undefined,
 ): Promise<void> {
+  if (expectedNonce !== undefined) {
+    if (nonce !== expectedNonce) {
+      throw new InvalidGoogleCredential(
+        'Google authentication nonce mismatch.',
+      );
+    }
+
+    const nonceHash = hashChallengeNonce(nonce);
+    const markerId = deterministicReplayMarkerId(nonce);
+    try {
+      await database.$transaction(async (tx) => {
+        const consumed = await tx.$queryRaw<Array<{ id: string }>>`
+          UPDATE "oauth_challenges"
+          SET "consumed_at" = ${now}
+          WHERE "id" = ${challengeId}::uuid
+            AND "provider" = 'GOOGLE'
+            AND "consumed_at" IS NULL
+            AND "expires_at" > ${now}
+          RETURNING "id"
+        `;
+        if (consumed.length !== 1) {
+          throw new InvalidGoogleCredential(
+            'Google authentication challenge is invalid, expired, or already used.',
+          );
+        }
+
+        await tx.oAuthChallenge.create({
+          data: {
+            id: markerId,
+            provider: 'GOOGLE_REPLAY',
+            nonceHash,
+            expiresAt: new Date(now.getTime() + CHALLENGE_RETENTION_MS),
+            consumedAt: now,
+            createdAt: now,
+          },
+        });
+      });
+      return;
+    } catch (error) {
+      if (error instanceof InvalidGoogleCredential) throw error;
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new InvalidGoogleCredential(
+          'Google credential has already been used.',
+        );
+      }
+      throw error;
+    }
+  }
+
   const nonceHash = hashChallengeNonce(nonce);
   const consumed = await database.$queryRaw<Array<{ id: string }>>`
     UPDATE "oauth_challenges"
@@ -296,6 +367,7 @@ export async function authenticateWithGoogle(options: {
     options.input.challengeId,
     claims.nonce,
     now,
+    options.input.expectedNonce,
   );
 
   const existingIdentity = await options.database.oAuthIdentity.findUnique({
@@ -494,6 +566,7 @@ export async function linkGoogleAccount(options: {
     options.input.challengeId,
     claims.nonce,
     now,
+    options.input.expectedNonce,
   );
 
   const user = await options.database.user.findUnique({

@@ -1,4 +1,6 @@
 import type {
+  GoogleChallengeResponse,
+  GoogleLoginInput,
   LoginInput,
   LoginResponse,
   RegistrationInput,
@@ -24,11 +26,37 @@ const loginResponse = z.object({
   user: publicUserSchema,
 });
 
+const googleChallengeResponse = z.object({
+  challengeId: z.uuid(),
+  nonce: z.string().min(16),
+  expiresAt: z.string().min(1),
+});
+
 export function login(
   input: LoginInput,
   signal: AbortSignal,
 ): Promise<LoginResponse> {
   return request('/auth/login', 200, loginResponse, {
+    method: 'POST',
+    body: input,
+    signal,
+  });
+}
+
+export function createGoogleChallenge(
+  signal?: AbortSignal,
+): Promise<GoogleChallengeResponse> {
+  return request('/auth/google/challenge', 201, googleChallengeResponse, {
+    method: 'POST',
+    signal,
+  });
+}
+
+export function loginWithGoogle(
+  input: GoogleLoginInput,
+  signal: AbortSignal,
+): Promise<LoginResponse> {
+  return request('/auth/google', 200, loginResponse, {
     method: 'POST',
     body: input,
     signal,

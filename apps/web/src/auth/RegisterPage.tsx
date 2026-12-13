@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 
 import { ApiError } from '../lib/http.ts';
@@ -7,7 +7,10 @@ import { ErrorMessage } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
 import { useOutletContext } from 'react-router-dom';
 import type { AuthDraft } from './AuthLayout.tsx';
+import { GoogleSignInButton } from './GoogleSignInButton.tsx';
+import { signedInDestination } from './navigation.tsx';
 import { register } from './api.ts';
+import { useAuth } from './session.tsx';
 
 const registrationForm = z
   .object({
@@ -37,6 +40,7 @@ type FieldErrors = Partial<
 >;
 
 export default function RegisterPage() {
+  const auth = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const submitting = useRef(false);
@@ -86,6 +90,17 @@ export default function RegisterPage() {
     }
   }
 
+  if (auth.session)
+    return (
+      <Navigate
+        replace
+        to={signedInDestination(
+          auth.session.user.role,
+          location.state?.returnTo,
+        )}
+      />
+    );
+
   return (
     <section className="auth-fields" data-scene="sign-up">
       <h1>Create your account.</h1>
@@ -133,6 +148,10 @@ export default function RegisterPage() {
           {pending ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
+      <GoogleSignInButton
+        disabled={pending || auth.state.stage === 'AUTHENTICATING'}
+        onError={setError}
+      />
       <p>
         Already have an account?{' '}
         <Link to="/login" state={location.state}>

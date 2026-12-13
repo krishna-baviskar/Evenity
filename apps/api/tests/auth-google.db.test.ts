@@ -502,4 +502,59 @@ describe('Continue with Google authentication HTTP and PostgreSQL integration', 
       .expect(429);
     expect(rateLimited.headers['retry-after']).toBeDefined();
   });
+
+  test('interactive expectedNonce flow enforces single-use challenge, nonce match, and replay marker uniqueness', async () => {
+    const mock = createMockGoogleVerifier();
+    const api = request(
+      createApp({
+        database,
+        jwt: testJwt,
+        clock,
+        googleClientId: TEST_GOOGLE_CLIENT_ID,
+        verifyGoogleIdToken: mock.verifier,
+      }),
+    );
+
+    const ch1 = await issueChallenge(api);
+    const clientNonce = 'client-csprng-nonce-1234567890abcdef';
+    mock.tokens.set('client-nonce-token', {
+      sub: 'google-sub-client-nonce',
+      email: 'client.nonce@example.test',
+      name: 'Client Nonce User',
+      avatarUrl: null,
+      nonce: clientNonce,
+    });
+
+    // Mismatched expectedNonce fails
+    await api
+      .post('/api/auth/google')
+      .send({
+        credential: 'client-nonce-token',
+        challengeId: ch1.challengeId,
+        expectedNonce: 'wrong-client-nonce-000000',
+      })
+      .expect(401);
+
+    // Valid first sign-in succeeds
+    const success = await api
+      .post('/api/auth/google')
+      .send({
+        credential: 'client-nonce-token',
+        challengeId: ch1.challengeId,
+        expectedNonce: clientNonce,
+      })
+      .expect(200);
+    expect(success.body.user.email).toBe('client.nonce@example.test');
+
+    // Replay with a freshly minted challengeId is still blocked by the deterministic replay marker
+    const ch2 = await issueChallenge(api);
+    await api
+      .post('/api/auth/google')
+      .send({
+        credential: 'client-nonce-token',
+        challengeId: ch2.challengeId,
+        expectedNonce: clientNonce,
+      })
+      .expect(401);
+  });
 });
