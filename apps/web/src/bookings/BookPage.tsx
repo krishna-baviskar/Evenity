@@ -42,14 +42,24 @@ function BookingWorkflow({ id }: { id: string }) {
   const api = useAccountApi();
   const { mode } = useExperienceMode();
   const details = useEventDetails(api, id);
-  const event = details.data;
-  const isAssignedSeating = event?.bookingMode === 'ASSIGNED_SEATING';
+  const listed = details.data;
 
   const seatMap = useEventSeatMap(
     api,
     id,
-    Boolean(event && (event.bookingMode || mode !== 'classic')),
+    Boolean(listed && (listed.bookingMode || mode !== 'classic')),
   );
+  const event = useMemo(
+    () =>
+      listed &&
+      !listed.bookingMode &&
+      seatMap.data?.eventId === listed.id &&
+      seatMap.data.bookingMode === 'ASSIGNED_SEATING'
+        ? { ...listed, bookingMode: seatMap.data.bookingMode }
+        : listed,
+    [listed, seatMap.data],
+  );
+  const isAssignedSeating = event?.bookingMode === 'ASSIGNED_SEATING';
   const showtimes = useEventShowtimes(api, id, Boolean(event?.seriesId));
 
   const now = useStartClock(event ? [event.dateTime] : []);

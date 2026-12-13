@@ -432,6 +432,7 @@ export function CinemaBooking(p: Props) {
         setHeatmap={setHeatmap}
         changeQuantity={quantity}
         choose={choose}
+        toggle={toggle}
         expanded={sheet}
         setExpanded={setSheet}
         notice={

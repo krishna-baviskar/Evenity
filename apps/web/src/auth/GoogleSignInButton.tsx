@@ -62,7 +62,8 @@ export function GoogleSignInButton({
   const [gsiApi, setGsiApi] = useState<GoogleAccountsId | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [verifyingGoogle, setVerifyingGoogle] = useState(false);
-  const nonceRef = useRef<string>(generateClientNonce());
+  const authRef = useRef(auth);
+  authRef.current = auth;
 
   useEffect(() => () => submittingRef.current?.abort(), []);
 
@@ -94,7 +95,6 @@ export function GoogleSignInButton({
     if (!clientId || !gsiApi || !container) return;
 
     const currentNonce = generateClientNonce();
-    nonceRef.current = currentNonce;
 
     async function handleCredential(response: GoogleCredentialResponse) {
       if (disabledRef.current || submittingRef.current) return;
@@ -107,8 +107,19 @@ export function GoogleSignInButton({
       setVerifyingGoogle(true);
 
       try {
-        const challenge = await createGoogleChallenge(controller.signal);
-        await auth.authenticateWithGoogle(
+        const challenge = await createGoogleChallenge(controller.signal).catch(
+          (error: unknown) => {
+            if (
+              controller.signal.aborted ||
+              !(error instanceof ApiError) ||
+              (error.code !== 'NETWORK' &&
+                ![502, 503, 504].includes(error.status ?? 0))
+            )
+              throw error;
+            return createGoogleChallenge(controller.signal);
+          },
+        );
+        await authRef.current.authenticateWithGoogle(
           {
             credential,
             challengeId: challenge.challengeId,
@@ -137,7 +148,11 @@ export function GoogleSignInButton({
         void handleCredential(response);
       },
     });
+  }, [clientId, gsiApi, nonceGeneration]);
 
+  useEffect(() => {
+    const container = hostRef.current;
+    if (!clientId || !gsiApi || !container) return;
     container.innerHTML = '';
     const measuredWidth = container.clientWidth;
     const buttonWidth = measuredWidth > 0 ? Math.min(360, measuredWidth) : 360;
@@ -150,7 +165,7 @@ export function GoogleSignInButton({
       logo_alignment: 'left',
       width: buttonWidth,
     });
-  }, [clientId, gsiApi, appearance.light, auth, nonceGeneration]);
+  }, [clientId, gsiApi, appearance.light, nonceGeneration]);
 
   if (!clientId) return null;
 

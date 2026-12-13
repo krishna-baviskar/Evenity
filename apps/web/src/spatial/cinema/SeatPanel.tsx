@@ -49,6 +49,7 @@ interface Props {
   setHeatmap(value: HeatmapMode): void;
   changeQuantity(value: string): void;
   choose(ids: string[]): void;
+  toggle(seat: GeneratedSeat): void;
   review(): void;
   inventoryReady: boolean;
   notice: string | undefined;
@@ -85,7 +86,10 @@ export function SeatPanel(p: Props) {
     >
       <button
         className="cin-sheet-toggle"
-        onClick={() => p.setExpanded(!p.expanded)}
+        onClick={() => {
+          if (!p.expanded) p.setHeatmap('availability');
+          p.setExpanded(!p.expanded);
+        }}
         aria-expanded={p.expanded}
       >
         {p.expanded ? 'Collapse reservation' : 'Open reservation'}
@@ -102,18 +106,16 @@ export function SeatPanel(p: Props) {
           {p.event.seatsAvailable === 1 ? 'seat available' : 'seats available'}
         </p>
         <div className="cin-tabs" role="radiogroup" aria-label="Seat display">
-          {modes
-            .filter(([id]) => p.assigned || id !== 'availability')
-            .map(([id, label]) => (
-              <button
-                key={id}
-                role="radio"
-                aria-checked={p.heatmap === id}
-                onClick={() => p.setHeatmap(id)}
-              >
-                {label}
-              </button>
-            ))}
+          {modes.map(([id, label]) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={p.heatmap === id}
+              onClick={() => p.setHeatmap(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         {p.heatmap === 'class' && p.inventoryReady && (
           <div className="cin-class-list">
@@ -151,25 +153,59 @@ export function SeatPanel(p: Props) {
         {p.heatmap === 'quality' && (
           <SeatViewQuality seatId={p.focus?.id} quality={score} />
         )}
-        {p.heatmap === 'availability' && (
-          <dl className="cin-facts">
-            <div>
-              <dt>Available</dt>
-              <dd>
-                {p.inventoryReady
-                  ? p.layout.seats.length - p.unavailable.size
-                  : '…'}
-              </dd>
-            </div>
-            <div>
-              <dt>Unavailable</dt>
-              <dd>{p.inventoryReady ? p.unavailable.size : '…'}</dd>
-            </div>
-            <div>
-              <dt>Selected</dt>
-              <dd>{selectedCount}</dd>
-            </div>
-          </dl>
+        {p.heatmap === 'availability' && !p.assigned && (
+          <p>
+            {p.event.seatsAvailable}{' '}
+            {p.event.seatsAvailable === 1 ? 'ticket' : 'tickets'} available
+          </p>
+        )}
+        {p.heatmap === 'availability' && p.assigned && (
+          <>
+            <dl className="cin-facts">
+              <div>
+                <dt>Available</dt>
+                <dd>
+                  {p.inventoryReady
+                    ? p.layout.seats.length - p.unavailable.size
+                    : '…'}
+                </dd>
+              </div>
+              <div>
+                <dt>Unavailable</dt>
+                <dd>{p.inventoryReady ? p.unavailable.size : '…'}</dd>
+              </div>
+              <div>
+                <dt>Selected</dt>
+                <dd>{selectedCount}</dd>
+              </div>
+            </dl>
+            {p.inventoryReady && (
+              <div
+                className="cin-seat-picker"
+                role="group"
+                aria-label="Seat availability"
+              >
+                {p.layout.seats.map((seat) => {
+                  const unavailable = p.unavailable.has(seat.id);
+                  const selected = p.selected.includes(seat.id);
+                  return (
+                    <button
+                      key={seat.id}
+                      aria-label={
+                        seat.id + (unavailable ? ' unavailable' : ' available')
+                      }
+                      aria-pressed={selected}
+                      disabled={unavailable || p.disabled}
+                      onClick={() => p.toggle(seat)}
+                    >
+                      {selected && <Check size={12} />}
+                      {seat.id}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
         <div className="cin-legend">
           {p.assigned ? (
