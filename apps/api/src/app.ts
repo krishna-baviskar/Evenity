@@ -2,6 +2,7 @@ import type { HealthResponse } from '@evenity/contracts';
 import express from 'express';
 
 import { createAuthentication } from './auth/access.ts';
+import type { GoogleIdTokenVerifier } from './auth/google.ts';
 import { createAuthRouter } from './auth/router.ts';
 import { createJwtService, type Clock, type JwtConfig } from './auth/tokens.ts';
 import { findUserIdentity } from './auth/user-repository.ts';
@@ -32,6 +33,8 @@ interface AppOptions {
   jwt: JwtConfig;
   clock?: Clock;
   corsOrigin?: string | undefined;
+  googleClientId?: string | undefined;
+  verifyGoogleIdToken?: GoogleIdTokenVerifier | undefined;
 }
 
 export function createApp(options?: AppOptions) {
@@ -62,7 +65,11 @@ export function createApp(options?: AppOptions) {
     const tokens = createJwtService(options.jwt, options.clock);
     app.use(
       '/api/auth',
-      createAuthRouter(options.database, tokens, options.clock),
+      createAuthRouter(options.database, tokens, options.clock, {
+        corsOrigin: options.corsOrigin,
+        googleClientId: options.googleClientId,
+        verifyGoogleIdToken: options.verifyGoogleIdToken,
+      }),
     );
     app.use(
       '/api/public/events',

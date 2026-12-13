@@ -15,6 +15,7 @@ createApp({
   database,
   jwt,
   corsOrigin: process.env.CORS_ALLOWED_ORIGIN,
+  googleClientId: process.env.GOOGLE_CLIENT_ID,
 }).listen(port, '127.0.0.1', () => {
   console.info(`Evenity API listening on http://127.0.0.1:${port}`);
 });

@@ -15,6 +15,7 @@ const app = createApp({
   database,
   jwt,
   corsOrigin: process.env.CORS_ALLOWED_ORIGIN,
+  googleClientId: process.env.GOOGLE_CLIENT_ID,
 });
 
 export default app;

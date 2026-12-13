@@ -3,3 +3,9 @@ export class InvalidCredentials extends Error {}
 export class AuthenticationRequired extends Error {}
 export class InsufficientPermissions extends Error {}
 export class RateLimitExceeded extends Error {}
+export class GoogleAuthNotConfigured extends Error {}
+export class InvalidGoogleCredential extends Error {}
+export class InvalidGoogleOrigin extends Error {}
+export class AccountDisabled extends Error {}
+export class AccountLinkingRequired extends Error {}
+export class AdminGoogleLinkingForbidden extends Error {}

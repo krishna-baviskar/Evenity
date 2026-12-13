@@ -31,6 +31,29 @@ export interface LoginResponse {
   user: PublicUser;
 }
 
+export interface GoogleChallengeResponse {
+  challengeId: string;
+  nonce: string;
+  expiresAt: string;
+}
+
+export interface GoogleLoginInput {
+  credential: string;
+  challengeId: string;
+  linkPassword?: string | undefined;
+}
+
+export interface GoogleLinkInput {
+  credential: string;
+  challengeId: string;
+  password: string;
+}
+
+export interface GoogleLinkResponse {
+  linked: boolean;
+  provider: 'GOOGLE';
+}
+
 export interface EventCreationInput {
   city?: string | null | undefined;
   language?: string | null | undefined;

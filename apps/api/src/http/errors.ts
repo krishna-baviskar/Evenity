@@ -3,10 +3,16 @@ import { randomUUID } from 'node:crypto';
 import type { ErrorRequestHandler, Response } from 'express';
 
 import {
+  AccountDisabled,
+  AccountLinkingRequired,
+  AdminGoogleLinkingForbidden,
   AuthenticationRequired,
   EmailConflict,
-  InvalidCredentials,
+  GoogleAuthNotConfigured,
   InsufficientPermissions,
+  InvalidCredentials,
+  InvalidGoogleCredential,
+  InvalidGoogleOrigin,
   RateLimitExceeded,
 } from '../auth/errors.ts';
 import {
@@ -363,6 +369,66 @@ export const handleApiError: ErrorRequestHandler = (
       429,
       'RATE_LIMIT_EXCEEDED',
       'Too many authentication attempts. Try again later.',
+    );
+    return;
+  }
+
+  if (error instanceof GoogleAuthNotConfigured) {
+    sendApiError(
+      response,
+      503,
+      'GOOGLE_AUTH_NOT_CONFIGURED',
+      'Continue with Google is not configured on this server.',
+    );
+    return;
+  }
+
+  if (error instanceof InvalidGoogleCredential) {
+    sendApiError(
+      response,
+      401,
+      'INVALID_GOOGLE_CREDENTIAL',
+      'Google authentication failed verification. Please try again.',
+    );
+    return;
+  }
+
+  if (error instanceof InvalidGoogleOrigin) {
+    sendApiError(
+      response,
+      403,
+      'INVALID_ORIGIN',
+      'Cross-origin authentication requests are not permitted.',
+    );
+    return;
+  }
+
+  if (error instanceof AccountDisabled) {
+    sendApiError(
+      response,
+      403,
+      'ACCOUNT_DISABLED',
+      'This account has been disabled.',
+    );
+    return;
+  }
+
+  if (error instanceof AccountLinkingRequired) {
+    sendApiError(
+      response,
+      409,
+      'ACCOUNT_LINKING_REQUIRED',
+      'An Evenity account with this email already exists. Sign in with your email and password instead.',
+    );
+    return;
+  }
+
+  if (error instanceof AdminGoogleLinkingForbidden) {
+    sendApiError(
+      response,
+      403,
+      'ADMIN_GOOGLE_LINK_FORBIDDEN',
+      'Administrator accounts cannot be linked or accessed through Google Sign-In.',
     );
     return;
   }
