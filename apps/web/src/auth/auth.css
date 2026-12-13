@@ -481,28 +481,6 @@
   }
 }
 
-.auth-fields button[type='submit']:disabled:before {
-  content: '';
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border-radius: 50%;
-  border: 2px solid rgba(11, 17, 23, 0.35);
-  border-top-color: var(--auth-gold-ink);
-  animation: auth-spin 1s linear infinite;
-}
-@keyframes auth-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .auth-fields button[type='submit']:disabled:before {
-    animation: none;
-  }
-}
-
 .auth-visual > .auth-machine-viewport {
   width: 100%;
   height: 100%;

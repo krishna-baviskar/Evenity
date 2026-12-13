@@ -52,7 +52,7 @@ export function AuthEntranceTransition() {
     <div
       style={{
         position: 'fixed',
-        top: '1.15rem',
+        top: '4.5rem',
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 9000,

@@ -73,7 +73,12 @@ export function EventsPageSkeleton({
       aria-label={message}
       className="ev-route-stage"
     >
-      <div role="status" aria-live="polite" style={{ marginBottom: '0.85rem' }}>
+      <div
+        role="status"
+        aria-live="polite"
+        style={{ marginBottom: '0.85rem' }}
+        className="ev-inline-loader--accent"
+      >
         <BrandLoadingIndicator message={message} light={light} />
       </div>
       <EventHeroSkeleton />

@@ -189,6 +189,15 @@
   gap: 0.5rem;
   font-size: inherit;
   line-height: inherit;
+  color: inherit;
+}
+
+.ev-inline-loader--accent {
+  color: #e6c98e;
+}
+
+[data-theme='light'] .ev-inline-loader--accent {
+  color: #845316;
 }
 
 .ev-inline-ticket-pulse {
@@ -310,6 +319,8 @@
 .ev-venue-loader,
 .ev-command-loader,
 .ev-customer-entrance {
+  position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
   min-height: min(32rem, 72dvh);
@@ -322,10 +333,22 @@
       rgba(216, 180, 119, 0.08),
       transparent 62%
     ),
-    linear-gradient(160deg, rgba(13, 20, 28, 0.94), rgba(8, 13, 18, 0.96));
+    linear-gradient(160deg, rgba(13, 20, 28, 0.96), rgba(8, 13, 18, 0.98));
   color: #f4f5f6;
 }
 
+.cin-hall .ev-venue-loader {
+  min-height: 100%;
+  height: 100%;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  padding-top: 5.5rem;
+}
+
+.ev-venue-loader[data-theme='light'],
+.ev-command-loader[data-theme='light'],
+.ev-customer-entrance[data-theme='light'],
 [data-theme='light'] .ev-venue-loader,
 [data-theme='light'] .ev-command-loader,
 [data-theme='light'] .ev-customer-entrance {
@@ -361,7 +384,9 @@
   color: #d8b477;
 }
 
-[data-theme='light'] .ev-loader-eyebrow {
+[data-theme='light'] .ev-loader-eyebrow,
+.ev-venue-loader[data-theme='light'] .ev-loader-eyebrow,
+.ev-command-loader[data-theme='light'] .ev-loader-eyebrow {
   color: #845316;
 }
 
@@ -370,6 +395,13 @@
   font-family: 'Bricolage Grotesque Variable', 'Geist Variable', sans-serif;
   font-size: clamp(1.25rem, 2.2vw, 1.65rem);
   font-weight: 600;
+  color: #f4f5f6;
+}
+
+[data-theme='light'] .ev-loader-heading,
+.ev-venue-loader[data-theme='light'] .ev-loader-heading,
+.ev-command-loader[data-theme='light'] .ev-loader-heading {
+  color: #17232f;
 }
 
 .ev-venue-stage-preview {
