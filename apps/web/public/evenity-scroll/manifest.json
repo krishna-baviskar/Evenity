@@ -1,0 +1,975 @@
+{
+  "source": "gemini_generated_video_92969493.mp4",
+  "sourceResolution": [1280, 720],
+  "width": 1920,
+  "height": 1080,
+  "fps": 24.0,
+  "frameCount": 240,
+  "durationSeconds": 10.0,
+  "firstFrame": 1,
+  "lastFrame": 240,
+  "pathPattern": "frames/frame-{number:04d}.webp",
+  "provenance": "AI-generated source footage; resized, lightly sharpened, visible fixed overlay region restored by inpainting. Not native HD regeneration.",
+  "frames": [
+    {
+      "file": "frames/frame-0001.webp",
+      "timeSeconds": 0.0
+    },
+    {
+      "file": "frames/frame-0002.webp",
+      "timeSeconds": 0.041667
+    },
+    {
+      "file": "frames/frame-0003.webp",
+      "timeSeconds": 0.083333
+    },
+    {
+      "file": "frames/frame-0004.webp",
+      "timeSeconds": 0.125
+    },
+    {
+      "file": "frames/frame-0005.webp",
+      "timeSeconds": 0.166667
+    },
+    {
+      "file": "frames/frame-0006.webp",
+      "timeSeconds": 0.208333
+    },
+    {
+      "file": "frames/frame-0007.webp",
+      "timeSeconds": 0.25
+    },
+    {
+      "file": "frames/frame-0008.webp",
+      "timeSeconds": 0.291667
+    },
+    {
+      "file": "frames/frame-0009.webp",
+      "timeSeconds": 0.333333
+    },
+    {
+      "file": "frames/frame-0010.webp",
+      "timeSeconds": 0.375
+    },
+    {
+      "file": "frames/frame-0011.webp",
+      "timeSeconds": 0.416667
+    },
+    {
+      "file": "frames/frame-0012.webp",
+      "timeSeconds": 0.458333
+    },
+    {
+      "file": "frames/frame-0013.webp",
+      "timeSeconds": 0.5
+    },
+    {
+      "file": "frames/frame-0014.webp",
+      "timeSeconds": 0.541667
+    },
+    {
+      "file": "frames/frame-0015.webp",
+      "timeSeconds": 0.583333
+    },
+    {
+      "file": "frames/frame-0016.webp",
+      "timeSeconds": 0.625
+    },
+    {
+      "file": "frames/frame-0017.webp",
+      "timeSeconds": 0.666667
+    },
+    {
+      "file": "frames/frame-0018.webp",
+      "timeSeconds": 0.708333
+    },
+    {
+      "file": "frames/frame-0019.webp",
+      "timeSeconds": 0.75
+    },
+    {
+      "file": "frames/frame-0020.webp",
+      "timeSeconds": 0.791667
+    },
+    {
+      "file": "frames/frame-0021.webp",
+      "timeSeconds": 0.833333
+    },
+    {
+      "file": "frames/frame-0022.webp",
+      "timeSeconds": 0.875
+    },
+    {
+      "file": "frames/frame-0023.webp",
+      "timeSeconds": 0.916667
+    },
+    {
+      "file": "frames/frame-0024.webp",
+      "timeSeconds": 0.958333
+    },
+    {
+      "file": "frames/frame-0025.webp",
+      "timeSeconds": 1.0
+    },
+    {
+      "file": "frames/frame-0026.webp",
+      "timeSeconds": 1.041667
+    },
+    {
+      "file": "frames/frame-0027.webp",
+      "timeSeconds": 1.083333
+    },
+    {
+      "file": "frames/frame-0028.webp",
+      "timeSeconds": 1.125
+    },
+    {
+      "file": "frames/frame-0029.webp",
+      "timeSeconds": 1.166667
+    },
+    {
+      "file": "frames/frame-0030.webp",
+      "timeSeconds": 1.208333
+    },
+    {
+      "file": "frames/frame-0031.webp",
+      "timeSeconds": 1.25
+    },
+    {
+      "file": "frames/frame-0032.webp",
+      "timeSeconds": 1.291667
+    },
+    {
+      "file": "frames/frame-0033.webp",
+      "timeSeconds": 1.333333
+    },
+    {
+      "file": "frames/frame-0034.webp",
+      "timeSeconds": 1.375
+    },
+    {
+      "file": "frames/frame-0035.webp",
+      "timeSeconds": 1.416667
+    },
+    {
+      "file": "frames/frame-0036.webp",
+      "timeSeconds": 1.458333
+    },
+    {
+      "file": "frames/frame-0037.webp",
+      "timeSeconds": 1.5
+    },
+    {
+      "file": "frames/frame-0038.webp",
+      "timeSeconds": 1.541667
+    },
+    {
+      "file": "frames/frame-0039.webp",
+      "timeSeconds": 1.583333
+    },
+    {
+      "file": "frames/frame-0040.webp",
+      "timeSeconds": 1.625
+    },
+    {
+      "file": "frames/frame-0041.webp",
+      "timeSeconds": 1.666667
+    },
+    {
+      "file": "frames/frame-0042.webp",
+      "timeSeconds": 1.708333
+    },
+    {
+      "file": "frames/frame-0043.webp",
+      "timeSeconds": 1.75
+    },
+    {
+      "file": "frames/frame-0044.webp",
+      "timeSeconds": 1.791667
+    },
+    {
+      "file": "frames/frame-0045.webp",
+      "timeSeconds": 1.833333
+    },
+    {
+      "file": "frames/frame-0046.webp",
+      "timeSeconds": 1.875
+    },
+    {
+      "file": "frames/frame-0047.webp",
+      "timeSeconds": 1.916667
+    },
+    {
+      "file": "frames/frame-0048.webp",
+      "timeSeconds": 1.958333
+    },
+    {
+      "file": "frames/frame-0049.webp",
+      "timeSeconds": 2.0
+    },
+    {
+      "file": "frames/frame-0050.webp",
+      "timeSeconds": 2.041667
+    },
+    {
+      "file": "frames/frame-0051.webp",
+      "timeSeconds": 2.083333
+    },
+    {
+      "file": "frames/frame-0052.webp",
+      "timeSeconds": 2.125
+    },
+    {
+      "file": "frames/frame-0053.webp",
+      "timeSeconds": 2.166667
+    },
+    {
+      "file": "frames/frame-0054.webp",
+      "timeSeconds": 2.208333
+    },
+    {
+      "file": "frames/frame-0055.webp",
+      "timeSeconds": 2.25
+    },
+    {
+      "file": "frames/frame-0056.webp",
+      "timeSeconds": 2.291667
+    },
+    {
+      "file": "frames/frame-0057.webp",
+      "timeSeconds": 2.333333
+    },
+    {
+      "file": "frames/frame-0058.webp",
+      "timeSeconds": 2.375
+    },
+    {
+      "file": "frames/frame-0059.webp",
+      "timeSeconds": 2.416667
+    },
+    {
+      "file": "frames/frame-0060.webp",
+      "timeSeconds": 2.458333
+    },
+    {
+      "file": "frames/frame-0061.webp",
+      "timeSeconds": 2.5
+    },
+    {
+      "file": "frames/frame-0062.webp",
+      "timeSeconds": 2.541667
+    },
+    {
+      "file": "frames/frame-0063.webp",
+      "timeSeconds": 2.583333
+    },
+    {
+      "file": "frames/frame-0064.webp",
+      "timeSeconds": 2.625
+    },
+    {
+      "file": "frames/frame-0065.webp",
+      "timeSeconds": 2.666667
+    },
+    {
+      "file": "frames/frame-0066.webp",
+      "timeSeconds": 2.708333
+    },
+    {
+      "file": "frames/frame-0067.webp",
+      "timeSeconds": 2.75
+    },
+    {
+      "file": "frames/frame-0068.webp",
+      "timeSeconds": 2.791667
+    },
+    {
+      "file": "frames/frame-0069.webp",
+      "timeSeconds": 2.833333
+    },
+    {
+      "file": "frames/frame-0070.webp",
+      "timeSeconds": 2.875
+    },
+    {
+      "file": "frames/frame-0071.webp",
+      "timeSeconds": 2.916667
+    },
+    {
+      "file": "frames/frame-0072.webp",
+      "timeSeconds": 2.958333
+    },
+    {
+      "file": "frames/frame-0073.webp",
+      "timeSeconds": 3.0
+    },
+    {
+      "file": "frames/frame-0074.webp",
+      "timeSeconds": 3.041667
+    },
+    {
+      "file": "frames/frame-0075.webp",
+      "timeSeconds": 3.083333
+    },
+    {
+      "file": "frames/frame-0076.webp",
+      "timeSeconds": 3.125
+    },
+    {
+      "file": "frames/frame-0077.webp",
+      "timeSeconds": 3.166667
+    },
+    {
+      "file": "frames/frame-0078.webp",
+      "timeSeconds": 3.208333
+    },
+    {
+      "file": "frames/frame-0079.webp",
+      "timeSeconds": 3.25
+    },
+    {
+      "file": "frames/frame-0080.webp",
+      "timeSeconds": 3.291667
+    },
+    {
+      "file": "frames/frame-0081.webp",
+      "timeSeconds": 3.333333
+    },
+    {
+      "file": "frames/frame-0082.webp",
+      "timeSeconds": 3.375
+    },
+    {
+      "file": "frames/frame-0083.webp",
+      "timeSeconds": 3.416667
+    },
+    {
+      "file": "frames/frame-0084.webp",
+      "timeSeconds": 3.458333
+    },
+    {
+      "file": "frames/frame-0085.webp",
+      "timeSeconds": 3.5
+    },
+    {
+      "file": "frames/frame-0086.webp",
+      "timeSeconds": 3.541667
+    },
+    {
+      "file": "frames/frame-0087.webp",
+      "timeSeconds": 3.583333
+    },
+    {
+      "file": "frames/frame-0088.webp",
+      "timeSeconds": 3.625
+    },
+    {
+      "file": "frames/frame-0089.webp",
+      "timeSeconds": 3.666667
+    },
+    {
+      "file": "frames/frame-0090.webp",
+      "timeSeconds": 3.708333
+    },
+    {
+      "file": "frames/frame-0091.webp",
+      "timeSeconds": 3.75
+    },
+    {
+      "file": "frames/frame-0092.webp",
+      "timeSeconds": 3.791667
+    },
+    {
+      "file": "frames/frame-0093.webp",
+      "timeSeconds": 3.833333
+    },
+    {
+      "file": "frames/frame-0094.webp",
+      "timeSeconds": 3.875
+    },
+    {
+      "file": "frames/frame-0095.webp",
+      "timeSeconds": 3.916667
+    },
+    {
+      "file": "frames/frame-0096.webp",
+      "timeSeconds": 3.958333
+    },
+    {
+      "file": "frames/frame-0097.webp",
+      "timeSeconds": 4.0
+    },
+    {
+      "file": "frames/frame-0098.webp",
+      "timeSeconds": 4.041667
+    },
+    {
+      "file": "frames/frame-0099.webp",
+      "timeSeconds": 4.083333
+    },
+    {
+      "file": "frames/frame-0100.webp",
+      "timeSeconds": 4.125
+    },
+    {
+      "file": "frames/frame-0101.webp",
+      "timeSeconds": 4.166667
+    },
+    {
+      "file": "frames/frame-0102.webp",
+      "timeSeconds": 4.208333
+    },
+    {
+      "file": "frames/frame-0103.webp",
+      "timeSeconds": 4.25
+    },
+    {
+      "file": "frames/frame-0104.webp",
+      "timeSeconds": 4.291667
+    },
+    {
+      "file": "frames/frame-0105.webp",
+      "timeSeconds": 4.333333
+    },
+    {
+      "file": "frames/frame-0106.webp",
+      "timeSeconds": 4.375
+    },
+    {
+      "file": "frames/frame-0107.webp",
+      "timeSeconds": 4.416667
+    },
+    {
+      "file": "frames/frame-0108.webp",
+      "timeSeconds": 4.458333
+    },
+    {
+      "file": "frames/frame-0109.webp",
+      "timeSeconds": 4.5
+    },
+    {
+      "file": "frames/frame-0110.webp",
+      "timeSeconds": 4.541667
+    },
+    {
+      "file": "frames/frame-0111.webp",
+      "timeSeconds": 4.583333
+    },
+    {
+      "file": "frames/frame-0112.webp",
+      "timeSeconds": 4.625
+    },
+    {
+      "file": "frames/frame-0113.webp",
+      "timeSeconds": 4.666667
+    },
+    {
+      "file": "frames/frame-0114.webp",
+      "timeSeconds": 4.708333
+    },
+    {
+      "file": "frames/frame-0115.webp",
+      "timeSeconds": 4.75
+    },
+    {
+      "file": "frames/frame-0116.webp",
+      "timeSeconds": 4.791667
+    },
+    {
+      "file": "frames/frame-0117.webp",
+      "timeSeconds": 4.833333
+    },
+    {
+      "file": "frames/frame-0118.webp",
+      "timeSeconds": 4.875
+    },
+    {
+      "file": "frames/frame-0119.webp",
+      "timeSeconds": 4.916667
+    },
+    {
+      "file": "frames/frame-0120.webp",
+      "timeSeconds": 4.958333
+    },
+    {
+      "file": "frames/frame-0121.webp",
+      "timeSeconds": 5.0
+    },
+    {
+      "file": "frames/frame-0122.webp",
+      "timeSeconds": 5.041667
+    },
+    {
+      "file": "frames/frame-0123.webp",
+      "timeSeconds": 5.083333
+    },
+    {
+      "file": "frames/frame-0124.webp",
+      "timeSeconds": 5.125
+    },
+    {
+      "file": "frames/frame-0125.webp",
+      "timeSeconds": 5.166667
+    },
+    {
+      "file": "frames/frame-0126.webp",
+      "timeSeconds": 5.208333
+    },
+    {
+      "file": "frames/frame-0127.webp",
+      "timeSeconds": 5.25
+    },
+    {
+      "file": "frames/frame-0128.webp",
+      "timeSeconds": 5.291667
+    },
+    {
+      "file": "frames/frame-0129.webp",
+      "timeSeconds": 5.333333
+    },
+    {
+      "file": "frames/frame-0130.webp",
+      "timeSeconds": 5.375
+    },
+    {
+      "file": "frames/frame-0131.webp",
+      "timeSeconds": 5.416667
+    },
+    {
+      "file": "frames/frame-0132.webp",
+      "timeSeconds": 5.458333
+    },
+    {
+      "file": "frames/frame-0133.webp",
+      "timeSeconds": 5.5
+    },
+    {
+      "file": "frames/frame-0134.webp",
+      "timeSeconds": 5.541667
+    },
+    {
+      "file": "frames/frame-0135.webp",
+      "timeSeconds": 5.583333
+    },
+    {
+      "file": "frames/frame-0136.webp",
+      "timeSeconds": 5.625
+    },
+    {
+      "file": "frames/frame-0137.webp",
+      "timeSeconds": 5.666667
+    },
+    {
+      "file": "frames/frame-0138.webp",
+      "timeSeconds": 5.708333
+    },
+    {
+      "file": "frames/frame-0139.webp",
+      "timeSeconds": 5.75
+    },
+    {
+      "file": "frames/frame-0140.webp",
+      "timeSeconds": 5.791667
+    },
+    {
+      "file": "frames/frame-0141.webp",
+      "timeSeconds": 5.833333
+    },
+    {
+      "file": "frames/frame-0142.webp",
+      "timeSeconds": 5.875
+    },
+    {
+      "file": "frames/frame-0143.webp",
+      "timeSeconds": 5.916667
+    },
+    {
+      "file": "frames/frame-0144.webp",
+      "timeSeconds": 5.958333
+    },
+    {
+      "file": "frames/frame-0145.webp",
+      "timeSeconds": 6.0
+    },
+    {
+      "file": "frames/frame-0146.webp",
+      "timeSeconds": 6.041667
+    },
+    {
+      "file": "frames/frame-0147.webp",
+      "timeSeconds": 6.083333
+    },
+    {
+      "file": "frames/frame-0148.webp",
+      "timeSeconds": 6.125
+    },
+    {
+      "file": "frames/frame-0149.webp",
+      "timeSeconds": 6.166667
+    },
+    {
+      "file": "frames/frame-0150.webp",
+      "timeSeconds": 6.208333
+    },
+    {
+      "file": "frames/frame-0151.webp",
+      "timeSeconds": 6.25
+    },
+    {
+      "file": "frames/frame-0152.webp",
+      "timeSeconds": 6.291667
+    },
+    {
+      "file": "frames/frame-0153.webp",
+      "timeSeconds": 6.333333
+    },
+    {
+      "file": "frames/frame-0154.webp",
+      "timeSeconds": 6.375
+    },
+    {
+      "file": "frames/frame-0155.webp",
+      "timeSeconds": 6.416667
+    },
+    {
+      "file": "frames/frame-0156.webp",
+      "timeSeconds": 6.458333
+    },
+    {
+      "file": "frames/frame-0157.webp",
+      "timeSeconds": 6.5
+    },
+    {
+      "file": "frames/frame-0158.webp",
+      "timeSeconds": 6.541667
+    },
+    {
+      "file": "frames/frame-0159.webp",
+      "timeSeconds": 6.583333
+    },
+    {
+      "file": "frames/frame-0160.webp",
+      "timeSeconds": 6.625
+    },
+    {
+      "file": "frames/frame-0161.webp",
+      "timeSeconds": 6.666667
+    },
+    {
+      "file": "frames/frame-0162.webp",
+      "timeSeconds": 6.708333
+    },
+    {
+      "file": "frames/frame-0163.webp",
+      "timeSeconds": 6.75
+    },
+    {
+      "file": "frames/frame-0164.webp",
+      "timeSeconds": 6.791667
+    },
+    {
+      "file": "frames/frame-0165.webp",
+      "timeSeconds": 6.833333
+    },
+    {
+      "file": "frames/frame-0166.webp",
+      "timeSeconds": 6.875
+    },
+    {
+      "file": "frames/frame-0167.webp",
+      "timeSeconds": 6.916667
+    },
+    {
+      "file": "frames/frame-0168.webp",
+      "timeSeconds": 6.958333
+    },
+    {
+      "file": "frames/frame-0169.webp",
+      "timeSeconds": 7.0
+    },
+    {
+      "file": "frames/frame-0170.webp",
+      "timeSeconds": 7.041667
+    },
+    {
+      "file": "frames/frame-0171.webp",
+      "timeSeconds": 7.083333
+    },
+    {
+      "file": "frames/frame-0172.webp",
+      "timeSeconds": 7.125
+    },
+    {
+      "file": "frames/frame-0173.webp",
+      "timeSeconds": 7.166667
+    },
+    {
+      "file": "frames/frame-0174.webp",
+      "timeSeconds": 7.208333
+    },
+    {
+      "file": "frames/frame-0175.webp",
+      "timeSeconds": 7.25
+    },
+    {
+      "file": "frames/frame-0176.webp",
+      "timeSeconds": 7.291667
+    },
+    {
+      "file": "frames/frame-0177.webp",
+      "timeSeconds": 7.333333
+    },
+    {
+      "file": "frames/frame-0178.webp",
+      "timeSeconds": 7.375
+    },
+    {
+      "file": "frames/frame-0179.webp",
+      "timeSeconds": 7.416667
+    },
+    {
+      "file": "frames/frame-0180.webp",
+      "timeSeconds": 7.458333
+    },
+    {
+      "file": "frames/frame-0181.webp",
+      "timeSeconds": 7.5
+    },
+    {
+      "file": "frames/frame-0182.webp",
+      "timeSeconds": 7.541667
+    },
+    {
+      "file": "frames/frame-0183.webp",
+      "timeSeconds": 7.583333
+    },
+    {
+      "file": "frames/frame-0184.webp",
+      "timeSeconds": 7.625
+    },
+    {
+      "file": "frames/frame-0185.webp",
+      "timeSeconds": 7.666667
+    },
+    {
+      "file": "frames/frame-0186.webp",
+      "timeSeconds": 7.708333
+    },
+    {
+      "file": "frames/frame-0187.webp",
+      "timeSeconds": 7.75
+    },
+    {
+      "file": "frames/frame-0188.webp",
+      "timeSeconds": 7.791667
+    },
+    {
+      "file": "frames/frame-0189.webp",
+      "timeSeconds": 7.833333
+    },
+    {
+      "file": "frames/frame-0190.webp",
+      "timeSeconds": 7.875
+    },
+    {
+      "file": "frames/frame-0191.webp",
+      "timeSeconds": 7.916667
+    },
+    {
+      "file": "frames/frame-0192.webp",
+      "timeSeconds": 7.958333
+    },
+    {
+      "file": "frames/frame-0193.webp",
+      "timeSeconds": 8.0
+    },
+    {
+      "file": "frames/frame-0194.webp",
+      "timeSeconds": 8.041667
+    },
+    {
+      "file": "frames/frame-0195.webp",
+      "timeSeconds": 8.083333
+    },
+    {
+      "file": "frames/frame-0196.webp",
+      "timeSeconds": 8.125
+    },
+    {
+      "file": "frames/frame-0197.webp",
+      "timeSeconds": 8.166667
+    },
+    {
+      "file": "frames/frame-0198.webp",
+      "timeSeconds": 8.208333
+    },
+    {
+      "file": "frames/frame-0199.webp",
+      "timeSeconds": 8.25
+    },
+    {
+      "file": "frames/frame-0200.webp",
+      "timeSeconds": 8.291667
+    },
+    {
+      "file": "frames/frame-0201.webp",
+      "timeSeconds": 8.333333
+    },
+    {
+      "file": "frames/frame-0202.webp",
+      "timeSeconds": 8.375
+    },
+    {
+      "file": "frames/frame-0203.webp",
+      "timeSeconds": 8.416667
+    },
+    {
+      "file": "frames/frame-0204.webp",
+      "timeSeconds": 8.458333
+    },
+    {
+      "file": "frames/frame-0205.webp",
+      "timeSeconds": 8.5
+    },
+    {
+      "file": "frames/frame-0206.webp",
+      "timeSeconds": 8.541667
+    },
+    {
+      "file": "frames/frame-0207.webp",
+      "timeSeconds": 8.583333
+    },
+    {
+      "file": "frames/frame-0208.webp",
+      "timeSeconds": 8.625
+    },
+    {
+      "file": "frames/frame-0209.webp",
+      "timeSeconds": 8.666667
+    },
+    {
+      "file": "frames/frame-0210.webp",
+      "timeSeconds": 8.708333
+    },
+    {
+      "file": "frames/frame-0211.webp",
+      "timeSeconds": 8.75
+    },
+    {
+      "file": "frames/frame-0212.webp",
+      "timeSeconds": 8.791667
+    },
+    {
+      "file": "frames/frame-0213.webp",
+      "timeSeconds": 8.833333
+    },
+    {
+      "file": "frames/frame-0214.webp",
+      "timeSeconds": 8.875
+    },
+    {
+      "file": "frames/frame-0215.webp",
+      "timeSeconds": 8.916667
+    },
+    {
+      "file": "frames/frame-0216.webp",
+      "timeSeconds": 8.958333
+    },
+    {
+      "file": "frames/frame-0217.webp",
+      "timeSeconds": 9.0
+    },
+    {
+      "file": "frames/frame-0218.webp",
+      "timeSeconds": 9.041667
+    },
+    {
+      "file": "frames/frame-0219.webp",
+      "timeSeconds": 9.083333
+    },
+    {
+      "file": "frames/frame-0220.webp",
+      "timeSeconds": 9.125
+    },
+    {
+      "file": "frames/frame-0221.webp",
+      "timeSeconds": 9.166667
+    },
+    {
+      "file": "frames/frame-0222.webp",
+      "timeSeconds": 9.208333
+    },
+    {
+      "file": "frames/frame-0223.webp",
+      "timeSeconds": 9.25
+    },
+    {
+      "file": "frames/frame-0224.webp",
+      "timeSeconds": 9.291667
+    },
+    {
+      "file": "frames/frame-0225.webp",
+      "timeSeconds": 9.333333
+    },
+    {
+      "file": "frames/frame-0226.webp",
+      "timeSeconds": 9.375
+    },
+    {
+      "file": "frames/frame-0227.webp",
+      "timeSeconds": 9.416667
+    },
+    {
+      "file": "frames/frame-0228.webp",
+      "timeSeconds": 9.458333
+    },
+    {
+      "file": "frames/frame-0229.webp",
+      "timeSeconds": 9.5
+    },
+    {
+      "file": "frames/frame-0230.webp",
+      "timeSeconds": 9.541667
+    },
+    {
+      "file": "frames/frame-0231.webp",
+      "timeSeconds": 9.583333
+    },
+    {
+      "file": "frames/frame-0232.webp",
+      "timeSeconds": 9.625
+    },
+    {
+      "file": "frames/frame-0233.webp",
+      "timeSeconds": 9.666667
+    },
+    {
+      "file": "frames/frame-0234.webp",
+      "timeSeconds": 9.708333
+    },
+    {
+      "file": "frames/frame-0235.webp",
+      "timeSeconds": 9.75
+    },
+    {
+      "file": "frames/frame-0236.webp",
+      "timeSeconds": 9.791667
+    },
+    {
+      "file": "frames/frame-0237.webp",
+      "timeSeconds": 9.833333
+    },
+    {
+      "file": "frames/frame-0238.webp",
+      "timeSeconds": 9.875
+    },
+    {
+      "file": "frames/frame-0239.webp",
+      "timeSeconds": 9.916667
+    },
+    {
+      "file": "frames/frame-0240.webp",
+      "timeSeconds": 9.958333
+    }
+  ]
+}

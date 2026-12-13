@@ -51,20 +51,26 @@ test('opens the immersive landing automatically without a rendering selector', a
   expect(
     await screen.findByRole('heading', {
       level: 1,
-      name: /Some moments can't be watched.*They have to be lived/i,
+      name: /just book it.*Experience it/i,
     }),
   ).toBeTruthy();
   expect(
-    await screen.findByTestId('r3f-webgl-canvas', undefined, { timeout: 4000 }),
-  ).toBeTruthy();
-  expect(screen.getByRole('link', { name: /Explore Events/i })).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Sign In' })).toBeTruthy();
-  expect(screen.getByText(/Preview layout/i)).toBeTruthy();
+    (
+      await screen.findAllByRole(
+        'link',
+        { name: /Explore Events/i },
+        { timeout: 5000 },
+      )
+    ).length,
+  ).toBeGreaterThan(0);
+  expect(
+    screen.getAllByRole('link', { name: 'Sign In' }).length,
+  ).toBeGreaterThan(0);
 
   expect(
     screen.queryByRole('radiogroup', { name: 'Experience mode' }),
   ).toBeNull();
-});
+}, 15_000);
 
 test('connects the interactive venue dashboard, view quality engine and Smart Seat Finder to authoritative general-admission booking', async () => {
   const fetch = mockApi((url) => {

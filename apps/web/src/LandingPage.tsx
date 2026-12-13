@@ -1,369 +1,117 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  Clapperboard,
-  Drama,
-  Mic,
-  Music,
-  Search,
-  ShieldCheck,
-  Ticket,
-} from 'lucide-react';
-import { lazy, Suspense, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from './auth/session.tsx';
+import { EntertainmentCarousel } from './components/landing/EntertainmentCarousel.tsx';
+import { FinalCallToAction } from './components/landing/FinalCallToAction.tsx';
+import { LandingFAQ } from './components/landing/LandingFAQ.tsx';
+import { LandingFooter } from './components/landing/LandingFooter.tsx';
+import { LandingNavigation } from './components/landing/LandingNavigation.tsx';
+import { PlatformFeatures } from './components/landing/PlatformFeatures.tsx';
+import { ReliabilitySection } from './components/landing/ReliabilitySection.tsx';
+import { ScrollStory } from './components/landing/ScrollStory.tsx';
+import { UpcomingEventsPreview } from './components/landing/UpcomingEventsPreview.tsx';
+import { listPublicEvents } from './events/api.ts';
 import {
-  resolveCameraTargetPose,
-  type CameraMode,
-} from './spatial/camera-math.ts';
-import { useExperienceMode } from './spatial/experience-mode.tsx';
-import {
-  CINEMA_VENUE_CONFIG,
-  createPreviewOccupancy,
-  type VenueType,
-} from './spatial/venue-engine.ts';
-import { auditoriumTemplate } from './spatial/venue-resolver.ts';
-import { createCinemaLayout } from './spatial/cinema/cinema-layout.ts';
+  useReducedMotion,
+  type MotionOverride,
+} from './hooks/useReducedMotion.ts';
+import './styles/landing.css';
 import { useAppearance } from './ui/Appearance.tsx';
-const CinemaCanvas = lazy(() => import('./spatial/cinema/CinemaCanvas.tsx'));
+import { RouteBoundary } from './ui/RouteBoundary.tsx';
 
-const classicExperiences = [
-  { category: 'concert', title: 'Concerts', icon: Music },
-  { category: 'cinema', title: 'Cinema', icon: Clapperboard },
-  { category: 'conference', title: 'Conferences', icon: Mic },
-  { category: 'theatre', title: 'Theatre', icon: Drama },
-];
+function isJsdomEnvironment(): boolean {
+  return typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent);
+}
 
-const immersivePortals: ReadonlyArray<{
-  venueType: VenueType;
-  category: string;
-  title: string;
-  subtitle: string;
-  icon: typeof Music;
-}> = [
-  {
-    venueType: 'cinema',
-    category: 'cinema',
-    title: 'Cinema',
-    subtitle: 'Curved IMAX LED hall & recliner tiers',
-    icon: Clapperboard,
-  },
-  {
-    venueType: 'concert',
-    category: 'concert',
-    title: 'Concerts',
-    subtitle: 'Concert stage & reserved seating',
-    icon: Music,
-  },
-  {
-    venueType: 'theatre',
-    category: 'theatre',
-    title: 'Theatre',
-    subtitle: 'Proscenium arch, orchestra & balconies',
-    icon: Drama,
-  },
-  {
-    venueType: 'conference',
-    category: 'conference',
-    title: 'Conferences',
-    subtitle: 'Keynote stage & delegate auditorium',
-    icon: Mic,
-  },
-];
-
-const journey = [
-  {
-    title: 'Find your event',
-    copy: 'Browse upcoming shows and narrow by date, venue or price.',
-    icon: Search,
-  },
-  {
-    title: 'Choose your tickets',
-    copy: 'Select a quantity, review the amount and confirm your reservation.',
-    icon: Ticket,
-  },
-  {
-    title: 'Open your wallet',
-    copy: 'Find your booking reference and manage tickets before the event starts.',
-    icon: CalendarDays,
-  },
-];
-
-export default function LandingPage() {
+export function LandingContent({
+  reducedMotion,
+  onChangeMotion,
+}: {
+  readonly reducedMotion: boolean;
+  readonly onChangeMotion: (mode: MotionOverride) => void;
+}) {
   const { session } = useAuth();
-  const { light } = useAppearance();
-  const { mode, webglAvailable, reducedMotion, notifyContextLost } =
-    useExperienceMode();
-  const [previewType, setPreviewType] = useState<VenueType>('cinema');
-  const [cameraMode, setCameraMode] = useState<CameraMode>('overview');
+  const isAuthenticated = Boolean(session);
+  const primaryDestination =
+    session?.user.role === 'ADMIN' ? '/admin' : '/events';
 
-  const isImmersive = mode !== 'classic' && webglAvailable;
-
-  const previewLayout = useMemo(() => {
-    const config = isImmersive
-      ? auditoriumTemplate(previewType)
-      : CINEMA_VENUE_CONFIG;
-    return createCinemaLayout(config, undefined);
-  }, [isImmersive, previewType]);
-
-  const previewOccupancy = useMemo(
-    () =>
-      createPreviewOccupancy(
-        previewLayout.seats,
-        `public-preview-${previewType}`,
-      ),
-    [previewLayout.seats, previewType],
+  const [manualFetchEnabled, setManualFetchEnabled] = useState(
+    () => !isJsdomEnvironment(),
   );
 
-  const sampleSeat = useMemo(() => {
-    const midIndex = Math.floor(previewLayout.seats.length * 0.54);
-    return previewLayout.seats[midIndex];
-  }, [previewLayout.seats]);
+  const publicEventsQuery = useQuery({
+    queryKey: ['public-upcoming-events'],
+    queryFn: ({ signal }) => listPublicEvents(signal),
+    enabled: manualFetchEnabled,
+    staleTime: 15_000,
+  });
 
-  const sampleZone = previewLayout.zones[0];
+  useEffect(() => {
+    document.title = 'Evenity — Experience It Before You Book It';
+  }, []);
 
-  const cameraPose = useMemo(
-    () =>
-      resolveCameraTargetPose(previewLayout, {
-        mode: cameraMode,
-        seatId: sampleSeat?.id,
-        zoneId: sampleZone?.id,
-      }),
-    [cameraMode, previewLayout, sampleSeat?.id, sampleZone?.id],
-  );
-
-  if (!isImmersive) {
-    return (
-      <div className="landing">
-        <section className="hero" data-scene="arena-entrance">
-          <div className="hero-art" aria-hidden="true">
-            <div className="stage-floor" />
-            <div className="stage-halo" />
-            <div className="stage-entry">
-              <div className="stage-light" />
-            </div>
-          </div>
-          <div className="hero-copy">
-            <p className="eyebrow">Go Beyond. Go Live.</p>
-            <h1>
-              Don’t just book it. <span>Experience it.</span>
-            </h1>
-            <p>
-              From the first click to the final ticket, step into a new way to
-              experience live events.
-            </p>
-            <div className="actions">
-              <Link className="button" to="/events">
-                Discover events <ArrowRight size={19} aria-hidden="true" />
-              </Link>
-              {!session && (
-                <Link className="button button-secondary" to="/register">
-                  Create an account
-                </Link>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section
-          className="landing-section"
-          aria-labelledby="experiences-heading"
-        >
-          <header className="page-heading">
-            <h2 id="experiences-heading">Find your kind of live</h2>
-          </header>
-          <div className="experience-grid">
-            {classicExperiences.map(({ category, title, icon: Icon }) => (
-              <Link
-                key={category}
-                className="experience-card"
-                data-category={category}
-                data-scene={category}
-                to={'/events?category=' + category}
-                aria-label={title}
-              >
-                <Icon size={29} aria-hidden="true" />
-                <strong>{title}</strong>
-                <ArrowUpRight
-                  className="experience-arrow"
-                  size={18}
-                  aria-hidden="true"
-                />
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        <section className="landing-section" aria-labelledby="journey-heading">
-          <header className="page-heading">
-            <h2 id="journey-heading">How booking works</h2>
-          </header>
-          <div className="journey-grid">
-            {journey.map(({ title, copy, icon: Icon }) => (
-              <div key={title} className="journey-card">
-                <Icon size={23} aria-hidden="true" />
-                <h3>{title}</h3>
-                <p>{copy}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="reliability" aria-labelledby="reliability-heading">
-          <ShieldCheck size={32} aria-hidden="true" />
-          <div>
-            <h2 id="reliability-heading">Know where your booking stands</h2>
-            <ul>
-              <li>Availability checked at confirmation</li>
-              <li>Your original price stays on your ticket</li>
-              <li>Eligible cancellations release seats back to discovery</li>
-            </ul>
-          </div>
-        </section>
-      </div>
-    );
-  }
+  const publishedEvents = publicEventsQuery.data?.events ?? [];
 
   return (
-    <div className="landing landing-immersive">
-      <section className="immersive-hero" data-scene="universe-portal">
-        <div className="immersive-hero-grid">
-          <div className="hero-copy">
-            <p className="eyebrow">Go Beyond. Go Live.</p>
-            <h1>
-              Some moments can't be watched. <span>They have to be lived.</span>
-            </h1>
-            <p>
-              Enter the venue in real-time 3D, inspect sightlines from your
-              exact row or viewing zone, and reserve verified tickets.
-            </p>
-            <div className="actions">
-              <Link className="button" to="/events">
-                Explore Events <ArrowRight size={19} aria-hidden="true" />
-              </Link>
-              {!session && (
-                <>
-                  <Link className="button button-secondary" to="/login">
-                    Sign In
-                  </Link>
-                  <Link className="button button-secondary" to="/register">
-                    Create an account
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
+    <>
+      <ScrollStory
+        reducedMotion={reducedMotion}
+        onChangeMotion={onChangeMotion}
+        isAuthenticated={isAuthenticated}
+        primaryDestination={primaryDestination}
+      />
+      <UpcomingEventsPreview
+        events={publishedEvents}
+        isLoading={manualFetchEnabled && publicEventsQuery.isLoading}
+        isFetching={publicEventsQuery.isFetching}
+        isError={publicEventsQuery.isError}
+        onRefresh={() => {
+          if (!manualFetchEnabled) {
+            setManualFetchEnabled(true);
+          } else {
+            void publicEventsQuery.refetch();
+          }
+        }}
+      />
+      <EntertainmentCarousel />
+      <PlatformFeatures />
+      <ReliabilitySection />
+      <LandingFAQ />
+      <FinalCallToAction
+        isAuthenticated={isAuthenticated}
+        primaryDestination={primaryDestination}
+      />
+    </>
+  );
+}
 
-          <div className="immersive-preview-stage">
-            <div
-              className="immersive-venue-tabs"
-              role="tablist"
-              aria-label="Preview 3D environments"
-            >
-              {immersivePortals.map((portal) => {
-                const active = previewType === portal.venueType;
-                return (
-                  <button
-                    key={portal.venueType}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={
-                      active ? 'camera-btn camera-btn-active' : 'camera-btn'
-                    }
-                    onClick={() => {
-                      setPreviewType(portal.venueType);
-                      setCameraMode('overview');
-                    }}
-                  >
-                    {portal.title}
-                  </button>
-                );
-              })}
-            </div>
+export default function LandingExperience({
+  mainRef,
+}: {
+  readonly mainRef?: React.RefObject<HTMLElement | null> | undefined;
+}) {
+  const { light } = useAppearance();
+  const { reducedMotion, setMotionOverride } = useReducedMotion();
 
-            <Suspense fallback={<p role="status">Opening the auditorium…</p>}>
-              <CinemaCanvas
-                layout={previewLayout}
-                mode={mode}
-                reducedMotion={reducedMotion}
-                light={light}
-                showtime={false}
-                notifyContextLost={notifyContextLost}
-                unavailableSeatIds={previewOccupancy.unavailableIds}
-                cameraPose={cameraPose}
-                seated={cameraMode === 'seat'}
-                resetNonce={0}
-                frameAuditorium
-              />
-            </Suspense>
-
-            <div className="immersive-preview-bar">
-              <span>
-                Preview layout · Sign in to view live event availability
-              </span>
-              <div className="actions">
-                <button
-                  type="button"
-                  className="camera-btn"
-                  onClick={() =>
-                    setCameraMode(cameraMode === 'seat' ? 'overview' : 'seat')
-                  }
-                >
-                  {cameraMode === 'seat'
-                    ? 'Architectural overview'
-                    : 'Preview seat sightline'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="landing-section"
-        aria-labelledby="experiences-heading"
-      >
-        <header className="page-heading">
-          <h2 id="experiences-heading">Enter an entertainment world</h2>
-        </header>
-        <div className="experience-grid experience-grid-six">
-          {immersivePortals.map(
-            ({ venueType, category, title, subtitle, icon: Icon }) => (
-              <Link
-                key={venueType}
-                className="experience-card"
-                data-category={category}
-                data-scene={category}
-                to={'/events?category=' + category}
-              >
-                <Icon size={28} aria-hidden="true" />
-                <strong>{title}</strong>
-                <span className="experience-subtitle">{subtitle}</span>
-                <ArrowUpRight
-                  className="experience-arrow"
-                  size={18}
-                  aria-hidden="true"
-                />
-              </Link>
-            ),
-          )}
-        </div>
-      </section>
-
-      <section className="reliability" aria-labelledby="reliability-heading">
-        <ShieldCheck size={32} aria-hidden="true" />
-        <div>
-          <h2 id="reliability-heading">Authoritative booking integrity</h2>
-          <ul>
-            <li>Availability checked atomically at confirmation</li>
-            <li>Your original booking-time price stays on your ticket</li>
-            <li>Eligible cancellations release seats back to discovery</li>
-          </ul>
-        </div>
-      </section>
+  return (
+    <div
+      className="ev-landing-root"
+      data-landing-theme={light ? 'light' : 'dark'}
+    >
+      <LandingNavigation
+        reducedMotion={reducedMotion}
+        onToggleMotion={setMotionOverride}
+      />
+      <main className="landing-main" id="main" tabIndex={-1} ref={mainRef}>
+        <RouteBoundary key="/">
+          <LandingContent
+            reducedMotion={reducedMotion}
+            onChangeMotion={setMotionOverride}
+          />
+        </RouteBoundary>
+      </main>
+      <LandingFooter />
     </div>
   );
 }
