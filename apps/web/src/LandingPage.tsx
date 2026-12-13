@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 
 import { useAuth } from './auth/session.tsx';
 import { EntertainmentCarousel } from './components/landing/EntertainmentCarousel.tsx';
@@ -19,6 +19,46 @@ import {
 import './styles/landing.css';
 import { useAppearance } from './ui/Appearance.tsx';
 import { RouteBoundary } from './ui/RouteBoundary.tsx';
+
+const litSurfaces = [
+  '.ev-canvas-frame',
+  '.ev-category-card',
+  '.ev-published-event-card',
+  '.ev-feature-pillar',
+  '.ev-reliability-card',
+  '.ev-final-cta-card',
+  '.ev-btn',
+  '.ev-header-start',
+].join(',');
+
+// Keep pointer feedback local to the active surface, outside React render state.
+function moveLight(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType === 'touch' || !(event.target instanceof Element))
+    return;
+  const surface = event.target.closest<HTMLElement>(litSurfaces);
+  if (!surface || surface.matches(':disabled')) return;
+  const box = surface.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const x = (event.clientX - box.left) / box.width;
+  const y = (event.clientY - box.top) / box.height;
+  surface.style.setProperty('--ev-light-x', x * 100 + '%');
+  surface.style.setProperty('--ev-light-y', y * 100 + '%');
+  surface.style.setProperty('--ev-tilt-x', (0.5 - y) * 4 + 'deg');
+  surface.style.setProperty('--ev-tilt-y', (x - 0.5) * 5 + 'deg');
+}
+
+function clearLight(event: PointerEvent<HTMLDivElement>) {
+  if (!(event.target instanceof Element)) return;
+  const surface = event.target.closest<HTMLElement>(litSurfaces);
+  if (
+    !surface ||
+    (event.relatedTarget instanceof Element &&
+      event.relatedTarget.closest(litSurfaces) === surface)
+  )
+    return;
+  for (const prop of ['light-x', 'light-y', 'tilt-x', 'tilt-y'])
+    surface.style.removeProperty('--ev-' + prop);
+}
 
 function isJsdomEnvironment(): boolean {
   return typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent);
@@ -98,6 +138,9 @@ export default function LandingExperience({
     <div
       className="ev-landing-root"
       data-landing-theme={light ? 'light' : 'dark'}
+      data-motion={reducedMotion ? 'reduced' : 'full'}
+      onPointerMove={reducedMotion ? undefined : moveLight}
+      onPointerOut={clearLight}
     >
       <LandingNavigation reducedMotion={reducedMotion} />
       <main className="landing-main" id="main" tabIndex={-1} ref={mainRef}>

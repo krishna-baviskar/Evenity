@@ -2709,3 +2709,218 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
     display: none;
   }
 }
+
+/* Landing interaction feedback. Decorative layers never intercept a click. */
+.ev-landing-root[data-motion] {
+  --ev-glow: color-mix(in srgb, var(--ev-gold) 24%, transparent);
+  --ev-ease: cubic-bezier(0.2, 0.75, 0.22, 1);
+
+  .ev-events-search-box:focus-within,
+  .ev-faq-item:focus-within,
+  .ev-published-event-card:focus-within,
+  .ev-category-card:focus-visible {
+    border-color: var(--ev-gold);
+    box-shadow: 0 0 0 3px var(--ev-glow);
+  }
+  .ev-events-search-box:focus-within svg,
+  .ev-faq-trigger:is(:hover, :focus-visible) {
+    color: var(--ev-gold-text);
+  }
+  :is(a, button:enabled):active {
+    filter: brightness(0.88);
+  }
+  .ev-seat-pill[aria-pressed='true'] {
+    box-shadow: 0 0 0 2px var(--ev-glow);
+  }
+}
+
+@keyframes ev-surface-in {
+  from {
+    opacity: 0.5;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes ev-answer-in {
+  from {
+    opacity: 0;
+    translate: 0 -5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ev-landing-root[data-motion='full'] {
+    :is(
+      a,
+      button,
+      .ev-events-search-box,
+      .ev-faq-item,
+      .ev-feature-pillar,
+      .ev-reliability-card,
+      .ev-published-event-card
+    ) {
+      transition:
+        color 160ms,
+        background-color 180ms,
+        border-color 180ms,
+        box-shadow 220ms,
+        transform 220ms var(--ev-ease),
+        translate 200ms var(--ev-ease),
+        scale 160ms var(--ev-ease),
+        filter 140ms;
+    }
+    :is(a, button:enabled):active {
+      scale: 0.965;
+      transition-duration: 65ms;
+    }
+    :is(
+      .ev-brand-icon svg,
+      .ev-taskbar-tool svg,
+      .ev-btn svg,
+      .ev-category-arrow,
+      .ev-pillar-icon,
+      .ev-reliability-icon,
+      .ev-category-icon-badge,
+      .ev-published-card-media img,
+      .ev-final-ticket-frame,
+      .ev-canvas-frame
+    ) {
+      transition:
+        transform 320ms var(--ev-ease),
+        color 200ms,
+        background-color 200ms,
+        box-shadow 240ms,
+        border-color 220ms;
+    }
+    .ev-brand-link:is(:hover, :focus-visible) .ev-brand-icon svg {
+      transform: rotate(6deg) scale(1.12);
+    }
+    .ev-taskbar-tool:is(:hover, :focus-visible) > svg:first-child {
+      transform: rotate(-12deg) scale(1.1);
+    }
+    .ev-btn:is(:hover, :focus-visible) > .lucide-arrow-right {
+      transform: translateX(4px);
+    }
+    .ev-btn:is(:hover, :focus-visible) > .lucide-refresh-cw {
+      transform: rotate(135deg);
+    }
+    .ev-category-card:is(:hover, :focus-visible) .ev-category-arrow {
+      transform: translate(3px, -3px);
+    }
+    .ev-published-event-card:is(:hover, :focus-within)
+      .ev-published-card-media
+      img {
+      transform: scale(1.055);
+    }
+    .ev-faq-panel:not([hidden]),
+    .ev-taskbar-menu,
+    .ev-events-empty-box {
+      animation: ev-answer-in 240ms var(--ev-ease) both;
+    }
+    .ev-footer-col a {
+      background: linear-gradient(currentColor, currentColor) left bottom / 0%
+        1px no-repeat;
+      transition:
+        background-size 240ms var(--ev-ease),
+        color 160ms;
+    }
+    .ev-footer-col a:is(:hover, :focus-visible) {
+      background-size: 100% 1px;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .ev-landing-root[data-motion='full']
+      :is(
+        .ev-section-header,
+        .ev-feature-pillar,
+        .ev-reliability-card,
+        .ev-faq-item,
+        .ev-final-cta-card,
+        .ev-published-event-card,
+        .ev-footer-col
+      ) {
+      animation: ev-surface-in linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ev-landing-root[data-motion='full'] {
+    :is(
+      .ev-canvas-frame,
+      .ev-category-card,
+      .ev-published-event-card,
+      .ev-feature-pillar,
+      .ev-reliability-card,
+      .ev-final-cta-card,
+      .ev-btn,
+      .ev-header-start
+    ) {
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 4;
+        opacity: 0;
+        background: radial-gradient(
+          circle at var(--ev-light-x, 50%) var(--ev-light-y, 50%),
+          var(--ev-shine, #f6c27120),
+          transparent var(--ev-radius, 230px)
+        );
+        transition: opacity 260ms;
+      }
+      &:hover:not(:disabled)::after {
+        opacity: 1;
+      }
+    }
+    :is(.ev-btn, .ev-header-start) {
+      --ev-shine: #fff7dc44;
+      --ev-radius: 85px;
+    }
+    :is(
+        .ev-btn,
+        .ev-header-start,
+        .ev-header-signin,
+        .ev-seat-pill,
+        .ev-icon-btn,
+        .ev-taskbar-tool,
+        .ev-skip-tour-btn,
+        .ev-rail-marker
+      ):hover:not(:disabled) {
+      translate: 0 -2px;
+      box-shadow: 0 5px 16px var(--ev-glow);
+    }
+    :is(.ev-feature-pillar, .ev-reliability-card, .ev-canvas-frame):hover {
+      border-color: color-mix(in srgb, var(--ev-gold) 65%, var(--ev-border));
+    }
+    :is(.ev-feature-pillar, .ev-reliability-card, .ev-category-card):hover
+      :is(.ev-pillar-icon, .ev-reliability-icon, .ev-category-icon-badge) {
+      transform: scale(1.08) rotate(-5deg);
+      box-shadow: 0 0 18px var(--ev-glow);
+    }
+    .ev-canvas-frame:hover,
+    .ev-final-cta-card:hover .ev-final-ticket-frame {
+      transform: perspective(1200px) rotateX(var(--ev-tilt-x, 0deg))
+        rotateY(var(--ev-tilt-y, 0deg));
+    }
+  }
+}
+.ev-landing-root[data-motion='reduced']
+  :is(
+    .ev-category-card,
+    .ev-category-media img,
+    .ev-published-event-card,
+    .ev-btn-arrow
+  ) {
+  transform: none;
+}
