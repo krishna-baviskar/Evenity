@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useViewingHistory } from './viewing-history.ts';
-import { Select } from '../ui/forms.tsx';
+import { useCityPreference } from './city-preference.ts';
 import { RefreshCw } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -26,25 +26,11 @@ export default function EventsPage({
   const api = useAccountApi();
   const [params, setParams] = useSearchParams();
   const filters = favouritesOnly ? {} : readFilters(params);
-  const cityKey = 'evenity.city.' + api.accountId;
-  const [preferredCity, setPreferredCity] = useState(() => {
-    try {
-      return window.localStorage.getItem(cityKey)?.slice(0, 100) ?? '';
-    } catch {
-      return '';
-    }
-  });
+  const { city: preferredCity, choose: rememberCity } = useCityPreference(
+    api.accountId,
+  );
   if (!favouritesOnly && !filters.city && preferredCity)
     filters.city = preferredCity;
-  function rememberCity(city: string) {
-    setPreferredCity(city);
-    try {
-      if (city) window.localStorage.setItem(cityKey, city);
-      else window.localStorage.removeItem(cityKey);
-    } catch {
-      /* The current selection also works without persistent storage. */
-    }
-  }
   const searching = Object.keys(filters).length > 0;
   const parsed = searchFilters.safeParse(filters);
   const catalogue = useQuery({
@@ -73,14 +59,6 @@ export default function EventsPage({
   const categories = [
     ...new Set(catalogue.data?.events.map((event) => event.category)),
   ];
-  const cities = [
-    ...new Set(
-      [
-        filters.city,
-        ...(catalogue.data?.events.map((event) => event.city) ?? []),
-      ].filter((city): city is string => Boolean(city)),
-    ),
-  ].sort((a, b) => a.localeCompare(b));
   const now = useStartClock(
     events.data?.events.map((event) => event.dateTime) ?? [],
   );
@@ -106,7 +84,10 @@ export default function EventsPage({
   );
 
   const discovery = !choosingEvent && !favouritesOnly;
-  const browse = discovery && !searching && !viewingRecent;
+  const browse =
+    discovery &&
+    Object.keys(filters).every((key) => key === 'city') &&
+    !viewingRecent;
   const cards = visibleEvents.map((event) => (
     <EventCard key={event.id} event={event} now={now} onView={history.record} />
   ));
@@ -135,27 +116,6 @@ export default function EventsPage({
           </h1>
           {!favouritesOnly && !choosingEvent && (
             <p>Discover and book live experiences.</p>
-          )}
-          {!favouritesOnly && cities.length > 0 && (
-            <Select
-              label="Preferred city"
-              value={filters.city ?? ''}
-              onChange={(e) => {
-                const city = e.currentTarget.value;
-                rememberCity(city);
-                const next = new URLSearchParams(params);
-                if (city) next.set('city', city);
-                else next.delete('city');
-                setParams(next);
-              }}
-            >
-              <option value="">All cities</option>
-              {cities.map((city) => (
-                <option key={city} value={city}>
-                  {city}
-                </option>
-              ))}
-            </Select>
           )}
           <div className="actions">
             <Link to={favouritesOnly ? '/events' : '/favourites'}>

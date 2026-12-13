@@ -1,0 +1,75 @@
+.dialog:has(.city-directory) {
+  width: min(1100px, 92vw);
+  max-width: 92vw;
+  max-height: 88dvh;
+  position: fixed;
+  color: var(--nav-ink);
+  background: var(--nav-panel);
+  pointer-events: auto;
+}
+.city-directory {
+  display: grid;
+  gap: 1rem;
+  text-align: center;
+}
+.city-directory input,
+.discovery-search input {
+  padding: 0.9rem;
+  border: 1px solid var(--nav-line);
+  border-radius: 0.65rem;
+  background: var(--nav-panel);
+  color: inherit;
+  width: 100%;
+}
+.city-directory button,
+.discovery-close {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  padding: 0.5rem;
+}
+.city-popular,
+.city-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  gap: 0.35rem;
+}
+.city-popular svg {
+  display: block;
+  margin: auto;
+  width: 60px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linejoin: round;
+  transition: transform 0.16s;
+}
+.city-popular button:hover svg {
+  transform: translateY(-2px) scale(1.04);
+}
+.city-directory button[aria-pressed='true'] {
+  text-decoration: underline;
+  font-weight: bold;
+}
+.discovery-close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  font-size: 1.5rem;
+}
+.customer-utilities .city-trigger {
+  width: auto;
+  gap: 0.25rem;
+}
+@media (max-width: 1150px) {
+  .city-trigger span,
+  .city-trigger svg:last-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-popular svg {
+    transition: none;
+  }
+}

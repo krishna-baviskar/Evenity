@@ -214,31 +214,20 @@ test('restores the selected city for the same customer on returning to discovery
   );
   const { user, router } = renderApp('/events');
   await fillLogin(user);
-  const city = await screen.findByRole('combobox', { name: 'Preferred city' });
-  await user.selectOptions(city, 'Pune');
+  await user.click(
+    await screen.findByRole('button', { name: /Select City|All Cities/i }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Pune', exact: true }));
   expect(
     fetch.mock.calls.some(([url]) => url === '/api/events/search?city=Pune'),
   ).toBe(true);
   await router.navigate('/bookings');
   await router.navigate('/events');
-  expect(
-    (
-      (await screen.findByRole('combobox', {
-        name: 'Preferred city',
-      })) as HTMLSelectElement
-    ).value,
-  ).toBe('Pune');
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Preferred city' }),
-    '',
+  await user.click(
+    await screen.findByRole('button', { name: 'Pune', exact: true }),
   );
-  expect(
-    (
-      screen.getByRole('combobox', {
-        name: 'Preferred city',
-      }) as HTMLSelectElement
-    ).value,
-  ).toBe('');
+  await user.click(screen.getByRole('button', { name: 'Browse All Cities' }));
+  expect(screen.getByRole('button', { name: 'All Cities' })).toBeTruthy();
 });
 
 test('offers a recently viewed collection and lets the customer clear it', async () => {

@@ -60,13 +60,19 @@ test('keeps the same three destinations across discovery, checkout and the walle
 });
 
 test('opens the city chooser from the navbar and finds Mumbai by its alias', async () => {
-  mockApi((url) => url.endsWith('/login')
-    ? Response.json({ user: customer, token: 'customer-token' })
-    : Response.json({ events: [concert] }));
+  mockApi((url) =>
+    url.endsWith('/login')
+      ? Response.json({ user: customer, token: 'customer-token' })
+      : Response.json({ events: [concert] }),
+  );
   const { user } = renderApp('/events');
   await fillLogin(user);
-  const header = await screen.findByRole('banner');
-  await user.click(within(header).getByRole('button', { name: /select city/i }));
+  const header = (
+    await screen.findByRole('navigation', { name: 'Main navigation' })
+  ).closest('header')!;
+  await user.click(
+    within(header).getByRole('button', { name: /select city/i }),
+  );
   const dialog = screen.getByRole('dialog');
   await user.type(within(dialog).getByRole('searchbox'), 'Bombay');
   await user.click(within(dialog).getByRole('button', { name: 'Mumbai' }));

@@ -1,3 +1,4 @@
+import { CityChooser } from '../events/CityChooser.tsx';
 import {
   Aperture,
   Check,
@@ -146,6 +147,7 @@ export function CustomerNavigation({
             >
               <Search />
             </Link>
+            <CityChooser />
             <NotificationBell
               open={menu === 'notifications'}
               onToggle={() =>
