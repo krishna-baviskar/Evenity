@@ -91,6 +91,7 @@ async function expectCodes(query: object, expected: readonly string[]) {
 }
 
 test.each([
+  ['an event code', { eventCode: ' glow-city ' }, ['GLOW-CITY']],
   ['a full name', { name: 'Night Glow Live' }, ['GLOW-CITY']],
   [
     'partial and mixed-case names',
@@ -238,3 +239,77 @@ test.each([
     expect(response.body.error.code).toBe('INVALID_INPUT');
   },
 );
+
+test('publishes programme metadata and discovers it by city, language, genre and performer', async () => {
+  const metadata = {
+    city: 'Pune',
+    language: 'Marathi',
+    genre: 'Drama',
+    performer: 'River Ensemble',
+    synopsis: 'A chamber production.',
+  };
+  const event = await context.createEvent({
+    ...eventInput('CITY-DRAMA'),
+    ...metadata,
+  });
+  expect(event).toMatchObject(metadata);
+  const result = await search()
+    .query({
+      city: 'pune',
+      language: 'marathi',
+      genre: 'drama',
+      performer: 'ensemble',
+    })
+    .expect(200);
+  expect(result.body.events.map((item: { id: string }) => item.id)).toEqual([
+    event.id,
+  ]);
+  await context.api
+    .put('/api/events/' + event.id)
+    .auth(context.adminToken, { type: 'bearer' })
+    .send({ city: null })
+    .expect(200);
+  await expectCodes({ city: 'Pune' }, []);
+});
+
+test('customers can save and remove favourites repeatedly without sharing their collection', async () => {
+  const [event] = (await search().query({ eventCode: 'GLOW-CITY' }).expect(200))
+    .body.events;
+  const target = '/api/events/' + event.id + '/favourite';
+  for (let i = 0; i < 2; i++)
+    await context.api
+      .put(target)
+      .auth(context.customerToken, { type: 'bearer' })
+      .expect(204);
+  const collection = '/api/events/favourites';
+  const list = (token: string) =>
+    context.api.get(collection).auth(token, { type: 'bearer' }).expect(200);
+  expect((await list(context.customerToken)).body.events).toMatchObject([
+    { id: event.id, favourite: true },
+  ]);
+  const other = await context.registerCustomer();
+  expect((await list(other.token)).body.events).toEqual([]);
+  await context.api
+    .delete(target)
+    .auth(other.token, { type: 'bearer' })
+    .expect(204);
+  expect((await list(context.customerToken)).body.events).toHaveLength(1);
+  for (let i = 0; i < 2; i++)
+    await context.api
+      .delete(target)
+      .auth(context.customerToken, { type: 'bearer' })
+      .expect(204);
+  expect((await list(context.customerToken)).body.events).toEqual([]);
+});
+
+test('sorts matching events by ticket price, using schedule and event ID to break ties', async () => {
+  await expectCodes({ name: 'Night Glow', sort: 'price-desc' }, [
+    'GLOW-CITY',
+    'GLOW-RIVER',
+  ]);
+  await expectCodes({ name: 'Night Glow', sort: 'price-asc' }, [
+    'GLOW-RIVER',
+    'GLOW-CITY',
+  ]);
+  await search().query({ sort: 'random' }).expect(400);
+});

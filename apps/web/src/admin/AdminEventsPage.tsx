@@ -10,6 +10,7 @@ import { formatInr } from '../lib/money.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
 import { ErrorMessage, LoadError, Notice, Skeleton } from '../ui/feedback.tsx';
 import { Button } from '../ui/forms.tsx';
+import { AdminOperationsSuite } from './AdminOperationsSuite.tsx';
 import { CommandDisplay } from './CommandDisplay.tsx';
 import {
   EventActionDialog,
@@ -180,6 +181,7 @@ export default function AdminEventsPage() {
             select={select}
             manage={manage}
           />
+          <AdminOperationsSuite selectedEvent={selected} />
           {all.length > 0 && (
             <div id="managed-inventory" className="managed-inventory">
               {upcoming.length > 0 && (

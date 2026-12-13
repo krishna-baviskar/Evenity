@@ -1,4 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useViewingHistory } from './viewing-history.ts';
+import { Select } from '../ui/forms.tsx';
 import { RefreshCw } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -7,24 +10,46 @@ import { useAccountApi } from '../auth/session.tsx';
 import { useStartClock } from '../lib/time.tsx';
 import { LoadError, Skeleton } from '../ui/feedback.tsx';
 import { EventCard } from './EventCard.tsx';
+import { DiscoveryCollections, Collection } from './DiscoveryCollections.tsx';
 import { FeaturedEvents } from './FeaturedEvents.tsx';
 import { SearchForm } from './SearchForm.tsx';
-import { discoveryEvents } from './queries.ts';
+import { discoveryEvents, favouriteEvents } from './queries.ts';
 import { readFilters, searchFilters } from './search-input.ts';
 
 export default function EventsPage({
   choosingEvent = false,
+  favouritesOnly = false,
 }: {
   choosingEvent?: boolean;
+  favouritesOnly?: boolean;
 }) {
   const api = useAccountApi();
   const [params, setParams] = useSearchParams();
-  const filters = readFilters(params);
+  const filters = favouritesOnly ? {} : readFilters(params);
+  const cityKey = 'evenity.city.' + api.accountId;
+  const [preferredCity, setPreferredCity] = useState(() => {
+    try {
+      return window.localStorage.getItem(cityKey)?.slice(0, 100) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  if (!favouritesOnly && !filters.city && preferredCity)
+    filters.city = preferredCity;
+  function rememberCity(city: string) {
+    setPreferredCity(city);
+    try {
+      if (city) window.localStorage.setItem(cityKey, city);
+      else window.localStorage.removeItem(cityKey);
+    } catch {
+      /* The current selection also works without persistent storage. */
+    }
+  }
   const searching = Object.keys(filters).length > 0;
   const parsed = searchFilters.safeParse(filters);
   const catalogue = useQuery({
     ...discoveryEvents(api),
-    enabled: parsed.success,
+    enabled: parsed.success && !favouritesOnly,
   });
   const matches = useQuery({
     ...discoveryEvents(
@@ -33,10 +58,29 @@ export default function EventsPage({
     ),
     enabled: parsed.success && searching,
   });
-  const events = searching ? matches : catalogue;
+  const favourites = useQuery({
+    ...favouriteEvents(api),
+    enabled: favouritesOnly,
+  });
+  const events = favouritesOnly ? favourites : searching ? matches : catalogue;
+  const history = useViewingHistory(api.accountId);
+  const [showHistory, setShowHistory] = useState(false);
+  const listed = events.data?.events ?? [];
+  const byId = new Map(listed.map((event) => [event.id, event]));
+  const recent = history.ids.flatMap((id) => byId.get(id) ?? []);
+  const viewingRecent = !favouritesOnly && showHistory && recent.length > 0;
+  const visibleEvents = viewingRecent ? recent : listed;
   const categories = [
     ...new Set(catalogue.data?.events.map((event) => event.category)),
   ];
+  const cities = [
+    ...new Set(
+      [
+        filters.city,
+        ...(catalogue.data?.events.map((event) => event.city) ?? []),
+      ].filter((city): city is string => Boolean(city)),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
   const now = useStartClock(
     events.data?.events.map((event) => event.dateTime) ?? [],
   );
@@ -48,6 +92,10 @@ export default function EventsPage({
       className={empty ? 'button' : 'refresh-events'}
       disabled={events.isFetching || !parsed.success}
       onClick={() => {
+        if (favouritesOnly) {
+          void favourites.refetch();
+          return;
+        }
         void catalogue.refetch();
         if (searching) void matches.refetch();
       }}
@@ -57,26 +105,81 @@ export default function EventsPage({
     </button>
   );
 
+  const discovery = !choosingEvent && !favouritesOnly;
+  const browse = discovery && !searching && !viewingRecent;
+  const cards = visibleEvents.map((event) => (
+    <EventCard key={event.id} event={event} now={now} onView={history.record} />
+  ));
   return (
-    <section className="page-stack programme">
+    <section
+      className={
+        'page-stack programme' + (discovery ? ' customer-discovery' : '')
+      }
+    >
+      {browse && listed.length > 0 && (
+        <FeaturedEvents
+          cinematic
+          events={listed}
+          now={now}
+          onView={history.record}
+        />
+      )}
       <div className="programme-intro">
         <header className="page-heading">
-          <h1>{choosingEvent ? 'Choose an event' : 'Events'}</h1>
-          {!choosingEvent && <p>Discover and book live experiences.</p>}
+          <h1>
+            {favouritesOnly
+              ? 'Favourites'
+              : choosingEvent
+                ? 'Choose an event'
+                : 'Events'}
+          </h1>
+          {!favouritesOnly && !choosingEvent && (
+            <p>Discover and book live experiences.</p>
+          )}
+          {!favouritesOnly && cities.length > 0 && (
+            <Select
+              label="Preferred city"
+              value={filters.city ?? ''}
+              onChange={(e) => {
+                const city = e.currentTarget.value;
+                rememberCity(city);
+                const next = new URLSearchParams(params);
+                if (city) next.set('city', city);
+                else next.delete('city');
+                setParams(next);
+              }}
+            >
+              <option value="">All cities</option>
+              {cities.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </Select>
+          )}
+          <div className="actions">
+            <Link to={favouritesOnly ? '/events' : '/favourites'}>
+              {favouritesOnly ? 'Discover events' : 'Favourites'}
+            </Link>
+            {!favouritesOnly && <Link to="/offers">Offers</Link>}
+          </div>
         </header>
-        <SearchForm
-          values={filters}
-          urlErrors={
-            parsed.success ? {} : z.flattenError(parsed.error).fieldErrors
-          }
-          apply={(values) => {
-            const next = new URLSearchParams(values);
-            if (next.toString() === params.toString()) void events.refetch();
-            else setParams(next);
-          }}
-        />
+        {!favouritesOnly && (
+          <SearchForm
+            values={filters}
+            urlErrors={
+              parsed.success ? {} : z.flattenError(parsed.error).fieldErrors
+            }
+            apply={(values) => {
+              if (preferredCity && !values.city) rememberCity('');
+              const next = new URLSearchParams(values);
+              if (next.toString() === params.toString()) void events.refetch();
+              else setParams(next);
+            }}
+          />
+        )}
       </div>
-      {categories.length > 0 && (
+      {!favouritesOnly && categories.length > 0 && (
         <div
           className="category-nav"
           role="group"
@@ -107,15 +210,49 @@ export default function EventsPage({
           ))}
         </div>
       )}
-      {!choosingEvent &&
+      {!discovery &&
+        !choosingEvent &&
         parsed.success &&
         events.isSuccess &&
         events.data.events.length > 0 && (
-          <FeaturedEvents events={events.data.events} now={now} />
+          <FeaturedEvents
+            events={events.data.events}
+            now={now}
+            onView={history.record}
+          />
         )}
+      {browse && listed.length > 0 && (
+        <DiscoveryCollections
+          events={listed}
+          now={now}
+          onView={history.record}
+        />
+      )}
       {!empty && (
         <div className="programme-heading">
-          <h2>Upcoming events</h2>
+          <h2>{viewingRecent ? 'Recently viewed' : 'Upcoming events'}</h2>
+          {!favouritesOnly && history.ids.length > 0 && (
+            <div className="actions">
+              {recent.length > 0 && (
+                <button
+                  className="button button-secondary"
+                  aria-pressed={viewingRecent}
+                  onClick={() => setShowHistory(!viewingRecent)}
+                >
+                  Recently viewed
+                </button>
+              )}
+              <button
+                className="button button-secondary"
+                onClick={() => {
+                  history.clear();
+                  setShowHistory(false);
+                }}
+              >
+                Clear viewing history
+              </button>
+            </div>
+          )}
           {refreshButton}
         </div>
       )}
@@ -133,11 +270,16 @@ export default function EventsPage({
           retry={() => void events.refetch()}
         />
       ) : events.data.events.length ? (
-        <div className="event-grid">
-          {events.data.events.map((event) => (
-            <EventCard key={event.id} event={event} now={now} />
-          ))}
-        </div>
+        browse ? (
+          <Collection
+            title="Upcoming Live Experiences"
+            description="Browse performances in date order."
+          >
+            {cards}
+          </Collection>
+        ) : (
+          <div className="event-grid">{cards}</div>
+        )
       ) : (
         <section
           className="featured-event programme-empty"
@@ -146,18 +288,25 @@ export default function EventsPage({
           <img className="featured-art" src="/programme/theatre.jpg" alt="" />
           <div className="featured-content">
             <h2 className="feature-title" id="empty-programme-title">
-              {searching ? 'No matching events' : 'No upcoming events'}
+              {favouritesOnly
+                ? 'No upcoming favourites'
+                : searching
+                  ? 'No matching events'
+                  : 'No upcoming events'}
             </h2>
             <p>
-              {searching
-                ? 'Try another name or date, or browse the full programme.'
-                : 'Check for new dates as organisers publish their next performances.'}
+              {favouritesOnly
+                ? 'Save an event using its heart button to find it here.'
+                : searching
+                  ? 'Try another name or date, or browse the full programme.'
+                  : 'Check for new dates as organisers publish their next performances.'}
             </p>
             <div className="actions">
               {refreshButton}
               {searching && (
                 <Link
                   className="button button-secondary"
+                  onClick={() => rememberCity('')}
                   to={choosingEvent ? '/book' : '/events'}
                 >
                   Browse all events

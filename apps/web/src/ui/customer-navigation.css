@@ -16,7 +16,7 @@
 }
 
 :root:has(.customer-nav) {
-  --customer-nav-height: clamp(72px, 5.4vw, 88px);
+  --customer-nav-height: clamp(58px, 4.4vw, 66px);
 }
 .page-content {
   display: contents;
@@ -49,7 +49,7 @@
   color: var(--nav-ink);
   pointer-events: none;
   font:
-    450 clamp(13px, 1vw, 16px)/1.35 'Cinema Inter',
+    450 clamp(12.5px, 0.88vw, 13.5px)/1.35 'Cinema Inter',
     Inter,
     sans-serif;
 }
@@ -79,11 +79,11 @@
   display: inline-flex;
   justify-self: start;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font:
-    700 18px/1.2 'Cinema Manrope',
+    700 15.5px/1.2 'Cinema Manrope',
     sans-serif;
-  letter-spacing: 0.19em;
+  letter-spacing: 0.16em;
 }
 #root:has(.cin-hall canvas) .customer-brand {
   color: white;
@@ -92,11 +92,11 @@
 .customer-brand-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   color: #bcf1f3;
   border: 1px solid #bdd7da65;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #15212b;
 }
 .customer-tabs,
@@ -132,12 +132,7 @@
 .customer-tabs[data-active='admin'] {
   --command-tab: 11.2em;
   --active-width: var(--command-tab);
-  --active-offset: calc(
-    var(--events-tab) + var(--booking-tab) + var(--wallet-tab)
-  );
-  grid-template-columns:
-    var(--events-tab) var(--booking-tab) var(--wallet-tab)
-    var(--command-tab);
+  grid-template-columns: var(--command-tab);
 }
 .customer-tabs::before {
   content: '';
@@ -191,33 +186,107 @@
   position: absolute;
   top: calc(100% + 7px);
   right: 0;
-  z-index: 1;
-  min-width: 180px;
-  max-width: min(23rem, 92vw);
+  z-index: 10;
+  min-width: 196px;
+  max-width: min(22rem, 92vw);
   width: max-content;
-  padding: 12px;
-  border-radius: 16px;
+  padding: 10px;
+  border-radius: 14px;
 }
 .customer-menu h2 {
-  margin: 2px 6px 8px;
-  color: var(--nav-ink);
+  margin: 2px 6px 6px;
+  color: var(--nav-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   font:
-    650 17px/1.25 'Cinema Manrope',
+    650 11px/1.25 'Cinema Manrope',
     sans-serif;
+}
+.customer-menu-rule {
+  margin: 6px 4px;
+  border: 0;
+  border-top: 1px solid var(--nav-line);
 }
 .customer-menu > :is(button, a) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  min-height: 42px;
+  min-height: 36px;
   padding-inline: 8px;
   border-radius: 8px;
+  font-size: 13px;
 }
 .customer-menu :is(a, button):hover,
 .customer-tool:hover {
   background: var(--nav-active);
+}
+.customer-tool {
+  position: relative;
+}
+.nav-unread-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 15px;
+  height: 15px;
+  padding-inline: 3px;
+  border-radius: 999px;
+  background: #e9b86b;
+  color: #161007;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+.notification-popover {
+  width: min(21rem, 90vw);
+}
+.notification-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.notification-empty {
+  margin: 6px;
+  font-size: 12.5px;
+  color: var(--nav-muted);
+}
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.notification-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #17232c88;
+  border: 1px solid var(--nav-line);
+  font-size: 12px;
+}
+.notification-list li[data-unread='true'] {
+  border-color: #e9b86b99;
+}
+.notification-list li strong {
+  font-size: 12.5px;
+  color: var(--nav-ink);
+}
+.notification-list li small {
+  color: var(--nav-muted);
+}
+.notification-list li a {
+  justify-self: start;
+  font-size: 11.5px;
+  color: #efbd71;
 }
 
 @media (min-width: 541px) and (max-width: 740px) {
@@ -263,6 +332,15 @@
   }
   .customer-utilities {
     grid-area: tools;
+    gap: 4px;
+  }
+  .customer-tool {
+    min-width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+  .customer-account {
+    padding-inline: 8px;
   }
 }
 @media (max-height: 620px) and (min-width: 761px) {

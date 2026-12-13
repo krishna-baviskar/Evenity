@@ -17,16 +17,28 @@ test('lets visitors understand the booking journey and enter a chosen category a
       name: /just book it.*experience it/i,
     }),
   ).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Discover events' })).toBeTruthy();
   expect(
-    screen.getByRole('heading', { name: 'How booking works' }),
+    (
+      await screen.findAllByRole(
+        'link',
+        { name: 'Explore Events' },
+        { timeout: 5000 },
+      )
+    ).length,
+  ).toBeGreaterThan(0);
+  expect(
+    screen.getByRole('heading', { name: /Everything you need to go live/i }),
   ).toBeTruthy();
-  expect(screen.getByText('Availability checked at confirmation')).toBeTruthy();
+  expect(
+    screen.getByRole('heading', {
+      name: /Beautiful experiences.*Reliable foundations/i,
+    }),
+  ).toBeTruthy();
   expect(
     within(screen.getByRole('contentinfo')).getByText('Go Beyond. Go Live.'),
   ).toBeTruthy();
-  await user.click(screen.getByRole('link', { name: 'Concerts' }));
-  await screen.findByRole('heading', { name: 'Sign in' });
+  await user.click(screen.getByRole('link', { name: /^Concerts\b/i }));
+  await screen.findByRole('heading', { name: 'Welcome back.' });
   expect(fetch).not.toHaveBeenCalled();
   await fillLogin(user);
   expect(router.state.location.search).toBe('?category=concert');

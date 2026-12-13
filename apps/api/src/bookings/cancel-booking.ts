@@ -13,6 +13,7 @@ import {
   toBookingEventDetails,
   toBookingLifecycleDetails,
 } from './booking-view.ts';
+import { cancelCommercialOrderOnBookingCancel } from '../commerce/checkout-payments.ts';
 import {
   BookingAlreadyCancelled,
   BookingCancellationNotAllowed,
@@ -74,6 +75,8 @@ export async function cancelBooking(
           );
         }
       }
+
+      await cancelCommercialOrderOnBookingCancel(transaction, id, cancelledAt);
 
       const { bookingSeats, ...booking } = releasedBooking;
       return {

@@ -20,13 +20,14 @@ export function Navigation() {
   const checkout =
     matchPath('/book/:eventId?', pathname) ??
     matchPath('/events/:eventId', pathname);
-  const adminWorkspace =
-    session?.user.role === 'ADMIN' && /^\/admin(?:\/|$)/.test(pathname);
+  const adminWorkspace = session?.user.role === 'ADMIN';
   const tab = adminWorkspace
     ? 'admin'
     : checkout
       ? 'booking'
-      : matchPath('/events', pathname)
+      : matchPath('/events', pathname) ||
+          matchPath('/favourites', pathname) ||
+          matchPath('/offers', pathname)
         ? 'events'
         : matchPath('/bookings/*', pathname)
           ? 'wallet'

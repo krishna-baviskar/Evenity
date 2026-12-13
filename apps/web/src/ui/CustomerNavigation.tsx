@@ -16,7 +16,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 
 import { useAuth } from '../auth/session.tsx';
+import {
+  useExperienceMode,
+  type ExperiencePreference,
+} from '../spatial/experience-mode.tsx';
 import type { useAppearance } from './Appearance.tsx';
+import { NotificationBell } from './NotificationBell.tsx';
 import './customer-navigation.css';
 
 export function CustomerNavigation({
@@ -29,6 +34,7 @@ export function CustomerNavigation({
   eventId: string | undefined;
 }) {
   const { session, signOut } = useAuth();
+  const experience = useExperienceMode();
   const navigate = useNavigate();
   const location = useLocation();
   const [lastBooking, setLastBooking] = useState('/book');
@@ -39,7 +45,9 @@ export function CustomerNavigation({
   useEffect(() => {
     if (tab === 'booking') setLastBooking(checkout);
   }, [tab, checkout]);
-  const [menu, setMenu] = useState<'appearance' | 'account' | null>(null);
+  const [menu, setMenu] = useState<
+    'appearance' | 'account' | 'notifications' | null
+  >(null);
   const actions = useRef<HTMLDivElement>(null);
   useEffect(() => setMenu(null), [location.key]);
   function closeMenu() {
@@ -87,28 +95,34 @@ export function CustomerNavigation({
         data-active={tab}
         aria-label="Main navigation"
       >
-        <Link to="/events" aria-current={tab === 'events' ? 'page' : undefined}>
-          <Compass />
-          Events
-        </Link>
-        <Link
-          to={tab === 'booking' ? checkout : lastBooking}
-          aria-current={tab === 'booking' ? 'page' : undefined}
-        >
-          Booking
-        </Link>
-        <Link
-          to="/bookings"
-          aria-current={tab === 'wallet' ? 'page' : undefined}
-        >
-          <Ticket />
-          My Bookings
-        </Link>
-        {tab === 'admin' && (
+        {tab === 'admin' ? (
           <Link to="/admin" aria-current="page">
             <LayoutDashboard />
             Command centre
           </Link>
+        ) : (
+          <>
+            <Link
+              to="/events"
+              aria-current={tab === 'events' ? 'page' : undefined}
+            >
+              <Compass />
+              Events
+            </Link>
+            <Link
+              to={tab === 'booking' ? checkout : lastBooking}
+              aria-current={tab === 'booking' ? 'page' : undefined}
+            >
+              Booking
+            </Link>
+            <Link
+              to="/bookings"
+              aria-current={tab === 'wallet' ? 'page' : undefined}
+            >
+              <Ticket />
+              My Bookings
+            </Link>
+          </>
         )}
       </nav>
       <div
@@ -118,18 +132,29 @@ export function CustomerNavigation({
           if (!e.currentTarget.contains(e.relatedTarget)) setMenu(null);
         }}
       >
-        <Link
-          to={{
-            pathname: '/events',
-            search: tab === 'events' ? location.search : '',
-            hash: '#event-search',
-          }}
-          className="customer-tool"
-          aria-label="Search events"
-          title="Search events"
-        >
-          <Search />
-        </Link>
+        {tab !== 'admin' && (
+          <>
+            <Link
+              to={{
+                pathname: '/events',
+                search: tab === 'events' ? location.search : '',
+                hash: '#event-search',
+              }}
+              className="customer-tool"
+              aria-label="Search events"
+              title="Search events"
+            >
+              <Search />
+            </Link>
+            <NotificationBell
+              open={menu === 'notifications'}
+              onToggle={() =>
+                setMenu(menu === 'notifications' ? null : 'notifications')
+              }
+              onClose={closeMenu}
+            />
+          </>
+        )}
         <button
           className="customer-tool"
           aria-label="Appearance"
@@ -149,7 +174,7 @@ export function CustomerNavigation({
           <CircleUserRound />
           <ChevronDown size={13} />
         </button>
-        {menu && (
+        {(menu === 'appearance' || menu === 'account') && (
           <section
             className="customer-menu"
             aria-label={menu === 'appearance' ? 'Appearance' : 'Profile'}
@@ -174,10 +199,40 @@ export function CustomerNavigation({
                     {appearance.preference === value && <Check size={16} />}
                   </button>
                 ))}
+                <hr className="customer-menu-rule" />
+                <h2>Rendering</h2>
+                {(
+                  [
+                    ['auto', 'Auto'],
+                    ['cinematic', 'Cinematic 3D'],
+                    ['performance', 'Performance 3D'],
+                    ['classic', 'Classic 2D'],
+                  ] as const satisfies ReadonlyArray<
+                    [ExperiencePreference, string]
+                  >
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    aria-pressed={experience.preference === value}
+                    onClick={() => {
+                      experience.choosePreference(value);
+                      closeMenu();
+                    }}
+                  >
+                    {label}
+                    {experience.preference === value && <Check size={16} />}
+                  </button>
+                ))}
               </>
             ) : (
               <>
                 <h2>{session?.user.name}</h2>
+                {tab !== 'admin' && (
+                  <>
+                    <Link to="/favourites">Saved favourites</Link>
+                    <Link to="/offers">Offers & coupons</Link>
+                  </>
+                )}
                 {session?.user.role === 'ADMIN' && tab !== 'admin' && (
                   <Link to="/admin">Command centre</Link>
                 )}

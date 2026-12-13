@@ -4,3 +4,6 @@ export class SeatUnavailable extends Error {}
 export class BookingNotFound extends Error {}
 export class BookingAlreadyCancelled extends Error {}
 export class BookingCancellationNotAllowed extends Error {}
+export class HoldNotFound extends Error {}
+export class HoldExpired extends Error {}
+export class HoldLimitExceeded extends Error {}

@@ -5,6 +5,12 @@ import { parseRupees } from '../lib/money.ts';
 import { localToUtc } from '../lib/time.tsx';
 
 export const filterNames = [
+  'sort',
+  'eventCode',
+  'city',
+  'language',
+  'genre',
+  'performer',
   'name',
   'venue',
   'category',
@@ -51,6 +57,16 @@ const price = z.string().transform((value, context) => {
 
 export const searchFilters = z
   .object({
+    sort: z.enum(['upcoming', 'recent', 'price-asc', 'price-desc']).optional(),
+    eventCode: z
+      .string()
+      .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, 'Enter a valid event code.')
+      .toUpperCase()
+      .optional(),
+    city: text.max(100).optional(),
+    language: text.max(100).optional(),
+    genre: text.max(100).optional(),
+    performer: text.max(100).optional(),
     name: text.optional(),
     venue: text.optional(),
     category: text.transform((value) => value.toLowerCase()).optional(),

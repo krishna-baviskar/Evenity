@@ -1,0 +1,17 @@
+{
+  "domContentLoadedMs": null,
+  "loadEventMs": null,
+  "measuredCls": 0.0007,
+  "initialFrameRequests": 7,
+  "totalUniqueFrameRequestsAfterFullTour": 218,
+  "jsHeapUsedMB": 15.04,
+  "jsHeapTotalMB": 50.51,
+  "domNodes": 2912,
+  "taskDurationSec": 0.024,
+  "recordedForwardFrames": [1, 21, 59, 91, 116, 153, 188, 240],
+  "stationaryCheck": {
+    "stationaryT0": 116,
+    "stationaryT300": 116,
+    "stationaryT600": 116
+  }
+}

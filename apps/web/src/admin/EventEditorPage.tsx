@@ -322,6 +322,46 @@ function EventEditor({ event }: { event?: EventDetails }) {
                 onChange={(e) => setCategory(e.currentTarget.value)}
                 error={fields.category?.[0]}
               />
+              <details className="studio-programme">
+                <summary>Programme details</summary>
+                <div className="studio-fields">
+                  <Input
+                    name="city"
+                    label="City"
+                    maxLength={100}
+                    defaultValue={original?.city ?? ''}
+                    error={fields.city?.[0]}
+                  />
+                  <Input
+                    name="language"
+                    label="Language"
+                    maxLength={100}
+                    defaultValue={original?.language ?? ''}
+                    error={fields.language?.[0]}
+                  />
+                  <Input
+                    name="genre"
+                    label="Genre"
+                    maxLength={100}
+                    defaultValue={original?.genre ?? ''}
+                    error={fields.genre?.[0]}
+                  />
+                  <Input
+                    name="performer"
+                    label="Performer"
+                    maxLength={100}
+                    defaultValue={original?.performer ?? ''}
+                    error={fields.performer?.[0]}
+                  />
+                  <Input
+                    name="synopsis"
+                    label="Synopsis"
+                    maxLength={1200}
+                    defaultValue={original?.synopsis ?? ''}
+                    error={fields.synopsis?.[0]}
+                  />
+                </div>
+              </details>
               <Input
                 name="dateTime"
                 label="Event date and time"

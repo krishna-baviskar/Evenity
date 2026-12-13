@@ -1,4 +1,10 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  configure,
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   createMemoryRouter,
@@ -8,6 +14,8 @@ import {
 import { afterEach, vi } from 'vitest';
 
 import { App } from '../src/App.tsx';
+
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom provides the dialog element but leaves its browser methods unimplemented.
 if (!HTMLDialogElement.prototype.showModal) {
@@ -91,12 +99,12 @@ export async function fillLogin(
   user: ReturnType<typeof userEvent.setup>,
   email: string = customer.email,
 ) {
-  await user.type(await screen.findByLabelText('Email'), email);
+  await user.type(await screen.findByLabelText('Your email address'), email);
   await user.type(
-    screen.getByLabelText('Password', { exact: true }),
+    screen.getByLabelText('Your password', { exact: true }),
     'test passphrase only',
   );
-  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
 }
 
 afterEach(() => {

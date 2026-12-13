@@ -28,6 +28,41 @@ export const editableEvent = z.object({
       'Use up to 64 letters, numbers, dots, hyphens or underscores. Start with a letter or number.',
     )
     .toUpperCase(),
+  city: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((value) => !value.includes('\0'))
+    .transform((value) => value || null)
+    .optional(),
+  language: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((value) => !value.includes('\0'))
+    .transform((value) => value || null)
+    .optional(),
+  genre: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((value) => !value.includes('\0'))
+    .transform((value) => value || null)
+    .optional(),
+  performer: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((value) => !value.includes('\0'))
+    .transform((value) => value || null)
+    .optional(),
+  synopsis: z
+    .string()
+    .trim()
+    .max(1200)
+    .refine((value) => !value.includes('\0'))
+    .transform((value) => value || null)
+    .optional(),
   name: description('an event name'),
   venue: description('a venue'),
   category: description('a category').toLowerCase(),
@@ -68,6 +103,15 @@ export function eventFormInput(
       : typeof wallTime === 'string'
         ? localToUtc(wallTime)
         : undefined;
+  for (const key of [
+    'city',
+    'language',
+    'genre',
+    'performer',
+    'synopsis',
+  ] as const) {
+    if (!event?.[key] && input[key] === '') delete input[key];
+  }
   return { ...input, dateTime };
 }
 

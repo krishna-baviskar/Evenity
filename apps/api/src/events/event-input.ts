@@ -30,6 +30,11 @@ export const createEventSchema = z.strictObject({
     .trim()
     .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/)
     .toUpperCase(),
+  city: text.max(100).nullable().exactOptional(),
+  language: text.max(100).nullable().exactOptional(),
+  genre: text.max(100).nullable().exactOptional(),
+  performer: text.max(100).nullable().exactOptional(),
+  synopsis: text.max(1200).nullable().exactOptional(),
   name: text,
   venue: text,
   category,
@@ -76,6 +81,12 @@ const priceQuery = z
 
 export const eventSearchSchema = z
   .strictObject({
+    sort: z.enum(['upcoming', 'recent', 'price-asc', 'price-desc']).optional(),
+    eventCode: createEventSchema.shape.eventCode.optional(),
+    city: text.max(100).optional(),
+    language: text.max(100).optional(),
+    genre: text.max(100).optional(),
+    performer: text.max(100).optional(),
     name: text.optional(),
     venue: text.optional(),
     category: category.optional(),

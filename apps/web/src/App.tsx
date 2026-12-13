@@ -8,22 +8,24 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 
+import AuthLayout from './auth/AuthLayout.tsx';
 import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
 import { RequireSession } from './auth/navigation.tsx';
 import { AuthProvider } from './auth/session.tsx';
-import LandingPage from './LandingPage.tsx';
 import { retryRead } from './lib/server-state.ts';
 import { ExperienceModeProvider } from './spatial/experience-mode.tsx';
-import { Footer } from './ui/Footer.tsx';
 import { AppearanceProvider } from './ui/Appearance.tsx';
+import { Footer } from './ui/Footer.tsx';
 import { Navigation } from './ui/Navigation.tsx';
 import { RouteBoundary } from './ui/RouteBoundary.tsx';
 import { Skeleton } from './ui/feedback.tsx';
 
+const LandingExperience = lazy(() => import('./LandingPage.tsx'));
 const EventsPage = lazy(() => import('./events/EventsPage.tsx'));
 const BookPage = lazy(() => import('./bookings/BookPage.tsx'));
 const WalletPage = lazy(() => import('./bookings/WalletPage.tsx'));
+const OffersPage = lazy(() => import('./bookings/OffersPage.tsx'));
 const BookingExperiencePage = lazy(
   () => import('./bookings/BookingExperiencePage.tsx'),
 );
@@ -32,6 +34,8 @@ const EventEditorPage = lazy(() => import('./admin/EventEditorPage.tsx'));
 
 function AppRoutes() {
   const { pathname, hash } = useLocation();
+  const authPage = /^\/(login|register)\/?$/i.test(pathname);
+  const landingPage = pathname === '/';
   const navigationType = useNavigationType();
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
@@ -47,21 +51,56 @@ function AppRoutes() {
     previousPath.current = pathname;
   }, [pathname, hash, navigationType]);
 
+  if (landingPage) {
+    return (
+      <>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <Suspense
+          fallback={
+            <main className="landing-main" id="main" tabIndex={-1} ref={main}>
+              <section aria-label="Evenity">
+                <h1>Don’t just book it. Experience it.</h1>
+              </section>
+            </main>
+          }
+        >
+          <LandingExperience mainRef={main} />
+        </Suspense>
+      </>
+    );
+  }
+
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Navigation />
-      <div className="page-content" ref={pageContent}>
-        <main className="shell main" id="main" tabIndex={-1} ref={main}>
-          <RouteBoundary key={pathname}>
+      {!authPage && <Navigation />}
+      <div
+        className={authPage ? 'auth-page' : 'page-content'}
+        ref={pageContent}
+      >
+        <main
+          className={authPage ? 'auth-main' : 'shell main'}
+          id="main"
+          tabIndex={-1}
+          ref={main}
+        >
+          <RouteBoundary key={authPage ? 'auth' : pathname}>
             <Suspense fallback={<Skeleton message="Loading page…" />}>
               <Routes>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/login" element={<LoginPage />} />
+                <Route element={<AuthLayout />}>
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                </Route>
                 <Route element={<RequireSession />}>
+                  <Route
+                    path="/favourites"
+                    element={<EventsPage favouritesOnly />}
+                  />
+                  <Route path="/offers" element={<OffersPage />} />
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/book" element={<EventsPage choosingEvent />} />
                   <Route path="/book/:eventId" element={<BookPage />} />
@@ -97,7 +136,7 @@ function AppRoutes() {
             </Suspense>
           </RouteBoundary>
         </main>
-        <Footer />
+        {!authPage && <Footer />}
       </div>
     </>
   );

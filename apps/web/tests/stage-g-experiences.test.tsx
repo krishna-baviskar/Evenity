@@ -137,7 +137,7 @@ test(
 
     // 3D architectural portal entrance appears on Sign in
     expect(
-      await screen.findByTestId('auth-entrance-portal', undefined, {
+      await screen.findByTestId('auth-machine', undefined, {
         timeout: 4000,
       }),
     ).toBeTruthy();

@@ -59,7 +59,7 @@ async function checkAccessibility(page: Page) {
   ).toEqual([]);
 }
 
-test('previews all six 3D venue worlds on the public landing page and adapts cleanly on mobile', async ({
+test('loads the cinematic 4K hero landing page and adapts cleanly on mobile', async ({
   page,
   system,
 }) => {
@@ -69,37 +69,16 @@ test('previews all six 3D venue worlds on the public landing page and adapts cle
   await open(page, system, '/');
   await expect(
     page.getByRole('heading', {
-      name: /Some moments can't be watched/i,
+      name: /just book it.*Experience it/i,
     }),
   ).toBeVisible();
-  const stage = page.locator('.venue-stage-container');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(stage).toHaveAttribute('data-experience-mode', 'performance');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(stage).toHaveAttribute('data-experience-mode', 'cinematic');
+  await expect(page.getByTestId('evenity-hero-video')).toBeVisible();
 
-  await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
   await checkAccessibility(page);
   await saveShot(page, 'public-immersive-landing');
 
-  const venueTabs: ReadonlyArray<[string, string]> = [
-    ['Concerts', 'concert-arena'],
-    ['Theatre', 'theatre'],
-    ['Sports', 'sports-stadium'],
-    ['Conferences', 'conference'],
-    ['Festivals', 'festival'],
-  ];
-
-  for (const [tabLabel, shotName] of venueTabs) {
-    await page.getByRole('tab', { name: tabLabel }).click();
-    await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
-    await saveShot(page, shotName);
-  }
-
-  // Mobile 390x844 responsive 3D viewport check
+  // Mobile 390x844 responsive viewport check
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('tab', { name: 'Cinema' }).click();
-  await verifyNonBlankWebglCanvas(page, '.venue-canvas-frame');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );

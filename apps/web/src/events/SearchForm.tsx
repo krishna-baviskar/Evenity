@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { timeZone } from '../lib/time.tsx';
 import { ErrorMessage } from '../ui/feedback.tsx';
-import { Button, Input, focusField } from '../ui/forms.tsx';
+import { Button, Input, Select, focusField } from '../ui/forms.tsx';
 import {
   readFilters,
   searchFilters,
@@ -93,6 +93,47 @@ export function SearchForm({
           </Button>
         </div>
         <div className="advanced-filters filter-grid" hidden={!advanced}>
+          <Select name="sort" label="Sort by" defaultValue={values.sort ?? ''}>
+            <option value="">Upcoming first</option>
+            <option value="recent">Recently added</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+          </Select>
+          <Input
+            name="city"
+            label="City"
+            defaultValue={values.city}
+            error={errors.city?.[0]}
+            maxLength={100}
+          />
+          <Input
+            name="language"
+            label="Language"
+            defaultValue={values.language}
+            error={errors.language?.[0]}
+            maxLength={100}
+          />
+          <Input
+            name="genre"
+            label="Genre"
+            defaultValue={values.genre}
+            error={errors.genre?.[0]}
+            maxLength={100}
+          />
+          <Input
+            name="performer"
+            label="Performer"
+            defaultValue={values.performer}
+            error={errors.performer?.[0]}
+            maxLength={100}
+          />
+          <Input
+            name="eventCode"
+            label="Event code"
+            defaultValue={values.eventCode}
+            error={errors.eventCode?.[0]}
+            maxLength={64}
+          />
           <Input
             name="venue"
             label="Venue"

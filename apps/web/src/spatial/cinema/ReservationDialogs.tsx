@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import type { BookingState } from '../../bookings/booking-state.ts';
+import { CommercialCheckoutDialog } from '../../bookings/CommercialCheckoutDialog.tsx';
 import { formatInr } from '../../lib/money.ts';
 import { Dialog } from '../../ui/Dialog.tsx';
 import { PostBookingExperience3D } from '../PostBookingExperience3D.tsx';
@@ -15,15 +16,18 @@ export function ReservationDialogs({
   blocked,
   edit,
   confirm,
+  refreshSeats,
 }: {
   state: BookingState;
   event: EventDetails;
   blocked: boolean;
   edit(): void;
   confirm(): void;
+  refreshSeats?: (() => void) | undefined;
 }) {
   const [ticket, setTicket] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [commercialOpen, setCommercialOpen] = useState(false);
   const navigate = useNavigate();
   const wallet = () => navigate('/bookings');
   if (state.stage === 'OUTCOME_UNCERTAIN')
@@ -136,6 +140,20 @@ export function ReservationDialogs({
   if (state.stage !== 'REVIEWING' && state.stage !== 'SUBMITTING') return null;
   const { review } = state;
   const pending = state.stage === 'SUBMITTING';
+  if (commercialOpen) {
+    return (
+      <CommercialCheckoutDialog
+        event={event}
+        tickets={review.tickets}
+        seatIds={review.seatIds}
+        onCompleted={() => refreshSeats?.()}
+        dismiss={() => {
+          setCommercialOpen(false);
+          refreshSeats?.();
+        }}
+      />
+    );
+  }
   return (
     <Dialog
       key="review"
@@ -177,6 +195,14 @@ export function ReservationDialogs({
       >
         {pending ? 'Reserving…' : 'Confirm booking'}
         <ArrowRight size={17} />
+      </button>
+      <button
+        type="button"
+        className="cin-secondary"
+        disabled={pending || blocked}
+        onClick={() => setCommercialOpen(true)}
+      >
+        Add food, promo & sandbox pay
       </button>
       <button
         className="cin-secondary"

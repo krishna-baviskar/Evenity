@@ -3,6 +3,8 @@ export interface HealthResponse {
 }
 
 export type BookingMode = 'GENERAL_ADMISSION' | 'ASSIGNED_SEATING';
+export type PublicationStatus =
+  'DRAFT' | 'PUBLISHED' | 'PAUSED' | 'COMPLETED' | 'CANCELLED' | 'ARCHIVED';
 
 export interface PublicUser {
   id: string;
@@ -30,6 +32,11 @@ export interface LoginResponse {
 }
 
 export interface EventCreationInput {
+  city?: string | null | undefined;
+  language?: string | null | undefined;
+  genre?: string | null | undefined;
+  performer?: string | null | undefined;
+  synopsis?: string | null | undefined;
   eventCode: string;
   name: string;
   venue: string;
@@ -48,11 +55,24 @@ export interface EventPublicationInput extends EventCreationInput {
 }
 
 export interface EventDetails extends EventCreationInput {
+  favourite?: boolean | undefined;
   id: string;
   totalCapacity: number;
   createdAt: string;
   updatedAt: string;
   bookingMode?: BookingMode | undefined;
+  publicationStatus?: PublicationStatus | undefined;
+  seriesId?: string | null | undefined;
+  venueId?: string | null | undefined;
+  hallId?: string | null | undefined;
+  durationMinutes?: number | null | undefined;
+  classPrices?: Record<string, number> | null | undefined;
+  posterUrl?: string | null | undefined;
+  bannerUrl?: string | null | undefined;
+  trailerUrl?: string | null | undefined;
+  ageGuidance?: string | null | undefined;
+  organizer?: string | null | undefined;
+  cancellationPolicy?: string | null | undefined;
 }
 
 export interface EventResponse {
@@ -64,6 +84,12 @@ export interface EventListResponse {
 }
 
 export interface EventSearchInput {
+  sort?: 'upcoming' | 'recent' | 'price-asc' | 'price-desc' | undefined;
+  city?: string | undefined;
+  language?: string | undefined;
+  genre?: string | undefined;
+  performer?: string | undefined;
+  eventCode?: string | undefined;
   name?: string | undefined;
   venue?: string | undefined;
   category?: string | undefined;
@@ -146,6 +172,8 @@ export interface EventSeatStatus {
   seatNumber: number;
   seatClass: string;
   available: boolean;
+  heldByMe?: boolean | undefined;
+  priceMinor?: number | undefined;
 }
 
 export interface EventVenueConfigurationResponse {
@@ -162,5 +190,114 @@ export interface EventSeatMapResponse {
   eventId: string;
   bookingMode: BookingMode;
   venueLayout: Record<string, unknown> | null;
+  classPrices?: Record<string, number> | undefined;
   seats: EventSeatStatus[];
+}
+
+export interface VenueHallSummary {
+  id: string;
+  name: string;
+  capacity: number;
+  turnaroundMinutes: number;
+  layoutVersion: number;
+  layout: Record<string, unknown>;
+}
+
+export interface VenueSummary {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  venueType: string;
+  facilities: string[];
+  halls: VenueHallSummary[];
+}
+
+export interface ShowtimeSummary {
+  id: string;
+  eventCode: string;
+  dateTime: string;
+  venue: string;
+  ticketPriceMinor: number;
+  seatsAvailable: number;
+  totalCapacity: number;
+  bookingMode?: BookingMode | undefined;
+  durationMinutes?: number | null | undefined;
+}
+
+export interface SeatHoldDetails {
+  id: string;
+  eventId: string;
+  quantity: number;
+  seatIds: string[];
+  status: 'ACTIVE' | 'EXPIRED' | 'RELEASED' | 'CONSUMED';
+  totalTicketPriceMinor: string;
+  expiresAt: string;
+}
+
+export interface FoodProductSummary {
+  id: string;
+  venueId: string | null;
+  eventId: string | null;
+  name: string;
+  category: string;
+  description: string | null;
+  imageUrl: string | null;
+  priceMinor: number;
+  stockAvailable: number;
+  isActive: boolean;
+}
+
+export interface CouponSummary {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  discountType: 'PERCENTAGE' | 'FIXED';
+  discountValue: number;
+  minOrderMinor: string;
+  maxDiscountMinor: string | null;
+  eventId: string | null;
+  category: string | null;
+  startsAt: string;
+  expiresAt: string;
+  usageLimit: number | null;
+  usedCount: number;
+  perUserLimit: number;
+  isActive: boolean;
+}
+
+export interface IssuedTicketSummary {
+  id: string;
+  ticketCode: string;
+  bookingId: string;
+  eventId: string;
+  seatId: string | null;
+  seatClass: string;
+  priceMinor: number;
+  status: string;
+  qrToken: string;
+  checkedInAt: string | null;
+}
+
+export interface CommercialOrderSummary {
+  id: string;
+  eventId: string;
+  bookingId: string | null;
+  ticketQuantity: number;
+  ticketSubtotalMinor: string;
+  addonSubtotalMinor: string;
+  convenienceFeeMinor: string;
+  discountMinor: string;
+  finalTotalMinor: string;
+  couponCode: string | null;
+  status: string;
+  paymentStatus: string;
+  addons: Array<{
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPriceMinor: number;
+    lineTotalMinor: string;
+  }>;
 }

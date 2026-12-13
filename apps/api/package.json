@@ -11,7 +11,7 @@
     "admin:provision": "node --env-file-if-exists=../../.env src/commands/provision-admin.ts",
     "bookings:audit": "node --env-file-if-exists=../../.env src/commands/audit-bookings.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "prisma generate && tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "@evenity/contracts": "0.1.0",

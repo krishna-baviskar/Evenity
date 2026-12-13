@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 
 import { ApiError } from '../lib/http.ts';
 import { ErrorMessage, Notice } from '../ui/feedback.tsx';
 import { Button, Input, focusField } from '../ui/forms.tsx';
-import { AuthEntrancePortal } from '../spatial/AuthEntrancePortal.tsx';
+import { useOutletContext } from 'react-router-dom';
+import type { AuthDraft } from './AuthLayout.tsx';
 import { signedInDestination } from './navigation.tsx';
 import { useAuth } from './session.tsx';
 
@@ -42,6 +44,7 @@ export default function LoginPage() {
   const { state } = useLocation();
   const attempt = useRef<AbortController | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const draft = useOutletContext<AuthDraft>();
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState('');
   useEffect(() => () => attempt.current?.abort(), []);
@@ -81,42 +84,35 @@ export default function LoginPage() {
       />
     );
   const pending = auth.state.stage === 'AUTHENTICATING';
-  const destinationRole =
-    typeof state?.returnTo === 'string' && state.returnTo.startsWith('/admin')
-      ? 'ADMIN'
-      : 'CUSTOMER';
-
   return (
-    <div className="auth-stage-layout">
-      <AuthEntrancePortal
-        doorState={pending ? 'authenticating' : 'closed'}
-        destinationRole={destinationRole}
-        subtitle={
-          destinationRole === 'ADMIN'
-            ? 'Authenticate to unlock the Evenity command centre.'
-            : 'Authenticate to step inside live 3D venues.'
-        }
-      />
-      <section className="auth-panel" data-scene="sign-in">
-        <h1>Sign in</h1>
-        {state?.registered === true && (
-          <Notice>Account created. Sign in to continue.</Notice>
-        )}
-        {auth.state.stage === 'SESSION_EXPIRED' && (
-          <Notice>Your session expired. Sign in again to continue.</Notice>
-        )}
-        <form noValidate onSubmit={submit}>
+    <section className="auth-fields" data-scene="sign-in">
+      <h1>Welcome back.</h1>
+      <p>Please enter your credentials.</p>
+      {state?.registered === true && (
+        <Notice>Account created. Sign in to continue.</Notice>
+      )}
+      {auth.state.stage === 'SESSION_EXPIRED' && (
+        <Notice>Your session expired. Sign in again to continue.</Notice>
+      )}
+      <form noValidate onSubmit={submit}>
+        <Input
+          label="Your email address"
+          name="email"
+          defaultValue={draft.email.current}
+          onChange={(event) => {
+            draft.email.current = event.target.value;
+          }}
+          placeholder="Enter your email"
+          type="email"
+          autoComplete="username"
+          required
+          error={fields.email?.[0]}
+        />
+        <div className="auth-password">
           <Input
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="username"
-            required
-            error={fields.email?.[0]}
-          />
-          <Input
+            placeholder="Enter your password"
             id="login-password"
-            label="Password"
+            label="Your password"
             name="password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
@@ -124,24 +120,25 @@ export default function LoginPage() {
             error={fields.password?.[0]}
           />
           <Button
-            className="button-text"
+            className="auth-eye"
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
             aria-controls="login-password"
             onClick={() => setShowPassword(!showPassword)}
           >
-            {showPassword ? 'Hide password' : 'Show password'}
+            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </Button>
-          {error && <ErrorMessage>{error}</ErrorMessage>}
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Signing in…' : 'Sign in'}
-          </Button>
-        </form>
-        <p>
-          New to Evenity?{' '}
-          <Link to="/register" state={{ returnTo: state?.returnTo }}>
-            Create an account
-          </Link>
-        </p>
-      </section>
-    </div>
+        </div>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Signing in…' : 'Log in'}
+        </Button>
+      </form>
+      <p>
+        New to Evenity?{' '}
+        <Link to="/register" state={{ returnTo: state?.returnTo }}>
+          Sign up
+        </Link>
+      </p>
+    </section>
   );
 }

@@ -33,6 +33,11 @@ const eventCodeConstraint = z.object({
 const eventFields = {
   id: true,
   eventCode: true,
+  city: true,
+  language: true,
+  genre: true,
+  performer: true,
+  synopsis: true,
   name: true,
   venue: true,
   category: true,
@@ -41,6 +46,18 @@ const eventFields = {
   seatsAvailable: true,
   totalCapacity: true,
   bookingMode: true,
+  publicationStatus: true,
+  seriesId: true,
+  venueId: true,
+  hallId: true,
+  durationMinutes: true,
+  classPrices: true,
+  posterUrl: true,
+  bannerUrl: true,
+  trailerUrl: true,
+  ageGuidance: true,
+  organizer: true,
+  cancellationPolicy: true,
   createdAt: true,
   updatedAt: true,
 } as const satisfies Prisma.EventSelect;
@@ -48,9 +65,50 @@ const eventFields = {
 function toEventDetails(
   event: Prisma.EventGetPayload<{ select: typeof eventFields }>,
 ): EventDetails {
-  const { bookingMode, ...base } = event;
+  const {
+    bookingMode,
+    publicationStatus,
+    seriesId,
+    venueId,
+    hallId,
+    durationMinutes,
+    classPrices,
+    posterUrl,
+    bannerUrl,
+    trailerUrl,
+    ageGuidance,
+    organizer,
+    cancellationPolicy,
+    city,
+    language,
+    genre,
+    performer,
+    synopsis,
+    ...base
+  } = event;
   return {
     ...base,
+    ...(city && { city }),
+    ...(language && { language }),
+    ...(genre && { genre }),
+    ...(performer && { performer }),
+    ...(synopsis && { synopsis }),
+    ...(seriesId && { seriesId }),
+    ...(venueId && { venueId }),
+    ...(hallId && { hallId }),
+    ...(durationMinutes !== null && { durationMinutes }),
+    ...(classPrices &&
+      typeof classPrices === 'object' &&
+      !Array.isArray(classPrices) && {
+        classPrices: classPrices as Record<string, number>,
+      }),
+    ...(posterUrl && { posterUrl }),
+    ...(bannerUrl && { bannerUrl }),
+    ...(trailerUrl && { trailerUrl }),
+    ...(ageGuidance && { ageGuidance }),
+    ...(organizer && { organizer }),
+    ...(cancellationPolicy && { cancellationPolicy }),
+    ...(publicationStatus !== 'PUBLISHED' && { publicationStatus }),
     dateTime: event.dateTime.toISOString(),
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
@@ -92,6 +150,58 @@ export async function createEvent(
 export async function findUpcomingEvents(
   database: PrismaClient,
   now: Date,
+  filters: EventSearch,
+  userId: string,
+  favouritesOnly = false,
+): Promise<EventDetails[]> {
+  const dateTime: Prisma.DateTimeFilter<'Event'> = { gt: now };
+  if (filters.startDate) dateTime.gte = filters.startDate;
+  if (filters.endDate) dateTime.lt = filters.endDate;
+
+  const ticketPriceMinor: Prisma.IntFilter<'Event'> = {};
+  if (filters.minPrice !== undefined) ticketPriceMinor.gte = filters.minPrice;
+  if (filters.maxPrice !== undefined) ticketPriceMinor.lte = filters.maxPrice;
+
+  const where: Prisma.EventWhereInput = {
+    deletedAt: null,
+    publicationStatus: 'PUBLISHED',
+    dateTime,
+    ticketPriceMinor,
+  };
+  for (const key of ['city', 'genre', 'language'] as const) {
+    if (filters[key])
+      where[key] = { equals: filters[key], mode: 'insensitive' };
+  }
+  if (filters.performer) where.performer = literalSubstring(filters.performer);
+  if (filters.eventCode) where.eventCode = filters.eventCode;
+  if (filters.name !== undefined) where.name = literalSubstring(filters.name);
+  if (filters.venue !== undefined)
+    where.venue = literalSubstring(filters.venue);
+  if (filters.category !== undefined) where.category = filters.category;
+
+  const orderBy: Prisma.EventOrderByWithRelationInput[] = [];
+  if (filters.sort === 'recent') orderBy.push({ createdAt: 'desc' });
+  if (filters.sort === 'price-asc') orderBy.push({ ticketPriceMinor: 'asc' });
+  if (filters.sort === 'price-desc') orderBy.push({ ticketPriceMinor: 'desc' });
+  orderBy.push({ dateTime: 'asc' }, { id: 'asc' });
+  if (favouritesOnly) where.favourites = { some: { userId } };
+  const events = await database.event.findMany({
+    where,
+    orderBy,
+    select: {
+      ...eventFields,
+      _count: { select: { favourites: { where: { userId } } } },
+    },
+  });
+  return events.map(({ _count, ...event }) => ({
+    ...toEventDetails(event),
+    ...(_count.favourites > 0 && { favourite: true }),
+  }));
+}
+
+export async function findPublicUpcomingEvents(
+  database: PrismaClient,
+  now: Date,
   filters: EventSearch = {},
 ): Promise<EventDetails[]> {
   const dateTime: Prisma.DateTimeFilter<'Event'> = { gt: now };
@@ -104,17 +214,30 @@ export async function findUpcomingEvents(
 
   const where: Prisma.EventWhereInput = {
     deletedAt: null,
+    publicationStatus: 'PUBLISHED',
     dateTime,
     ticketPriceMinor,
   };
+  for (const key of ['city', 'genre', 'language'] as const) {
+    if (filters[key])
+      where[key] = { equals: filters[key], mode: 'insensitive' };
+  }
+  if (filters.performer) where.performer = literalSubstring(filters.performer);
+  if (filters.eventCode) where.eventCode = filters.eventCode;
   if (filters.name !== undefined) where.name = literalSubstring(filters.name);
   if (filters.venue !== undefined)
     where.venue = literalSubstring(filters.venue);
   if (filters.category !== undefined) where.category = filters.category;
 
+  const orderBy: Prisma.EventOrderByWithRelationInput[] = [];
+  if (filters.sort === 'recent') orderBy.push({ createdAt: 'desc' });
+  if (filters.sort === 'price-asc') orderBy.push({ ticketPriceMinor: 'asc' });
+  if (filters.sort === 'price-desc') orderBy.push({ ticketPriceMinor: 'desc' });
+  orderBy.push({ dateTime: 'asc' }, { id: 'asc' });
+
   const events = await database.event.findMany({
     where,
-    orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
+    orderBy,
     select: eventFields,
   });
   return events.map(toEventDetails);

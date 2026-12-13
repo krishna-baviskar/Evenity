@@ -8,9 +8,14 @@ import {
 } from 'react';
 
 export type ExperienceMode = 'cinematic' | 'performance' | 'classic';
+export type ExperiencePreference = 'auto' | ExperienceMode;
+
+const experienceKey = 'evenity.internal.experience';
 
 export interface ExperienceModeContextValue {
   mode: ExperienceMode;
+  preference: ExperiencePreference;
+  choosePreference(preference: ExperiencePreference): void;
   webglAvailable: boolean;
   reducedMotion: boolean;
   intenseLighting: boolean;
@@ -61,6 +66,21 @@ export function ExperienceModeProvider({
   const [detectedWebgl, setDetectedWebgl] = useState<boolean>(() =>
     webglSupported !== undefined ? webglSupported : detectWebglSupport(),
   );
+  const [preference, setPreference] = useState<ExperiencePreference>(() => {
+    try {
+      const saved = localStorage.getItem(experienceKey);
+      if (
+        saved === 'cinematic' ||
+        saved === 'performance' ||
+        saved === 'classic'
+      ) {
+        return saved;
+      }
+    } catch {
+      /* Storage is optional. */
+    }
+    return 'auto';
+  });
   const [reducedMotion, setReducedMotion] =
     useState<boolean>(detectReducedMotion);
   const [intenseLighting, setIntenseLighting] = useState<boolean>(
@@ -89,21 +109,35 @@ export function ExperienceModeProvider({
     return () => query.removeEventListener('change', onChange);
   }, []);
 
-  const value = useMemo<ExperienceModeContextValue>(
-    () => ({
-      mode: !detectedWebgl
-        ? 'classic'
+  function choosePreference(next: ExperiencePreference) {
+    setPreference(next);
+    try {
+      if (next === 'auto') localStorage.removeItem(experienceKey);
+      else localStorage.setItem(experienceKey, next);
+    } catch {
+      /* In-memory preference remains active. */
+    }
+  }
+
+  const value = useMemo<ExperienceModeContextValue>(() => {
+    const resolved: ExperienceMode = !detectedWebgl
+      ? 'classic'
+      : preference !== 'auto'
+        ? preference
         : reducedMotion
           ? 'performance'
-          : 'cinematic',
+          : 'cinematic';
+    return {
+      mode: resolved,
+      preference,
+      choosePreference,
       webglAvailable: detectedWebgl,
       reducedMotion,
       intenseLighting: intenseLighting && !reducedMotion,
       setIntenseLighting,
       notifyContextLost: () => setDetectedWebgl(false),
-    }),
-    [detectedWebgl, intenseLighting, reducedMotion],
-  );
+    };
+  }, [detectedWebgl, intenseLighting, preference, reducedMotion]);
 
   return (
     <ExperienceContext.Provider value={value}>
@@ -117,6 +151,8 @@ export function useExperienceMode(): ExperienceModeContextValue {
   if (context) return context;
   return {
     mode: 'classic',
+    preference: 'auto',
+    choosePreference: () => undefined,
     webglAvailable: false,
     reducedMotion: detectReducedMotion(),
     intenseLighting: false,

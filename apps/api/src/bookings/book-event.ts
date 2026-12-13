@@ -9,11 +9,15 @@ import {
   reserveBooking,
 } from './booking-repository.ts';
 import { toBookingDetails } from './booking-view.ts';
+import { issueTicketsForBooking } from '../commerce/ticket-tokens.ts';
 import {
   EventAlreadyStarted,
   InsufficientSeats,
   SeatUnavailable,
 } from './errors.ts';
+import { countActiveHeldTickets, expireStaleHolds } from './holds.ts';
+
+const FALLBACK_TICKET_KEY = new Uint8Array(32).fill(11);
 
 export async function bookEvent(
   database: PrismaClient,
@@ -22,6 +26,7 @@ export async function bookEvent(
   tickets: number,
   clock: Clock,
   seatIds?: readonly string[],
+  ticketSigningKey: Uint8Array = FALLBACK_TICKET_KEY,
 ): Promise<BookingResponse> {
   const { booking, event, reservedSeatIds } = await withActiveEvent(
     database,
@@ -30,13 +35,23 @@ export async function bookEvent(
       const bookedAt = clock();
       if (event.dateTime <= bookedAt) throw new EventAlreadyStarted();
 
+      await expireStaleHolds(transaction, eventId, bookedAt);
+      const heldByOthers = await countActiveHeldTickets(
+        transaction,
+        eventId,
+        bookedAt,
+        userId,
+      );
+
       if (event.bookingMode === 'GENERAL_ADMISSION') {
         if (seatIds !== undefined) {
           throw new InvalidRequest(
             'General admission events do not accept assigned seat identifiers.',
           );
         }
-        if (tickets > event.seatsAvailable) throw new InsufficientSeats();
+        if (tickets > event.seatsAvailable - heldByOthers) {
+          throw new InsufficientSeats();
+        }
 
         const unitPriceMinor = event.ticketPriceMinor;
         const booking = await reserveBooking(transaction, {
@@ -46,6 +61,26 @@ export async function bookEvent(
           unitPriceMinor,
           totalPriceMinor: BigInt(unitPriceMinor) * BigInt(tickets),
           bookedAt,
+        });
+        await issueTicketsForBooking(transaction, ticketSigningKey, {
+          bookingId: booking.id,
+          eventId,
+          userId,
+          createdAt: bookedAt,
+          seats:
+            tickets <= 20
+              ? Array.from({ length: tickets }, () => ({
+                  seatId: null,
+                  seatClass: 'general',
+                  priceMinor: unitPriceMinor,
+                }))
+              : [
+                  {
+                    seatId: null,
+                    seatClass: `general-group:${tickets}`,
+                    priceMinor: unitPriceMinor,
+                  },
+                ],
         });
         return { booking, event, reservedSeatIds: undefined };
       }
@@ -73,6 +108,20 @@ export async function bookEvent(
         );
       }
       if (lockedSeats.some((seat) => seat.activeBookingId !== null)) {
+        throw new SeatUnavailable();
+      }
+      const heldSeat = await transaction.seatHoldItem.findFirst({
+        where: {
+          eventSeatId: { in: lockedSeats.map((s) => s.id) },
+          hold: {
+            status: 'ACTIVE',
+            expiresAt: { gt: bookedAt },
+            userId: { not: userId },
+          },
+        },
+        select: { holdId: true },
+      });
+      if (heldSeat) {
         throw new SeatUnavailable();
       }
 
@@ -107,6 +156,30 @@ export async function bookEvent(
           eventSeatId: seatByCode.get(seatId)!,
           seatId,
           sortOrder: index,
+        })),
+      });
+
+      await transaction.seatHold.updateMany({
+        where: {
+          eventId,
+          userId,
+          status: 'ACTIVE',
+          items: {
+            some: { eventSeatId: { in: lockedSeats.map((s) => s.id) } },
+          },
+        },
+        data: { status: 'CONSUMED', updatedAt: bookedAt },
+      });
+
+      await issueTicketsForBooking(transaction, ticketSigningKey, {
+        bookingId: booking.id,
+        eventId,
+        userId,
+        createdAt: bookedAt,
+        seats: seatIds.map((code) => ({
+          seatId: code,
+          seatClass: 'assigned',
+          priceMinor: unitPriceMinor,
         })),
       });
 

@@ -1,12 +1,13 @@
 import type { BookingHistoryEntry } from '@evenity/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useAccountApi } from '../auth/session.tsx';
 import { ApiError, outcomeUncertain } from '../lib/http.ts';
 import { refreshQueries } from '../lib/server-state.ts';
 import { useStartClock } from '../lib/time.tsx';
+import { useExperienceMode } from '../spatial/experience-mode.tsx';
 import { ConfirmationDialog } from '../ui/Dialog.tsx';
 import {
   EmptyState,
@@ -18,6 +19,7 @@ import {
 import { Button, Select } from '../ui/forms.tsx';
 import { cancelBooking } from './api.ts';
 import { isUpcomingBooking } from './booking-state.ts';
+import { DigitalPassDialog } from './DigitalPassDialog.tsx';
 import { bookingHistory, readFreshHistory } from './queries.ts';
 import { TicketCard } from './TicketCard.tsx';
 
@@ -31,13 +33,21 @@ const rejectionMessages: Record<string, string> = {
 
 type Feedback = { tone: 'success' | 'error'; text: string };
 
+const TicketRevealWebglCanvas = lazy(
+  () => import('../spatial/TicketRevealWebglCanvas.tsx'),
+);
+
 export default function WalletPage() {
   const api = useAccountApi();
   const client = useQueryClient();
+  const { mode, webglAvailable, reducedMotion } = useExperienceMode();
   const options = bookingHistory(api);
   const history = useQuery(options);
   const [view, setView] = useState('all');
   const [selected, setSelected] = useState<BookingHistoryEntry>();
+  const [passDialogTicket, setPassDialogTicket] =
+    useState<BookingHistoryEntry>();
+  const [inspectedPassId, setInspectedPassId] = useState<string>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
   const locked = useRef(false);
@@ -51,6 +61,12 @@ export default function WalletPage() {
     if (view === 'cancelled') return ticket.status === 'CANCELLED';
     return true;
   });
+  const confirmedTickets = tickets.filter(
+    (ticket) => ticket.status === 'CONFIRMED',
+  );
+  const activePass =
+    confirmedTickets.find((ticket) => ticket.id === inspectedPassId) ??
+    confirmedTickets[0];
 
   async function cancel() {
     if (!selected || locked.current) return;
@@ -160,6 +176,58 @@ export default function WalletPage() {
         />
       ) : tickets.length ? (
         <>
+          {activePass && mode !== 'classic' && webglAvailable && (
+            <section
+              className="wallet-pass-showcase"
+              aria-label="Interactive 3D ticket pass"
+            >
+              <div className="wallet-pass-copy">
+                <span className="display-category">Digital Pass Showcase</span>
+                <h2>{activePass.event.name}</h2>
+                <p>
+                  {activePass.event.venue} ·{' '}
+                  {activePass.seatIds?.length
+                    ? 'Seats ' + activePass.seatIds.join(', ')
+                    : activePass.tickets +
+                      (activePass.tickets === 1 ? ' ticket' : ' tickets')}
+                </p>
+                {confirmedTickets.length > 1 && (
+                  <div
+                    className="wallet-pass-pills"
+                    role="group"
+                    aria-label="Select 3D pass"
+                  >
+                    {confirmedTickets.slice(0, 6).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="inline-stage-btn"
+                        aria-pressed={item.id === activePass.id}
+                        onClick={() => setInspectedPassId(item.id)}
+                      >
+                        {item.event.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="wallet-pass-canvas">
+                <Suspense
+                  fallback={
+                    <p className="inline-venue-status" role="status">
+                      Rendering 3D pass…
+                    </p>
+                  }
+                >
+                  <TicketRevealWebglCanvas
+                    booking={activePass}
+                    event={activePass.event}
+                    reducedMotion={reducedMotion}
+                  />
+                </Suspense>
+              </div>
+            </section>
+          )}
           <div className="wallet-controls">
             <Select
               label="Show tickets"
@@ -190,6 +258,12 @@ export default function WalletPage() {
                 >
                   {isUpcomingBooking(ticket, now) && (
                     <div className="actions">
+                      <Button
+                        className="button-secondary"
+                        onClick={() => setPassDialogTicket(ticket)}
+                      >
+                        Digital pass & QR
+                      </Button>
                       <Link
                         className="button button-secondary"
                         to={'/bookings/' + ticket.id + '/experience'}
@@ -218,6 +292,13 @@ export default function WalletPage() {
           <Link to="/events">Browse upcoming events</Link> to reserve your first
           ticket.
         </EmptyState>
+      )}
+      {passDialogTicket && (
+        <DigitalPassDialog
+          booking={passDialogTicket}
+          event={passDialogTicket.event}
+          dismiss={() => setPassDialogTicket(undefined)}
+        />
       )}
       {selected && (
         <ConfirmationDialog

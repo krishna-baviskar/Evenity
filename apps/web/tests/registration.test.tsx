@@ -27,7 +27,7 @@ test('registers a customer through the SPA and directs them to sign in', async (
   await import('../src/main.ts');
 
   const user = userEvent.setup();
-  await screen.findByRole('heading', { name: 'Create your account' });
+  await screen.findByRole('heading', { name: 'Create your account.' });
   await user.type(screen.getByLabelText('Name'), 'Asha Shah');
   await user.type(screen.getByLabelText('Email'), 'asha@example.test');
   await user.type(

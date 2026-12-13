@@ -4,11 +4,16 @@ import { z } from 'zod';
 
 import type { AccountApi } from '../auth/session.tsx';
 import { eventKey } from '../lib/server-state.ts';
-import { fetchEventSeatMap, listEvents, searchEvents } from './api.ts';
+import {
+  fetchEventSeatMap,
+  fetchEventShowtimes,
+  listEvents,
+  searchEvents,
+} from './api.ts';
 
 function eventCollection(
   api: AccountApi,
-  scope: 'upcoming' | 'managed',
+  scope: 'upcoming' | 'managed' | 'favourites',
   filters?: EventSearchInput,
 ) {
   const key = eventKey(api.accountId);
@@ -27,6 +32,10 @@ export function discoveryEvents(api: AccountApi, filters?: EventSearchInput) {
   return eventCollection(api, 'upcoming', filters);
 }
 
+export function favouriteEvents(api: AccountApi) {
+  return eventCollection(api, 'favourites');
+}
+
 export function managedEvents(api: AccountApi) {
   return eventCollection(api, 'managed');
 }
@@ -36,6 +45,19 @@ export function useEventSeatMap(api: AccountApi, id: string, enabled: boolean) {
     queryKey: [...eventKey(api.accountId), 'seats', id],
     queryFn: ({ signal }) =>
       api.call((token) => fetchEventSeatMap(token, id, signal)),
+    enabled,
+  });
+}
+
+export function useEventShowtimes(
+  api: AccountApi,
+  id: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: [...eventKey(api.accountId), 'showtimes', id],
+    queryFn: ({ signal }) =>
+      api.call((token) => fetchEventShowtimes(token, id, signal)),
     enabled,
   });
 }

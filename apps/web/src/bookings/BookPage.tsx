@@ -4,7 +4,11 @@ import { Link, useParams } from 'react-router-dom';
 import { useAccountApi } from '../auth/session.tsx';
 import { eventAvailability } from '../events/availability.ts';
 import { eventArtwork } from '../events/event-artwork.ts';
-import { useEventDetails, useEventSeatMap } from '../events/queries.ts';
+import {
+  useEventDetails,
+  useEventSeatMap,
+  useEventShowtimes,
+} from '../events/queries.ts';
 import { formatInr, multiplyPaise } from '../lib/money.ts';
 import { parseWholeNumber } from '../lib/numbers.ts';
 import { Time, useStartClock } from '../lib/time.tsx';
@@ -43,6 +47,7 @@ function BookingWorkflow({ id }: { id: string }) {
     id,
     Boolean(event && (event.bookingMode || mode !== 'classic')),
   );
+  const showtimes = useEventShowtimes(api, id, Boolean(event?.seriesId));
 
   const now = useStartClock(event ? [event.dateTime] : []);
   const [quantity, setQuantity] = useState('1');
@@ -110,6 +115,7 @@ function BookingWorkflow({ id }: { id: string }) {
         event={event}
         config={venueConfig}
         seatMap={seatMap.data}
+        showtimes={showtimes.data?.showtimes}
         layoutLoading={seatMap.isLoading}
         mapFailed={isAssignedSeating && seatMap.isError}
         eventFailed={details.isError}
@@ -234,7 +240,7 @@ function BookingWorkflow({ id }: { id: string }) {
           <header className="page-heading">
             <img
               className="booking-poster"
-              src={eventArtwork(event.category)}
+              src={event.posterUrl || eventArtwork(event.category)}
               alt=""
             />
             <p className="eyebrow">

@@ -1,4 +1,4 @@
-import type { BookingEventDetails } from '@evenity/contracts';
+import type { BookingEventDetails, ShowtimeSummary } from '@evenity/contracts';
 import {
   CalendarDays,
   ChevronDown,
@@ -7,6 +7,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import { eventArtwork } from '../../events/event-artwork.ts';
 
@@ -31,7 +32,15 @@ export function Schedule({ value }: { value: string }) {
   );
 }
 
-export function CinemaEventInfo({ event }: { event: BookingEventDetails }) {
+export function CinemaEventInfo({
+  event,
+  activeEventId,
+  showtimes,
+}: {
+  event: BookingEventDetails;
+  activeEventId?: string | undefined;
+  showtimes?: readonly ShowtimeSummary[] | undefined;
+}) {
   const [open, setOpen] = useState(true);
   return (
     <section className="cin-event cin-glass" aria-label="Event information">
@@ -69,6 +78,35 @@ export function CinemaEventInfo({ event }: { event: BookingEventDetails }) {
         <div className="cin-date">
           <CalendarDays size={15} />
           <Schedule value={event.dateTime} />
+        </div>
+      )}
+      {open && showtimes && showtimes.length > 1 && (
+        <div
+          className="cin-showtimes"
+          role="group"
+          aria-label="Available showtimes"
+        >
+          {showtimes.map((item) => {
+            const isCurrent = item.id === activeEventId;
+            const soldOut = item.seatsAvailable === 0;
+            return (
+              <Link
+                key={item.id}
+                to={'/book/' + item.id}
+                className={
+                  'cin-showtime-chip' +
+                  (isCurrent ? ' cin-showtime-active' : '') +
+                  (soldOut ? ' cin-showtime-soldout' : '')
+                }
+                aria-current={isCurrent ? 'page' : undefined}
+              >
+                <span>{time.format(new Date(item.dateTime))}</span>
+                <small>
+                  {soldOut ? 'Sold out' : item.seatsAvailable + ' left'}
+                </small>
+              </Link>
+            );
+          })}
         </div>
       )}
     </section>

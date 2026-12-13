@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import type { Prisma, PrismaClient } from '../generated/prisma/client.ts';
 import { InvalidRequest } from '../http/errors.ts';
+import { parseClassPrices, resolveSeatPriceMinor } from './class-pricing.ts';
 import { EventHasActiveBookings, EventNotFound } from './errors.ts';
 import { withActiveEvent } from './event-lock.ts';
 
@@ -192,11 +193,15 @@ export async function replaceVenueSeats(
 export async function getEventSeatMap(
   database: PrismaClient,
   eventId: string,
+  now: Date = new Date(),
+  callerUserId?: string,
 ): Promise<EventSeatMapResponse> {
   const event = await database.event.findFirst({
     where: { id: eventId, deletedAt: null },
     select: {
       id: true,
+      ticketPriceMinor: true,
+      classPrices: true,
       bookingMode: true,
       venueLayout: true,
       eventSeats: {
@@ -213,12 +218,25 @@ export async function getEventSeatMap(
           seatNumber: true,
           seatClass: true,
           activeBookingId: true,
+          seatHoldItems: {
+            where: {
+              hold: {
+                status: 'ACTIVE',
+                expiresAt: { gt: now },
+              },
+            },
+            select: {
+              hold: { select: { userId: true } },
+            },
+          },
         },
       },
     },
   });
 
   if (!event) throw new EventNotFound();
+
+  const classPrices = parseClassPrices(event.classPrices);
 
   return {
     eventId: event.id,
@@ -227,13 +245,29 @@ export async function getEventSeatMap(
       event.venueLayout && typeof event.venueLayout === 'object'
         ? (event.venueLayout as Record<string, unknown>)
         : null,
-    seats: event.eventSeats.map((seat) => ({
-      seatId: seat.seatId,
-      blockId: seat.blockId,
-      rowLabel: seat.rowLabel,
-      seatNumber: seat.seatNumber,
-      seatClass: seat.seatClass,
-      available: seat.activeBookingId === null,
-    })),
+    ...(classPrices ? { classPrices } : {}),
+    seats: event.eventSeats.map((seat) => {
+      const heldByOther = seat.seatHoldItems.some(
+        (item) => item.hold.userId !== callerUserId,
+      );
+      const heldByMe =
+        callerUserId !== undefined &&
+        seat.seatHoldItems.some((item) => item.hold.userId === callerUserId);
+      const priceMinor = resolveSeatPriceMinor(
+        seat.seatClass,
+        event.ticketPriceMinor,
+        classPrices,
+      );
+      return {
+        seatId: seat.seatId,
+        blockId: seat.blockId,
+        rowLabel: seat.rowLabel,
+        seatNumber: seat.seatNumber,
+        seatClass: seat.seatClass,
+        available: seat.activeBookingId === null && !heldByOther,
+        ...(heldByMe ? { heldByMe: true } : {}),
+        ...(classPrices ? { priceMinor } : {}),
+      };
+    }),
   };
 }

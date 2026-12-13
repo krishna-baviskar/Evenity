@@ -1,7 +1,7 @@
 import type { EventDetails } from '@evenity/contracts';
 import {
   Armchair,
-  ArrowUpRight,
+  Box,
   CalendarDays,
   ChartColumn,
   ChevronLeft,
@@ -12,12 +12,17 @@ import {
   Trash2,
   UsersRound,
 } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { Dialog } from '../ui/Dialog.tsx';
 import { Link } from 'react-router-dom';
 
 import { eventArtwork } from '../events/event-artwork.ts';
 import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
+import { InlineVenueStage3D } from '../spatial/InlineVenueStage3D.tsx';
 import type { EventAction } from './EventActionDialog.tsx';
+
+const EventVenuePreview = lazy(() => import('../events/EventVenuePreview.tsx'));
 
 export function CommandDisplay({
   upcoming,
@@ -32,6 +37,8 @@ export function CommandDisplay({
   select(id: string): void;
   manage(action: EventAction, event: EventDetails): void;
 }) {
+  const [inspecting, setInspecting] = useState<string>();
+  const [liveStage, setLiveStage] = useState(false);
   const capacity = upcoming.reduce(
     (sum, event) => sum + BigInt(event.totalCapacity),
     0n,
@@ -87,6 +94,22 @@ export function CommandDisplay({
       </section>
       <div className="command-deck">
         <div className="control-room">
+          {selected && (
+            <div className="control-room-head">
+              <span className="control-room-kicker">
+                Spatial Command Chamber
+              </span>
+              <button
+                type="button"
+                className="inline-stage-btn"
+                aria-pressed={liveStage}
+                onClick={() => setLiveStage((v) => !v)}
+              >
+                <Box size={13} />
+                {liveStage ? 'Hide 3D hall' : 'Live 3D hall'}
+              </button>
+            </div>
+          )}
           {selected ? (
             <div
               className="display-gallery"
@@ -123,11 +146,17 @@ export function CommandDisplay({
               <p>Publish your first event to open bookings.</p>
             </div>
           )}
-          <img
-            className="operations-console"
-            src="/programme/operations-console.png"
-            alt=""
-          />
+          {selected && liveStage ? (
+            <div className="command-live-stage">
+              <InlineVenueStage3D key={selected.id} event={selected} compact />
+            </div>
+          ) : (
+            <img
+              className="operations-console"
+              src="/programme/operations-console.png"
+              alt=""
+            />
+          )}
         </div>
         {selected && (
           <aside className="command-selection" aria-label="Selected event">
@@ -200,13 +229,32 @@ export function CommandDisplay({
                 <Armchair size={16} />
                 Manage seats
               </button>
-              {upcoming.some((event) => event.id === selected.id) && (
-                <Link
-                  className="button button-secondary selection-wide"
-                  to={'/book/' + selected.id}
+              <button
+                className="button button-secondary selection-wide"
+                onClick={() => setInspecting(selected.id)}
+              >
+                <Box size={16} /> Preview venue
+              </button>
+              {inspecting === selected.id && (
+                <Dialog
+                  title={selected.name}
+                  description={selected.venue}
+                  busy={false}
+                  dismiss={() => setInspecting(undefined)}
                 >
-                  Preview as customer <ArrowUpRight size={16} />
-                </Link>
+                  <Suspense
+                    fallback={<p role="status">Loading venue layout...</p>}
+                  >
+                    <EventVenuePreview event={selected} />
+                  </Suspense>
+                  <button
+                    className="button button-secondary"
+                    data-initial-focus
+                    onClick={() => setInspecting(undefined)}
+                  >
+                    Close
+                  </button>
+                </Dialog>
               )}
               <button
                 className="selection-delete"

@@ -1,7 +1,12 @@
-import type { EventDetails, EventSeatMapResponse } from '@evenity/contracts';
+import type {
+  EventDetails,
+  EventSeatMapResponse,
+  ShowtimeSummary,
+} from '@evenity/contracts';
 import {
   Armchair,
   ArrowLeft,
+  Columns2,
   Eye,
   EyeOff,
   Grid2X2,
@@ -33,6 +38,7 @@ import { createCinemaLayout } from './cinema-layout.ts';
 import { useAppearance } from '../../ui/Appearance.tsx';
 import { ReservationDialogs } from './ReservationDialogs.tsx';
 import { CinemaEventInfo } from './CinemaEventInfo.tsx';
+import { SeatComparisonDialog } from './SeatComparisonDialog.tsx';
 import { SeatPanel } from './SeatPanel.tsx';
 import './cinema.css';
 
@@ -42,6 +48,7 @@ interface Props {
   event: EventDetails;
   config: VenueConfig;
   seatMap: EventSeatMapResponse | undefined;
+  showtimes?: readonly ShowtimeSummary[] | undefined;
   layoutLoading: boolean;
   mapFailed: boolean;
   eventFailed: boolean;
@@ -98,6 +105,7 @@ export function CinemaBooking(p: Props) {
     null,
   );
   const [showList, setShowList] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const [row, setRow] = useState('');
   const [sheet, setSheet] = useState(false);
   const [showtime, setShowtime] = useState(false);
@@ -266,7 +274,11 @@ export function CinemaBooking(p: Props) {
           </div>
         )}
       </section>
-      <CinemaEventInfo event={event} />
+      <CinemaEventInfo
+        event={event}
+        activeEventId={event.id}
+        showtimes={p.showtimes}
+      />
       <div
         className={
           'cin-preview cin-glass' +
@@ -355,6 +367,18 @@ export function CinemaBooking(p: Props) {
           </button>
         )}
         <button
+          title="Compare seats"
+          aria-label="Compare seats"
+          disabled={!hasLayout || layout.seats.length < 2}
+          onClick={() => {
+            setHovered(undefined);
+            setComparing(true);
+          }}
+        >
+          <Columns2 />
+          <span>Compare seats</span>
+        </button>
+        <button
           title="Seat list"
           aria-label="Seat list"
           disabled={!hasLayout}
@@ -396,6 +420,7 @@ export function CinemaBooking(p: Props) {
         count={count}
         selected={p.selectedSeats}
         unavailable={unavailable}
+        classPrices={p.seatMap?.classPrices ?? event.classPrices ?? undefined}
         focus={focus}
         heatmap={heatmap}
         setHeatmap={setHeatmap}
@@ -494,12 +519,33 @@ export function CinemaBooking(p: Props) {
           </button>
         </Dialog>
       )}
+      {comparing && (
+        <SeatComparisonDialog
+          layout={layout}
+          quality={quality}
+          assigned={assigned}
+          unavailable={unavailable}
+          selectedSeats={p.selectedSeats}
+          defaultSeatId={focus?.id}
+          priceForSeat={(seatClass) =>
+            p.seatMap?.classPrices?.[seatClass.toLowerCase()] ??
+            event.classPrices?.[seatClass.toLowerCase()] ??
+            event.ticketPriceMinor
+          }
+          onPreviewSeat={(seatId) => {
+            setInspected(seatId);
+            setSeated(seatId);
+          }}
+          dismiss={() => setComparing(false)}
+        />
+      )}
       <ReservationDialogs
         state={state}
         event={event}
         blocked={blocked || Boolean(checked?.some((id) => !available.has(id)))}
         edit={p.edit}
         confirm={p.confirm}
+        refreshSeats={p.retry}
       />
     </div>
   );
