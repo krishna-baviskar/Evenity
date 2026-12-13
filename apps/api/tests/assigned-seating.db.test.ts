@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+﻿import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
@@ -157,7 +157,7 @@ test(
   },
 );
 
-test('rejects duplicate, mismatched, wrong-event and general-admission seat identifiers without altering inventory', async () => {
+test('rejects duplicate, mismatched, wrong-event seat identifiers without altering inventory', async () => {
   const assignedEvent = await createAssignedEvent();
   const otherAssigned = await createAssignedEvent();
   await context.api
@@ -213,22 +213,26 @@ test('rejects duplicate, mismatched, wrong-event and general-admission seat iden
     confirmed: 0,
     bookings: 0,
   });
+});
 
-  // General admission event rejects fabricated seatIds while continuing quantity bookings
-  const gaEvent = await context.createEvent(
-    eventInput(randomUUID(), { seatsAvailable: 4 }),
+test('creates real seats without a custom map and reserves L11 only once', async () => {
+  const screening = await context.createEvent(
+    eventInput(randomUUID(), { category: 'cinema', seatsAvailable: 180 }),
   );
-  await context.api
-    .post(`/api/events/${gaEvent.id}/book`)
-    .auth(context.customerToken, { type: 'bearer' })
-    .send({ tickets: 1, seatIds: ['A1'] })
-    .expect(400);
-
-  await context.api
-    .post(`/api/events/${gaEvent.id}/book`)
-    .auth(context.customerToken, { type: 'bearer' })
-    .send({ tickets: 2 })
-    .expect(201);
+  expect(screening.bookingMode).toBe('ASSIGNED_SEATING');
+  const book = (token: string) =>
+    context.api
+      .post('/api/events/' + screening.id + '/book')
+      .auth(token, { type: 'bearer' })
+      .send({ tickets: 1, seatIds: ['L11'] });
+  await book(context.customerToken).expect(201);
+  await book(secondCustomerToken).expect(409);
+  await expectInventory(context, screening.id, {
+    capacity: 180,
+    available: 179,
+    confirmed: 1,
+    bookings: 1,
+  });
 });
 
 test('releases exact assigned seats upon cancellation and blocks layout changes while confirmed bookings exist', async () => {
@@ -278,4 +282,45 @@ test('releases exact assigned seats upon cancellation and blocks layout changes 
 
   const audit = await auditBookingIntegrity(context.database);
   expect(audit.ok).toBe(true);
+});
+
+test('converts existing tickets once and preserves capacity and cancellation', async () => {
+  const { convertInventory } =
+    await import('../src/events/convert-inventory.ts');
+  const event = await context.database.event.create({
+    data: {
+      ...eventInput(randomUUID(), { seatsAvailable: 5 }),
+      totalCapacity: 5,
+    },
+  });
+  const booked = await context.api
+    .post('/api/events/' + event.id + '/book')
+    .auth(context.customerToken, { type: 'bearer' })
+    .send({ tickets: 2 })
+    .expect(201);
+  const connection = await context.connect();
+  try {
+    expect(await convertInventory(connection)).toEqual({
+      events: 1,
+      seats: 5,
+      sold: 2,
+    });
+    expect(await convertInventory(connection)).toEqual({
+      events: 0,
+      seats: 0,
+      sold: 0,
+    });
+    const seats = await context.database.eventSeat.findMany({
+      where: { eventId: event.id, activeBookingId: booked.body.booking.id },
+    });
+    expect(seats).toHaveLength(2);
+    const tickets = await context.database.issuedTicket.findMany({
+      where: { eventId: event.id },
+    });
+    expect(tickets.map((t) => t.seatId).sort()).toEqual(
+      seats.map((s) => s.seatId).sort(),
+    );
+  } finally {
+    await connection.end();
+  }
 });
