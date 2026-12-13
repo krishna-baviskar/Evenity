@@ -315,7 +315,17 @@ test('sorts matching events by ticket price, using schedule and event ID to brea
 });
 
 test('prioritizes an exact title before limiting autocomplete and resolves a legacy city alias', async () => {
-  await context.createEvent(eventInput('FOCUS-EARLY',{name:'Aurora Jazz preview',city:'Bombay'}));
-  await context.createEvent(eventInput('FOCUS-EXACT',{name:'Aurora Jazz',city:'Bombay',dateTime:eventTime(480)}));
-  await expectCodes({q:'Aurora Jazz',city:'Mumbai',limit:'1'},['FOCUS-EXACT']);
+  await context.createEvent(
+    eventInput('FOCUS-EARLY', { name: 'Aurora Jazz preview', city: 'Bombay' }),
+  );
+  await context.createEvent(
+    eventInput('FOCUS-EXACT', {
+      name: 'Aurora Jazz',
+      city: 'Bombay',
+      dateTime: eventTime(480),
+    }),
+  );
+  await expectCodes({ q: 'Aurora Jazz', city: 'Mumbai', limit: '1' }, [
+    'FOCUS-EXACT',
+  ]);
 });

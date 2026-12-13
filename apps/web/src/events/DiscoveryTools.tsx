@@ -175,30 +175,20 @@ function SearchOverlay({
   const result = useQuery({
     ...discoveryEvents(api, {
       ...parsed.data,
-      ...(term ? { q: term, limit: 30 } : {}),
+      ...(term ? { q: term, limit: 8 } : {}),
     }),
     enabled: parsed.success && term === normalized,
   });
-  const score = (s: string) => s.toLowerCase();
   const events = [...(result.data?.events ?? [])];
   const sales = (e: (typeof events)[number]) =>
     e.totalCapacity - e.seatsAvailable;
-  const rank = (e: (typeof events)[number]) =>
-    score(e.eventCode) === score(term)
-      ? 0
-      : score(e.name) === score(term)
-        ? 1
-        : score(e.name).startsWith(score(term))
-          ? 2
-          : score(e.name).includes(score(term))
-            ? 3
-            : 4;
-  events.sort(
-    (a, b) =>
-      (term ? rank(a) - rank(b) : sales(b) - sales(a)) ||
-      a.dateTime.localeCompare(b.dateTime) ||
-      a.id.localeCompare(b.id),
-  );
+  if (!term)
+    events.sort(
+      (a, b) =>
+        sales(b) - sales(a) ||
+        a.dateTime.localeCompare(b.dateTime) ||
+        a.id.localeCompare(b.id),
+    );
   const trending = !term && events.some((e) => sales(e) > 0);
   const rows = events.filter((e) => !trending || sales(e) > 0).slice(0, 8);
   const list = useRef<HTMLDivElement>(null);
@@ -216,7 +206,9 @@ function SearchOverlay({
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
             links[
-              (index + (e.key === 'ArrowDown' ? 1 : -1) + links.length) %
+              ((index < 0 && e.key === 'ArrowUp' ? 0 : index) +
+                (e.key === 'ArrowDown' ? 1 : -1) +
+                links.length) %
                 links.length
             ]?.focus();
           }

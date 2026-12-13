@@ -178,3 +178,52 @@
 .date-presets button {
   margin: 2px;
 }
+.customer-utilities .compact-discovery {
+  display: none;
+}
+.navbar-discovery-tools {
+  display: contents;
+}
+@media (min-width: 541px) and (max-width: 940px) {
+  .customer-utilities .compact-discovery {
+    display: inline-flex;
+  }
+  .navbar-discovery-tools {
+    display: none;
+  }
+  .navbar-discovery-tools[data-expanded='true'],
+  .navbar-discovery-tools:has(dialog[open]) {
+    display: flex;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    padding: 6px;
+    gap: 4px;
+    border: 1px solid var(--nav-line);
+    border-radius: 12px;
+    background: var(--nav-panel);
+  }
+  .customer-nav:not([data-admin]) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .customer-nav:not([data-admin]) .customer-utilities {
+    gap: 3px;
+  }
+}
+@media (min-width: 541px) and (max-width: 640px) {
+  .customer-nav:not([data-admin]) .customer-utilities {
+    gap: 1px;
+  }
+  .customer-nav:not([data-admin]) .customer-tool {
+    min-width: 26px;
+    width: 26px;
+  }
+}
+@media (max-width: 360px) {
+  .customer-nav:not([data-admin]) .customer-brand > span:last-child {
+    display: none;
+  }
+}
+.customer-nav:has(dialog[open]) + .page-content {
+  overflow: hidden;
+}

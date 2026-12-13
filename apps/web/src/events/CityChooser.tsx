@@ -1,3 +1,7 @@
+import {
+  canonicalCity,
+  cityAliases as aliases,
+} from '@evenity/contracts/cities';
 import { ChevronDown, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -70,13 +74,6 @@ const popular = [
     'M5 44h54M18 43l8-33 7 33M7 19l47 9-28-18 M10 20q7 20 23 16l21-8 M17 22l6 12m2-10 6 11m2-10 5 8',
   ],
 ] as const;
-const aliases: Record<string, string> = {
-  Bombay: 'Mumbai',
-  Bangalore: 'Bengaluru',
-  Poona: 'Pune',
-  Gurgaon: 'Gurugram',
-  Delhi: 'Delhi-NCR',
-};
 export function CityChooser() {
   const api = useAccountApi();
   const { city, choose } = useCityPreference(api.accountId);
@@ -94,8 +91,9 @@ export function CityChooser() {
     ...new Set([
       ...popular.map((row) => row[0]),
       'Gurugram',
-      ...(catalogue.data?.events.flatMap((e) => (e.city ? [e.city] : [])) ??
-        []),
+      ...(catalogue.data?.events.flatMap((e) =>
+        e.city ? [canonicalCity(e.city)] : [],
+      ) ?? []),
     ]),
   ].sort();
   const term = query.trim().toLowerCase();

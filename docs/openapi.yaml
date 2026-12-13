@@ -198,6 +198,20 @@ paths:
       security:
         - bearerAuth: []
       parameters:
+        - name: q
+          in: query
+          description: Literal multi-field term. Exact codes and titles rank first.
+          schema: { type: string, minLength: 1, maxLength: 150 }
+        - name: limit
+          in: query
+          description: Maximum suggestions returned. A term defaults to twelve suggestions.
+          schema: { type: integer, minimum: 1, maximum: 30 }
+        - name: availability
+          in: query
+          schema: { type: string, enum: [available, sold-out] }
+        - name: bookingMode
+          in: query
+          schema: { type: string, enum: [GENERAL_ADMISSION, ASSIGNED_SEATING] }
         - name: name
           in: query
           description: Trimmed case-insensitive substring of the event name. Wildcard characters are literal.

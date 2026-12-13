@@ -5,6 +5,7 @@ import {
   ChevronDown,
   CircleUserRound,
   Compass,
+  Search,
   LogOut,
   LayoutDashboard,
   Moon,
@@ -35,7 +36,7 @@ export function CustomerNavigation({
   const navigate = useNavigate();
   const location = useLocation();
   const [menu, setMenu] = useState<
-    'appearance' | 'account' | 'notifications' | null
+    'appearance' | 'account' | 'notifications' | 'discovery' | null
   >(null);
   const actions = useRef<HTMLDivElement>(null);
   useEffect(() => setMenu(null), [location.key]);
@@ -51,7 +52,7 @@ export function CustomerNavigation({
       if (!actions.current?.contains(event.target as Node)) setMenu(null);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
         closeMenu();
       }
     };
@@ -117,8 +118,22 @@ export function CustomerNavigation({
       >
         {tab !== 'admin' && (
           <>
-            <DiscoveryTools />
-            <CityChooser />
+            <button
+              className="customer-tool compact-discovery"
+              title="Discovery tools"
+              aria-label="Discovery tools"
+              aria-expanded={menu === 'discovery'}
+              onClick={() => setMenu(menu === 'discovery' ? null : 'discovery')}
+            >
+              <Search />
+            </button>
+            <div
+              className="navbar-discovery-tools"
+              data-expanded={menu === 'discovery'}
+            >
+              <DiscoveryTools />
+              <CityChooser />
+            </div>
             <NotificationBell
               open={menu === 'notifications'}
               onToggle={() =>
