@@ -1,5 +1,7 @@
 import type { EventDetails } from '@evenity/contracts';
 
+export const LANDING_PREVIEW_LIMIT = 4;
+
 /**
  * Deduplicate repeated screenings belonging to the same film or series,
  * preferring upcoming available records first.
@@ -32,17 +34,22 @@ export function deduplicatePreviewEvents(
 }
 
 /**
- * Curates up to `limit` (default 6) unique events for the landing Live Events showcase,
+ * Curates up to `limit` unique events for the landing Live Events showcase,
  * prioritizing upcoming available events and balancing across distinct entertainment categories.
  */
 export function selectFeaturedPreviewEvents(
   events: readonly EventDetails[],
   now: number = Date.now(),
-  limit = 6,
+  limit = LANDING_PREVIEW_LIMIT,
 ): EventDetails[] {
   if (limit <= 0 || events.length === 0) return [];
 
   const unique = deduplicatePreviewEvents(events, now);
+  unique.sort(
+    (a, b) =>
+      Number(b.category.trim().toLowerCase() === 'cinema') -
+      Number(a.category.trim().toLowerCase() === 'cinema'),
+  );
   if (unique.length <= limit) return unique;
 
   const available = unique.filter((ev) => ev.seatsAvailable > 0);

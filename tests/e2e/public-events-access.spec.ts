@@ -128,7 +128,7 @@ test('supports guest landing curation, public /events discovery, booking login c
   await expect(previewSection.getByRole('article').first()).toBeVisible();
   const previewCount = await previewSection.getByRole('article').count();
   expect(previewCount).toBeGreaterThan(0);
-  expect(previewCount).toBeLessThanOrEqual(6);
+  expect(previewCount).toBeLessThanOrEqual(4);
   await expect(previewSection.getByText(hiddenDraft.name)).toHaveCount(0);
 
   // Deduplication check: both Oppenheimer Mumbai & Pune cannot appear as duplicates in the preview

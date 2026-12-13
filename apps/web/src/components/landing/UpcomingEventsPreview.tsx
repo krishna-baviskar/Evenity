@@ -19,6 +19,7 @@ import { formatInr } from '../../lib/money.ts';
 import { Time, useStartClock } from '../../lib/time.tsx';
 import {
   deduplicatePreviewEvents,
+  LANDING_PREVIEW_LIMIT,
   selectFeaturedPreviewEvents,
 } from './curatePreviewEvents.ts';
 
@@ -45,13 +46,15 @@ export function UpcomingEventsPreview({
     const distinct = [
       ...new Set(events.map((e) => e.category.trim().toLowerCase())),
     ].filter(Boolean);
-    return distinct;
+    return distinct.sort(
+      (a, b) => Number(b === 'cinema') - Number(a === 'cinema'),
+    );
   }, [events]);
 
   const filteredEvents = useMemo(() => {
     const needle = queryText.trim().toLowerCase();
     if (!needle && selectedCategory === 'all') {
-      return selectFeaturedPreviewEvents(events, now, 6);
+      return selectFeaturedPreviewEvents(events, now);
     }
 
     const deduplicated = deduplicatePreviewEvents(events, now);
@@ -68,7 +71,7 @@ export function UpcomingEventsPreview({
           `${ev.name} ${ev.venue} ${ev.city ?? ''} ${ev.eventCode} ${ev.category}`.toLowerCase();
         return haystack.includes(needle);
       })
-      .slice(0, 6);
+      .slice(0, LANDING_PREVIEW_LIMIT);
   }, [events, now, queryText, selectedCategory]);
 
   return (
