@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 
 import {
@@ -12,6 +12,29 @@ import {
 
 afterEach(() => {
   cleanup();
+});
+
+test('tracks light across a category card without navigating or following touch scrolls', async () => {
+  mockApi(() => Response.json({ events: [] }));
+  const { router } = renderApp('/');
+  const card = await screen.findByRole('link', { name: /^Cinema\b/i });
+  card.getBoundingClientRect = () => new DOMRect(10, 20, 200, 100);
+  const image = card.querySelector('img')!;
+  fireEvent.pointerMove(image, {
+    pointerType: 'mouse',
+    clientX: 60,
+    clientY: 95,
+  });
+  expect(card.style.getPropertyValue('--ev-light-x')).toBe('25%');
+  expect(card.style.getPropertyValue('--ev-light-y')).toBe('75%');
+  fireEvent.pointerOut(image, { relatedTarget: document.body });
+  fireEvent.pointerMove(image, {
+    pointerType: 'touch',
+    clientX: 120,
+    clientY: 40,
+  });
+  expect(card.style.getPropertyValue('--ev-light-x')).toBe('');
+  expect(router.state.location.pathname).toBe('/');
 });
 
 test('supports light/dark theme switching, pill taskbar section links, FAQ accordion and clean account menu dismissal', async () => {
