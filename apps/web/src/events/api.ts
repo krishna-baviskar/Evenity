@@ -153,3 +153,38 @@ export function fetchEventShowtimes(
     { token, signal },
   );
 }
+
+export function listPublicEvents(
+  signal: AbortSignal,
+): Promise<EventListResponse> {
+  return request('/public/events', 200, listResponse, { signal });
+}
+
+export function searchPublicEvents(
+  filters: EventSearchInput,
+  signal: AbortSignal,
+): Promise<EventListResponse> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  }
+  const suffix = params.toString();
+  return request(
+    suffix ? '/public/events/search?' + suffix : '/public/events',
+    200,
+    listResponse,
+    { signal },
+  );
+}
+
+export function fetchPublicEventSeatMap(
+  eventId: string,
+  signal: AbortSignal,
+): Promise<EventSeatMapResponse> {
+  return request(
+    '/public/events/' + encodeURIComponent(eventId) + '/seats',
+    200,
+    seatMapSchema,
+    { signal },
+  );
+}

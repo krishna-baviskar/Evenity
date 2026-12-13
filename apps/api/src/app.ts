@@ -21,6 +21,7 @@ import {
   createTicketsRouter,
 } from './commerce/tickets-engagement.ts';
 import { createEventRouter } from './events/router.ts';
+import { createPublicEventRouter } from './events/public-router.ts';
 import type { PrismaClient } from './generated/prisma/client.ts';
 import { createCors } from './http/cors.ts';
 import { handleApiError } from './http/errors.ts';
@@ -62,6 +63,10 @@ export function createApp(options?: AppOptions) {
     app.use(
       '/api/auth',
       createAuthRouter(options.database, tokens, options.clock),
+    );
+    app.use(
+      '/api/public/events',
+      createPublicEventRouter(options.database, options.clock),
     );
     app.use(
       '/api/events',

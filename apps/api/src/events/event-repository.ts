@@ -199,6 +199,50 @@ export async function findUpcomingEvents(
   }));
 }
 
+export async function findPublicUpcomingEvents(
+  database: PrismaClient,
+  now: Date,
+  filters: EventSearch = {},
+): Promise<EventDetails[]> {
+  const dateTime: Prisma.DateTimeFilter<'Event'> = { gt: now };
+  if (filters.startDate) dateTime.gte = filters.startDate;
+  if (filters.endDate) dateTime.lt = filters.endDate;
+
+  const ticketPriceMinor: Prisma.IntFilter<'Event'> = {};
+  if (filters.minPrice !== undefined) ticketPriceMinor.gte = filters.minPrice;
+  if (filters.maxPrice !== undefined) ticketPriceMinor.lte = filters.maxPrice;
+
+  const where: Prisma.EventWhereInput = {
+    deletedAt: null,
+    publicationStatus: 'PUBLISHED',
+    dateTime,
+    ticketPriceMinor,
+  };
+  for (const key of ['city', 'genre', 'language'] as const) {
+    if (filters[key])
+      where[key] = { equals: filters[key], mode: 'insensitive' };
+  }
+  if (filters.performer) where.performer = literalSubstring(filters.performer);
+  if (filters.eventCode) where.eventCode = filters.eventCode;
+  if (filters.name !== undefined) where.name = literalSubstring(filters.name);
+  if (filters.venue !== undefined)
+    where.venue = literalSubstring(filters.venue);
+  if (filters.category !== undefined) where.category = filters.category;
+
+  const orderBy: Prisma.EventOrderByWithRelationInput[] = [];
+  if (filters.sort === 'recent') orderBy.push({ createdAt: 'desc' });
+  if (filters.sort === 'price-asc') orderBy.push({ ticketPriceMinor: 'asc' });
+  if (filters.sort === 'price-desc') orderBy.push({ ticketPriceMinor: 'desc' });
+  orderBy.push({ dateTime: 'asc' }, { id: 'asc' });
+
+  const events = await database.event.findMany({
+    where,
+    orderBy,
+    select: eventFields,
+  });
+  return events.map(toEventDetails);
+}
+
 export async function findManagedEvents(
   database: PrismaClient,
 ): Promise<EventDetails[]> {
