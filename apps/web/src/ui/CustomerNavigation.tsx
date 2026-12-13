@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { z } from 'zod';
 
 import { useAuth } from '../auth/session.tsx';
 import {
@@ -28,24 +27,14 @@ import './customer-navigation.css';
 export function CustomerNavigation({
   appearance,
   tab,
-  eventId,
 }: {
   appearance: ReturnType<typeof useAppearance>;
   tab: 'events' | 'booking' | 'wallet' | 'admin';
-  eventId: string | undefined;
 }) {
   const { session, signOut } = useAuth();
   const experience = useExperienceMode();
   const navigate = useNavigate();
   const location = useLocation();
-  const [lastBooking, setLastBooking] = useState('/book');
-  const checkout =
-    eventId && z.uuid().safeParse(eventId).success
-      ? '/book/' + eventId
-      : '/book';
-  useEffect(() => {
-    if (tab === 'booking') setLastBooking(checkout);
-  }, [tab, checkout]);
   const [menu, setMenu] = useState<
     'appearance' | 'account' | 'notifications' | null
   >(null);
@@ -109,12 +98,6 @@ export function CustomerNavigation({
             >
               <Compass />
               Events
-            </Link>
-            <Link
-              to={tab === 'booking' ? checkout : lastBooking}
-              aria-current={tab === 'booking' ? 'page' : undefined}
-            >
-              Booking
             </Link>
             <Link
               to="/bookings"
