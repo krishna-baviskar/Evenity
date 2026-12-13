@@ -148,13 +148,7 @@ export async function createEvent(
   return toEventDetails(event);
 }
 
-export async function findUpcomingEvents(
-  database: PrismaClient,
-  now: Date,
-  filters: EventSearch,
-  userId: string,
-  favouritesOnly = false,
-): Promise<EventDetails[]> {
+function buildUpcomingQueryParts(now: Date, filters: EventSearch) {
   const dateTime: Prisma.DateTimeFilter<'Event'> = { gt: now };
   if (filters.startDate) dateTime.gte = filters.startDate;
   if (filters.endDate) dateTime.lt = filters.endDate;
@@ -205,6 +199,7 @@ export async function findUpcomingEvents(
   if (filters.sort === 'price-asc') orderBy.push({ ticketPriceMinor: 'asc' });
   if (filters.sort === 'price-desc') orderBy.push({ ticketPriceMinor: 'desc' });
   orderBy.push({ dateTime: 'asc' }, { id: 'asc' });
+
   if (filters.q) {
     const contains = literalSubstring(filters.q);
     where.OR = [
@@ -223,46 +218,80 @@ export async function findUpcomingEvents(
       city: { in: citySpellings(filters.q), mode: 'insensitive' },
     });
   }
+
+  return { where, orderBy };
+}
+
+async function querySuggestedEvents<
+  TSelect extends Prisma.EventSelect & { id: true },
+>(
+  database: PrismaClient,
+  where: Prisma.EventWhereInput,
+  orderBy: Prisma.EventOrderByWithRelationInput[],
+  select: TSelect,
+  term: string,
+  limit: number,
+) {
+  const contains = literalSubstring(term);
+  const exact = { equals: term, mode: 'insensitive' as const };
+  const tiers: Prisma.EventWhereInput[] = [
+    { eventCode: exact },
+    { name: exact },
+    { name: { startsWith: contains.contains, mode: 'insensitive' } },
+    { name: contains },
+    { performer: contains },
+    { venue: contains },
+    {},
+  ];
+  const rows: Array<
+    Prisma.EventGetPayload<{ select: TSelect }> & { id: string }
+  > = [];
+  for (const tier of tiers) {
+    const found = (await database.event.findMany({
+      where: {
+        AND: [where, tier, { id: { notIn: rows.map((row) => row.id) } }],
+      },
+      take: limit - rows.length,
+      orderBy,
+      select,
+    })) as Array<Prisma.EventGetPayload<{ select: TSelect }> & { id: string }>;
+    rows.push(...found);
+    if (rows.length === limit) break;
+  }
+  return rows;
+}
+
+export async function findUpcomingEvents(
+  database: PrismaClient,
+  now: Date,
+  filters: EventSearch,
+  userId: string,
+  favouritesOnly = false,
+): Promise<EventDetails[]> {
+  const { where, orderBy } = buildUpcomingQueryParts(now, filters);
   if (favouritesOnly) where.favourites = { some: { userId } };
+
   const select = {
     ...eventFields,
     _count: { select: { favourites: { where: { userId } } } },
   } as const;
-  async function suggestions(term: string, limit: number) {
-    const contains = literalSubstring(term);
-    const exact = { equals: term, mode: 'insensitive' as const };
-    const tiers: Prisma.EventWhereInput[] = [
-      { eventCode: exact },
-      { name: exact },
-      { name: { startsWith: contains.contains, mode: 'insensitive' } },
-      { name: contains },
-      { performer: contains },
-      { venue: contains },
-      {},
-    ];
-    const rows: Prisma.EventGetPayload<{ select: typeof select }>[] = [];
-    for (const tier of tiers) {
-      const found = await database.event.findMany({
-        where: {
-          AND: [where, tier, { id: { notIn: rows.map((row) => row.id) } }],
-        },
-        take: limit - rows.length,
+
+  const events = filters.q
+    ? await querySuggestedEvents(
+        database,
+        where,
         orderBy,
         select,
-      });
-      rows.push(...found);
-      if (rows.length === limit) break;
-    }
-    return rows;
-  }
-  const events = filters.q
-    ? await suggestions(filters.q, filters.limit ?? 12)
+        filters.q,
+        filters.limit ?? 12,
+      )
     : await database.event.findMany({
         where,
         orderBy,
         select,
         ...(filters.limit && { take: filters.limit }),
       });
+
   return events.map(({ _count, ...event }) => ({
     ...toEventDetails(event),
     ...(_count.favourites > 0 && { favourite: true }),
@@ -274,62 +303,24 @@ export async function findPublicUpcomingEvents(
   now: Date,
   filters: EventSearch = {},
 ): Promise<EventDetails[]> {
-  const dateTime: Prisma.DateTimeFilter<'Event'> = { gt: now };
-  if (filters.startDate) dateTime.gte = filters.startDate;
-  if (filters.endDate) dateTime.lt = filters.endDate;
+  const { where, orderBy } = buildUpcomingQueryParts(now, filters);
 
-  const ticketPriceMinor: Prisma.IntFilter<'Event'> = {};
-  if (filters.minPrice !== undefined) ticketPriceMinor.gte = filters.minPrice;
-  if (filters.maxPrice !== undefined) ticketPriceMinor.lte = filters.maxPrice;
+  const events = filters.q
+    ? await querySuggestedEvents(
+        database,
+        where,
+        orderBy,
+        eventFields,
+        filters.q,
+        filters.limit ?? 12,
+      )
+    : await database.event.findMany({
+        where,
+        orderBy,
+        select: eventFields,
+        ...(filters.limit && { take: filters.limit }),
+      });
 
-  const where: Prisma.EventWhereInput = {
-    deletedAt: null,
-    publicationStatus: 'PUBLISHED',
-    dateTime,
-    ticketPriceMinor,
-  };
-  if (filters.availability)
-    where.seatsAvailable = filters.availability === 'available' ? { gt: 0 } : 0;
-  if (filters.bookingMode) where.bookingMode = filters.bookingMode;
-  if (filters.city) {
-    const names = citySpellings(filters.city);
-    where.AND = [
-      {
-        OR: [
-          { city: { in: names, mode: 'insensitive' } },
-          ...names.map((name) => ({
-            city: null,
-            venue: {
-              endsWith: ', ' + literalSubstring(name).contains,
-              mode: 'insensitive' as const,
-            },
-          })),
-        ],
-      },
-    ];
-  }
-  for (const key of ['genre', 'language'] as const) {
-    if (filters[key])
-      where[key] = { equals: filters[key], mode: 'insensitive' };
-  }
-  if (filters.performer) where.performer = literalSubstring(filters.performer);
-  if (filters.eventCode) where.eventCode = filters.eventCode;
-  if (filters.name !== undefined) where.name = literalSubstring(filters.name);
-  if (filters.venue !== undefined)
-    where.venue = literalSubstring(filters.venue);
-  if (filters.category !== undefined) where.category = filters.category;
-
-  const orderBy: Prisma.EventOrderByWithRelationInput[] = [];
-  if (filters.sort === 'recent') orderBy.push({ createdAt: 'desc' });
-  if (filters.sort === 'price-asc') orderBy.push({ ticketPriceMinor: 'asc' });
-  if (filters.sort === 'price-desc') orderBy.push({ ticketPriceMinor: 'desc' });
-  orderBy.push({ dateTime: 'asc' }, { id: 'asc' });
-
-  const events = await database.event.findMany({
-    where,
-    orderBy,
-    select: eventFields,
-  });
   return events.map(toEventDetails);
 }
 

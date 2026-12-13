@@ -2,10 +2,11 @@ import type { EventListResponse } from '@evenity/contracts';
 import { Router } from 'express';
 
 import type { Clock } from '../auth/tokens.ts';
+import { readPublishedEventReviews } from '../commerce/tickets-engagement.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { InvalidRequest } from '../http/errors.ts';
 import { EventNotFound } from './errors.ts';
-import { eventSearchSchema, parseEventId } from './event-input.ts';
+import { customerSearchSchema, parseEventId } from './event-input.ts';
 import { findPublicUpcomingEvents } from './event-repository.ts';
 import { getEventSeatMap } from './venue-seating.ts';
 
@@ -31,7 +32,7 @@ export function createPublicEventRouter(
     } catch {
       throw new InvalidRequest(invalidQueryMessage);
     }
-    const query = eventSearchSchema.safeParse(request.query);
+    const query = customerSearchSchema.safeParse(request.query);
     if (!query.success) throw new InvalidRequest(invalidQueryMessage);
 
     const body: EventListResponse = {
@@ -55,6 +56,13 @@ export function createPublicEventRouter(
     if (!published) throw new EventNotFound();
 
     response.json(await getEventSeatMap(database, id, now, undefined));
+  });
+
+  router.get('/:id/reviews', async (request, response) => {
+    const id = parseEventId(request.params.id);
+    response.json(
+      await readPublishedEventReviews(database, id, { publishedOnly: true }),
+    );
   });
 
   return router;

@@ -144,6 +144,58 @@ const reviewInputSchema = z.strictObject({
   comment: z.string().trim().min(2).max(1000),
 });
 
+export async function readPublishedEventReviews(
+  database: PrismaClient,
+  eventId: string,
+  options: { publishedOnly?: boolean } = {},
+) {
+  const event = await database.event.findFirst({
+    where: {
+      id: eventId,
+      deletedAt: null,
+      ...(options.publishedOnly ? { publicationStatus: 'PUBLISHED' } : {}),
+    },
+    select: { id: true },
+  });
+  if (!event) throw new EventNotFound();
+
+  const rows = await database.review.findMany({
+    where: { eventId, status: 'PUBLISHED' },
+    orderBy: [{ createdAt: 'desc' }],
+    take: 50,
+    include: { user: { select: { name: true } } },
+  });
+
+  const distribution: Record<number, number> = {
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+    5: 0,
+  };
+  let sum = 0;
+  for (const r of rows) {
+    distribution[r.rating] = (distribution[r.rating] ?? 0) + 1;
+    sum += r.rating;
+  }
+
+  return {
+    eventId,
+    averageRating:
+      rows.length > 0 ? Number((sum / rows.length).toFixed(2)) : null,
+    totalRatings: rows.length,
+    distribution,
+    reviews: rows.map((r) => ({
+      id: r.id,
+      authorName: r.user.name,
+      rating: r.rating,
+      comment: r.comment,
+      verifiedBooking: r.verifiedBooking,
+      createdAt: r.createdAt.toISOString(),
+    })),
+  };
+}
+
 export function createEventReviewsRouter(
   database: PrismaClient,
   clock: Clock = () => new Date(),
@@ -153,47 +205,7 @@ export function createEventReviewsRouter(
 
   router.get('/:id/reviews', async (request, response) => {
     const eventId = parseEventId(request.params.id);
-    const event = await database.event.findFirst({
-      where: { id: eventId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!event) throw new EventNotFound();
-
-    const rows = await database.review.findMany({
-      where: { eventId, status: 'PUBLISHED' },
-      orderBy: [{ createdAt: 'desc' }],
-      take: 50,
-      include: { user: { select: { name: true } } },
-    });
-
-    const distribution: Record<number, number> = {
-      1: 0,
-      2: 0,
-      3: 0,
-      4: 0,
-      5: 0,
-    };
-    let sum = 0;
-    for (const r of rows) {
-      distribution[r.rating] = (distribution[r.rating] ?? 0) + 1;
-      sum += r.rating;
-    }
-
-    response.json({
-      eventId,
-      averageRating:
-        rows.length > 0 ? Number((sum / rows.length).toFixed(2)) : null,
-      totalRatings: rows.length,
-      distribution,
-      reviews: rows.map((r) => ({
-        id: r.id,
-        authorName: r.user.name,
-        rating: r.rating,
-        comment: r.comment,
-        verifiedBooking: r.verifiedBooking,
-        createdAt: r.createdAt.toISOString(),
-      })),
-    });
+    response.json(await readPublishedEventReviews(database, eventId));
   });
 
   router.post('/:id/reviews', parseJson, async (request, response) => {

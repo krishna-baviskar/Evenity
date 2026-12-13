@@ -42,7 +42,10 @@ const publishedRow = {
 
 describe('Public discovery API parity and security boundaries', () => {
   it('supports q and limit parameters on GET /api/public/events/search for unauthenticated visitors', async () => {
-    const findMany = vi.fn().mockResolvedValue([publishedRow]);
+    const findMany = vi
+      .fn()
+      .mockResolvedValueOnce([publishedRow])
+      .mockResolvedValue([]);
     const database = { event: { findMany } } as unknown as PrismaClient;
 
     const app = createApp({
