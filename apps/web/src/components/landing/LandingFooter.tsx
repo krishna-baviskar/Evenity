@@ -2,7 +2,6 @@ import { Ticket } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../../auth/session.tsx';
-import { TmdbAttribution } from '../../ui/TmdbAttribution.tsx';
 
 export function LandingFooter() {
   const { session } = useAuth();
@@ -103,10 +102,6 @@ export function LandingFooter() {
           platform.
         </span>
         <span>Experience it before you book it.</span>
-      </div>
-
-      <div className="ev-container">
-        <TmdbAttribution className="ev-footer-attribution" />
       </div>
     </footer>
   );

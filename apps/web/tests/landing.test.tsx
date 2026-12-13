@@ -39,14 +39,9 @@ test('lets visitors understand the booking journey and enter a chosen category a
   ).toBeTruthy();
   const landingFooter = within(screen.getByRole('contentinfo'));
   expect(
-    landingFooter.getByText(
-      /This product uses the TMDB API but is not endorsed or certified by TMDB\./i,
-    ),
-  ).toBeTruthy();
-  expect(landingFooter.getByText(/simulated/i)).toBeTruthy();
-  expect(
-    landingFooter.getByRole('img', { name: 'TMDB' }).getAttribute('src'),
-  ).toBe('/attribution/tmdb-logo.svg');
+    landingFooter.queryByText(/This product uses the TMDB API/i),
+  ).toBeNull();
+  expect(landingFooter.queryByRole('img', { name: 'TMDB' })).toBeNull();
   await user.click(screen.getByRole('link', { name: /^Concerts\b/i }));
   expect(router.state.location.pathname).toBe('/events');
   expect(router.state.location.search).toBe('?category=concert');
@@ -69,14 +64,8 @@ test('lets visitors understand the booking journey and enter a chosen category a
     ),
   );
   const appFooter = within(screen.getByRole('contentinfo'));
-  expect(
-    appFooter.getByText(
-      /This product uses the TMDB API but is not endorsed or certified by TMDB\./i,
-    ),
-  ).toBeTruthy();
-  expect(appFooter.getByRole('img', { name: 'TMDB' }).getAttribute('src')).toBe(
-    '/attribution/tmdb-logo.svg',
-  );
+  expect(appFooter.queryByText(/This product uses the TMDB API/i)).toBeNull();
+  expect(appFooter.queryByRole('img', { name: 'TMDB' })).toBeNull();
   const navigation = within(
     screen.getByRole('navigation', { name: 'Main navigation' }),
   );

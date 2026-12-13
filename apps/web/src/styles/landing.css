@@ -2062,25 +2062,6 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
   color: var(--ev-text-muted);
 }
 
-.ev-footer-attribution {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--ev-border-subtle);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: var(--ev-text-muted);
-}
-
-.ev-footer-attribution .tmdb-attribution-logo {
-  height: 11px;
-  width: auto;
-  flex-shrink: 0;
-}
-
 /* ==========================================================================
    PART 23 — RESPONSIVE BREAKPOINTS (LAPTOP, TABLET, MOBILE, REDUCED MOTION)
    ========================================================================== */

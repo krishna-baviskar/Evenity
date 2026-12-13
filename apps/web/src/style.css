@@ -217,22 +217,6 @@
     margin-top: 0.28rem;
     font-size: 0.87rem;
   }
-  .site-footer-attribution {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-    padding-block: 0.85rem 1.35rem;
-    border-top: 1px solid var(--border);
-    color: var(--quiet);
-    font-size: 0.78rem;
-    line-height: 1.45;
-  }
-  .site-footer-attribution .tmdb-attribution-logo {
-    height: 11px;
-    width: auto;
-    flex-shrink: 0;
-  }
 
   .actions {
     @apply flex flex-wrap items-center;
