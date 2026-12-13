@@ -4,7 +4,11 @@ import {
   materializeSeats,
   type VenueConfiguration,
 } from '../events/venue-seating.ts';
-import type { PersistedHallRecord, SupportedCity } from './generate-venues.ts';
+import {
+  CITY_CODES,
+  type PersistedHallRecord,
+  type SupportedCity,
+} from './generate-venues.ts';
 import {
   buildDistributedDayOffset,
   formatEventCode,
@@ -533,6 +537,7 @@ export function buildDemoLiveEventPlans(
 
   const plans: DemoLiveEventPlan[] = [];
   const categories = Object.keys(DEMO_EVENT_QUOTAS) as LiveDemoCategory[];
+  const citySerialByCatAndCity = new Map<string, number>();
 
   for (const category of categories) {
     const count = counts[category];
@@ -541,8 +546,11 @@ export function buildDemoLiveEventPlans(
     const artworkList = CATEGORY_ARTWORK[category];
 
     for (let i = 0; i < count; i += 1) {
-      const serial = i + 1;
-      const city = cities[i % cities.length]!;
+      const city = cities[plans.length % cities.length]!;
+      const catCityKey = `${category}:${city}`;
+      const citySerial = (citySerialByCatAndCity.get(catCityKey) ?? 0) + 1;
+      citySerialByCatAndCity.set(catCityKey, citySerial);
+
       const seed = seeds[i % seeds.length]!;
       const cycle = Math.floor(i / seeds.length);
       const titleSuffix =
@@ -566,7 +574,7 @@ export function buildDemoLiveEventPlans(
         : hall.capacity;
 
       const eventCode = formatEventCode(
-        `DEMO-${prefix}-${String(serial).padStart(3, '0')}`,
+        `DEMO-${prefix}-${CITY_CODES[city]}-${String(citySerial).padStart(2, '0')}`,
       );
       const basePrice = computeCategoryPriceMinor(category, eventCode);
       const seatClasses = useAssigned

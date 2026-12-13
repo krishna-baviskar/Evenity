@@ -1,3 +1,9 @@
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { PostgreSqlContainer } from '@testcontainers/postgresql';
+import { Client } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
@@ -7,12 +13,86 @@ import { auditBookingIntegrity } from '../src/bookings/integrity-audit.ts';
 import { runCatalogueImport } from '../src/catalogue/import-movies.ts';
 import { synchronizeTmdbCatalogue } from '../src/catalogue/synchronize-metadata.ts';
 import { verifyCatalogue } from '../src/catalogue/verify-catalogue.ts';
+import { createDatabase } from '../src/database.ts';
 import type { TmdbClient } from '../src/integrations/tmdb/client.ts';
 import { TmdbNotFoundError } from '../src/integrations/tmdb/client.ts';
 import type { TmdbMovieDetails, TmdbMovieSummary } from '../src/integrations/tmdb/types.ts';
 import type { PrismaClient } from '../src/generated/prisma/client.ts';
 import { testJwt as jwt } from './test-auth.ts';
-import { createMigratedTestDatabase } from './test-postgres.ts';
+
+const execFileAsync = promisify(execFile);
+
+async function startIsolatedCatalogueTestDb() {
+  const configured = process.env.TEST_DATABASE_URL;
+  const container =
+    configured === undefined
+      ? await new PostgreSqlContainer('postgres:18')
+          .withDatabase('evenity_test')
+          .withUsername('evenity_test')
+          .start()
+      : undefined;
+
+  let client: Client | undefined;
+  let database: PrismaClient | undefined;
+  let schemaCreated = false;
+  const schema = `test_${randomUUID().replaceAll('-', '')}`;
+
+  async function close() {
+    try {
+      await database?.$disconnect();
+    } finally {
+      try {
+        if (schemaCreated && client) {
+          await client.query(`DROP SCHEMA "${schema}" CASCADE`);
+        }
+      } finally {
+        try {
+          await client?.end();
+        } finally {
+          await container?.stop();
+        }
+      }
+    }
+  }
+
+  try {
+    const rawUri = configured ?? container?.getConnectionUri() ?? '';
+    const parsed = URL.parse(rawUri.replace(/^postgres:\/\//, 'postgresql://'));
+    if (
+      !parsed ||
+      parsed.protocol !== 'postgresql:' ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname) ||
+      parsed.username !== 'evenity_test' ||
+      parsed.pathname !== '/evenity_test'
+    ) {
+      throw new Error('Isolated test DB must use loopback evenity_test role.');
+    }
+
+    client = new Client({ connectionString: parsed.toString(), connectionTimeoutMillis: 5_000 });
+    await client.connect();
+    await client.query(`CREATE SCHEMA "${schema}"`);
+    schemaCreated = true;
+
+    const migrationUrl = new URL(parsed);
+    migrationUrl.searchParams.set('schema', schema);
+    const prismaCli = new URL('./build/index.js', import.meta.resolve('prisma/package.json'));
+    await execFileAsync(
+      process.execPath,
+      [fileURLToPath(prismaCli), 'migrate', 'deploy'],
+      {
+        cwd: fileURLToPath(new URL('..', import.meta.url)),
+        env: { ...process.env, DATABASE_URL: migrationUrl.toString() },
+        timeout: 60_000,
+      },
+    );
+
+    database = createDatabase(migrationUrl.toString());
+    return { database, connectionString: migrationUrl.toString(), close };
+  } catch (err) {
+    await close();
+    throw err;
+  }
+}
 
 function makeSummary(id: number, lang: string): TmdbMovieSummary {
   return {
@@ -129,7 +209,7 @@ describe('Idempotent catalogue import, partial failure recovery, sync, verificat
   const fixedNow = new Date('2026-12-13T10:00:00.000Z');
 
   beforeAll(async () => {
-    const migrated = await createMigratedTestDatabase();
+    const migrated = await startIsolatedCatalogueTestDb();
     database = migrated.database;
     connectionString = migrated.connectionString;
     closeDatabase = migrated.close;
