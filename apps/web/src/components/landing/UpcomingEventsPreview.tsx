@@ -1,5 +1,12 @@
 import type { EventDetails } from '@evenity/contracts';
-import { CalendarDays, MapPin, RefreshCw, Search, Ticket } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  MapPin,
+  RefreshCw,
+  Search,
+  Ticket,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -10,6 +17,10 @@ import { eventAvailability } from '../../events/availability.ts';
 import { eventArtwork } from '../../events/event-artwork.ts';
 import { formatInr } from '../../lib/money.ts';
 import { Time, useStartClock } from '../../lib/time.tsx';
+import {
+  deduplicatePreviewEvents,
+  selectFeaturedPreviewEvents,
+} from './curatePreviewEvents.ts';
 
 export function UpcomingEventsPreview({
   events,
@@ -39,19 +50,26 @@ export function UpcomingEventsPreview({
 
   const filteredEvents = useMemo(() => {
     const needle = queryText.trim().toLowerCase();
-    return events.filter((ev) => {
-      if (
-        selectedCategory !== 'all' &&
-        ev.category.trim().toLowerCase() !== selectedCategory
-      ) {
-        return false;
-      }
-      if (!needle) return true;
-      const haystack =
-        `${ev.name} ${ev.venue} ${ev.city ?? ''} ${ev.eventCode} ${ev.category}`.toLowerCase();
-      return haystack.includes(needle);
-    });
-  }, [events, queryText, selectedCategory]);
+    if (!needle && selectedCategory === 'all') {
+      return selectFeaturedPreviewEvents(events, now, 6);
+    }
+
+    const deduplicated = deduplicatePreviewEvents(events, now);
+    return deduplicated
+      .filter((ev) => {
+        if (
+          selectedCategory !== 'all' &&
+          ev.category.trim().toLowerCase() !== selectedCategory
+        ) {
+          return false;
+        }
+        if (!needle) return true;
+        const haystack =
+          `${ev.name} ${ev.venue} ${ev.city ?? ''} ${ev.eventCode} ${ev.category}`.toLowerCase();
+        return haystack.includes(needle);
+      })
+      .slice(0, 6);
+  }, [events, now, queryText, selectedCategory]);
 
   return (
     <section
@@ -274,6 +292,13 @@ export function UpcomingEventsPreview({
             })}
           </div>
         )}
+
+        <div className="ev-published-more-wrap">
+          <Link to="/events" className="ev-btn ev-btn-primary ev-show-more-btn">
+            <span>Show More Events</span>
+            <ArrowRight size={16} aria-hidden="true" className="ev-btn-arrow" />
+          </Link>
+        </div>
       </div>
     </section>
   );

@@ -1,15 +1,15 @@
-﻿import type { EventDetails } from '@evenity/contracts';
+import type { EventDetails } from '@evenity/contracts';
 import { useMemo } from 'react';
 import { AuditoriumPreview } from '../admin/AuditoriumPreview.tsx';
 import '../admin/event-editor.css';
 import '../spatial/cinema/cinema.css';
-import { useAccountApi } from '../auth/session.tsx';
+import { useOptionalAccountApi } from '../auth/session.tsx';
 import { publishedLayout } from '../spatial/published-layout.ts';
 import { LoadError, Skeleton } from '../ui/feedback.tsx';
 import { useEventSeatMap } from './queries.ts';
 
 export default function EventVenuePreview({ event }: { event: EventDetails }) {
-  const api = useAccountApi();
+  const api = useOptionalAccountApi();
   const map = useEventSeatMap(api, event.id, true);
   const saved = useMemo(() => {
     if (!map.data || map.data.eventId !== event.id || !map.data.venueLayout)

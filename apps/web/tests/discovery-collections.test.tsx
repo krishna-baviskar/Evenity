@@ -20,7 +20,7 @@ test('shows the latest published event first in the Recently Added collection', 
           },
     ),
   );
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   const rail = await screen.findByRole('region', {
     name: 'Recently Added Events',

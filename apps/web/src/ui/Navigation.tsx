@@ -32,10 +32,10 @@ export function Navigation() {
         : matchPath('/bookings/*', pathname)
           ? 'wallet'
           : undefined;
-  if (session && tab) {
+  if (tab) {
     return (
       <CustomerNavigation
-        key={session.user.id}
+        key={session?.user.id ?? 'guest'}
         tab={tab}
         appearance={appearance}
       />

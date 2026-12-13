@@ -25,7 +25,7 @@ test('the featured carousel links each administrator-created event to its own bo
       ? Response.json({ token: 'customer-token', user: customer })
       : Response.json({ events: [concert, second] }),
   );
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   const feature = await screen.findByRole('region', {
     name: 'Featured events',
@@ -69,7 +69,7 @@ test('loads authenticated events and disables booking for sold-out or started ev
       ? Response.json({ token: 'customer-token', user: customer })
       : listing.promise,
   );
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   expect(await screen.findByText('Loading events…')).toBeTruthy();
   listing.resolve(
@@ -128,7 +128,7 @@ test('leaves a retry control on read errors and shows the empty list after recov
     if (!available) throw new TypeError('offline');
     return Response.json({ events: [] });
   });
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   const retry = await screen.findByRole(
     'button',
@@ -147,7 +147,7 @@ test('customers can refresh the empty programme and book the newly published eve
       ? Response.json({ token: 'customer-token', user: customer })
       : Response.json({ events: published ? [concert] : [] }),
   );
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   const programme = await screen.findByRole('region', {
     name: 'No upcoming events',
@@ -174,7 +174,9 @@ test('customers can browse the published programme directly from an empty search
       return Response.json({ token: 'customer-token', user: customer });
     return Response.json({ events: url.includes('/search?') ? [] : [concert] });
   });
-  const { user, router } = renderApp('/events?name=missing&category=cinema');
+  const { user, router } = renderApp(
+    '/login?returnTo=%2Fevents%3Fname%3Dmissing%26category%3Dcinema',
+  );
   await fillLogin(user);
   const results = await screen.findByRole('region', {
     name: 'No matching events',
@@ -197,7 +199,7 @@ test('ends the current session when the server rejects its bearer token', async 
       ? Response.json({ token: 'customer-token', user: customer })
       : apiError(401, 'AUTHENTICATION_REQUIRED'),
   );
-  const { user, router } = renderApp('/events');
+  const { user, router } = renderApp('/login');
   await fillLogin(user);
   expect(
     await screen.findByText('Your session expired. Sign in again to continue.'),
@@ -212,7 +214,7 @@ test('restores the selected city for the same customer on returning to discovery
       ? Response.json({ token: 'customer-token', user: customer })
       : Response.json({ events: [{ ...concert, city: 'Pune' }] }),
   );
-  const { user, router } = renderApp('/events');
+  const { user, router } = renderApp('/login');
   await fillLogin(user);
   await user.click(
     await screen.findByRole('button', { name: /Select City|All Cities/i }),
@@ -234,7 +236,7 @@ test('offers a recently viewed collection and lets the customer clear it', async
       ? Response.json({ token: 'customer-token', user: customer })
       : Response.json({ events: [concert] }),
   );
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   const card = await screen.findByRole('article', { name: concert.name });
   await user.click(within(card).getByRole('button', { name: 'View details' }));

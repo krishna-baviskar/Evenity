@@ -10,7 +10,7 @@ import { Button, Input, focusField } from '../ui/forms.tsx';
 import { useOutletContext } from 'react-router-dom';
 import type { AuthDraft } from './AuthLayout.tsx';
 import { GoogleSignInButton } from './GoogleSignInButton.tsx';
-import { signedInDestination } from './navigation.tsx';
+import { resolveReturnTo, signedInDestination } from './navigation.tsx';
 import { useAuth } from './session.tsx';
 
 const loginForm = z.object({
@@ -43,7 +43,8 @@ function loginError(error: unknown) {
 
 export default function LoginPage() {
   const auth = useAuth();
-  const { state } = useLocation();
+  const { state, search } = useLocation();
+  const returnTo = resolveReturnTo(state, search);
   const attempt = useRef<AbortController | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const draft = useOutletContext<AuthDraft>();
@@ -82,7 +83,7 @@ export default function LoginPage() {
     return (
       <Navigate
         replace
-        to={signedInDestination(auth.session.user.role, state?.returnTo)}
+        to={signedInDestination(auth.session.user.role, returnTo)}
       />
     );
   const pending = auth.state.stage === 'AUTHENTICATING';
@@ -148,7 +149,7 @@ export default function LoginPage() {
       </p>
       <p>
         New to Evenity?{' '}
-        <Link to="/register" state={{ returnTo: state?.returnTo }}>
+        <Link to="/register" state={{ returnTo }}>
           Sign up
         </Link>
       </p>

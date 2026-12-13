@@ -1,10 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Link,
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useNavigationType,
 } from 'react-router-dom';
 
@@ -12,7 +20,7 @@ import AuthLayout from './auth/AuthLayout.tsx';
 import LoginPage from './auth/LoginPage.tsx';
 import RegisterPage from './auth/RegisterPage.tsx';
 import { RequireSession } from './auth/navigation.tsx';
-import { AuthProvider } from './auth/session.tsx';
+import { AuthProvider, useAuth } from './auth/session.tsx';
 import { AuthEntranceTransition } from './components/loading/AuthEntranceTransition.tsx';
 import { CinematicSplashScreen } from './components/loading/CinematicSplashScreen.tsx';
 import { RouteLoadingFallback } from './components/loading/RouteLoadingFallback.tsx';
@@ -46,7 +54,10 @@ const AdminEventsPage = lazy(() => import('./admin/AdminEventsPage.tsx'));
 const EventEditorPage = lazy(() => import('./admin/EventEditorPage.tsx'));
 
 function AppRoutes() {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const { state: authState } = useAuth();
+  const expiredRedirectedRef = useRef(false);
   const authPage = /^\/(login|register)\/?$/i.test(pathname);
   const landingPage = pathname === '/';
   const privacyPage = /^\/privacy-policy\/?$/i.test(pathname);
@@ -55,6 +66,19 @@ function AppRoutes() {
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
   const pageContent = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (authState.stage !== 'SESSION_EXPIRED') {
+      expiredRedirectedRef.current = false;
+      return;
+    }
+    if (!expiredRedirectedRef.current && !authPage) {
+      expiredRedirectedRef.current = true;
+      navigate('/login', {
+        replace: true,
+        state: { returnTo: pathname + search + hash },
+      });
+    }
+  }, [authState.stage, authPage, navigate, pathname, search, hash]);
   useLayoutEffect(() => {
     if (pathname !== previousPath.current && hash !== '#event-search') {
       main.current?.focus({ preventScroll: true });
@@ -113,13 +137,13 @@ function AppRoutes() {
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/login" element={<LoginPage />} />
                   </Route>
+                  <Route path="/events" element={<EventsPage />} />
                   <Route element={<RequireSession />}>
                     <Route
                       path="/favourites"
                       element={<EventsPage favouritesOnly />}
                     />
                     <Route path="/offers" element={<OffersPage />} />
-                    <Route path="/events" element={<EventsPage />} />
                     <Route
                       path="/book"
                       element={<EventsPage choosingEvent />}

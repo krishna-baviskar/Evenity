@@ -2569,6 +2569,40 @@ body:has(.ev-landing-root[data-landing-theme='light']) {
   gap: 8px;
 }
 
+.ev-published-more-wrap {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.ev-show-more-btn {
+  min-width: 13.5rem;
+  gap: 10px;
+}
+
+.ev-show-more-btn .ev-btn-arrow {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ev-show-more-btn:is(:hover, :focus-visible) .ev-btn-arrow {
+  transform: translateX(4px);
+}
+
+.ev-show-more-btn:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-show-more-btn .ev-btn-arrow {
+    transition: none;
+  }
+
+  .ev-show-more-btn:is(:hover, :focus-visible) .ev-btn-arrow,
+  .ev-show-more-btn:active {
+    transform: none;
+  }
+}
+
 .ev-cinema-event-picker {
   display: flex;
   flex-wrap: wrap;

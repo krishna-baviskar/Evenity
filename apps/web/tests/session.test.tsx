@@ -17,7 +17,9 @@ test('remembers an internal discovery destination and blocks customer admin navi
       ? Response.json({ token: 'customer-token', user: customer })
       : Response.json({ events: [] }),
   );
-  const { navigate, router, user } = renderApp('/events?category=sports');
+  const { navigate, router, user } = renderApp(
+    '/login?returnTo=%2Fevents%3Fcategory%3Dsports',
+  );
   await fillLogin(user);
   await screen.findByRole('heading', { name: 'Upcoming events' });
   expect(router.state.location.search).toBe('?category=sports');

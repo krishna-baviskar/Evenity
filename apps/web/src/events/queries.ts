@@ -7,32 +7,48 @@ import { eventKey } from '../lib/server-state.ts';
 import {
   fetchEventSeatMap,
   fetchEventShowtimes,
+  fetchPublicEventSeatMap,
   listEvents,
+  listPublicEvents,
   searchEvents,
+  searchPublicEvents,
 } from './api.ts';
 
 function eventCollection(
-  api: AccountApi,
+  api: AccountApi | null,
   scope: 'upcoming' | 'managed' | 'favourites',
   filters?: EventSearchInput,
 ) {
-  const key = eventKey(api.accountId);
+  const accountScope = api?.accountId ?? 'guest';
+  const key = eventKey(accountScope);
   return queryOptions({
     queryKey: filters ? [...key, 'search', filters] : [...key, scope],
-    queryFn: ({ signal }) =>
-      api.call((token) =>
+    queryFn: ({ signal }) => {
+      if (!api) {
+        if (scope !== 'upcoming') {
+          return Promise.resolve({ events: [] });
+        }
+        return filters
+          ? searchPublicEvents(filters, signal)
+          : listPublicEvents(signal);
+      }
+      return api.call((token) =>
         filters
           ? searchEvents(token, filters, signal)
           : listEvents(token, signal, scope),
-      ),
+      );
+    },
   });
 }
 
-export function discoveryEvents(api: AccountApi, filters?: EventSearchInput) {
+export function discoveryEvents(
+  api: AccountApi | null,
+  filters?: EventSearchInput,
+) {
   return eventCollection(api, 'upcoming', filters);
 }
 
-export function favouriteEvents(api: AccountApi) {
+export function favouriteEvents(api: AccountApi | null) {
   return eventCollection(api, 'favourites');
 }
 
@@ -40,11 +56,18 @@ export function managedEvents(api: AccountApi) {
   return eventCollection(api, 'managed');
 }
 
-export function useEventSeatMap(api: AccountApi, id: string, enabled: boolean) {
+export function useEventSeatMap(
+  api: AccountApi | null,
+  id: string,
+  enabled: boolean,
+) {
+  const accountScope = api?.accountId ?? 'guest';
   return useQuery({
-    queryKey: [...eventKey(api.accountId), 'seats', id],
+    queryKey: [...eventKey(accountScope), 'seats', id],
     queryFn: ({ signal }) =>
-      api.call((token) => fetchEventSeatMap(token, id, signal)),
+      api
+        ? api.call((token) => fetchEventSeatMap(token, id, signal))
+        : fetchPublicEventSeatMap(id, signal),
     enabled,
   });
 }

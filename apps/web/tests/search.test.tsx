@@ -20,7 +20,7 @@ test('combines filters using exact paise and inclusive/exclusive local date boun
   const fetch = mockApi((url) =>
     url.endsWith('/login') ? signedIn() : allEvents(),
   );
-  const { user, router } = renderApp('/events');
+  const { user, router } = renderApp('/login');
   await fillLogin(user);
   await screen.findByRole('heading', { name: concert.name });
   await user.click(screen.getByRole('button', { name: 'Advanced filters' }));
@@ -72,7 +72,7 @@ test('cancels the old query and renders only the response for the active search'
     if (url.includes('name=second')) return Response.json({ events: [] });
     return allEvents();
   });
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   await user.click(
     await screen.findByRole('button', { name: 'Advanced filters' }),
@@ -99,7 +99,7 @@ test('surfaces search failures and rejects inverted price ranges before sending 
         ? apiError(400, 'INVALID_INPUT')
         : allEvents(),
   );
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   await user.click(
     await screen.findByRole('button', { name: 'Advanced filters' }),

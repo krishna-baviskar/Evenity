@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { resetGoogleIdentityLoaderForTest } from '../src/auth/google-gsi.ts';
 import { signedInDestination } from '../src/auth/navigation.tsx';
 import { concert } from './event-fixtures.ts';
 import { customer, fillLogin, mockApi, renderApp } from './render-app.tsx';
 
 afterEach(() => {
   cleanup();
+  resetGoogleIdentityLoaderForTest();
+  vi.unstubAllEnvs();
+  delete (window as { google?: unknown }).google;
 });
 
 const movieEvent = {
@@ -41,14 +45,21 @@ describe('Public Events page access, shared taskbar, and guest booking continuat
     // Public Events page loads immediately with hero and listings
     expect(await screen.findByRole('heading', { name: 'Events' })).toBeTruthy();
     expect(router.state.location.pathname).toBe('/events');
-    expect(screen.getByRole('heading', { name: movieEvent.name })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: movieEvent.name }),
+    ).toBeTruthy();
 
     // Preserves shared CustomerNavigation capsule (Events active + My Bookings) and guest Sign in / Sign up controls
     const nav = screen.getByRole('navigation', { name: 'Main navigation' });
     expect(within(nav).getByRole('link', { name: 'Events' })).toBeTruthy();
     expect(within(nav).getByRole('link', { name: 'My Bookings' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Sign up' })).toBeTruthy();
+    const guestAuth = screen.getByTestId('guest-auth-controls');
+    expect(
+      within(guestAuth).getByRole('link', { name: 'Sign in' }),
+    ).toBeTruthy();
+    expect(
+      within(guestAuth).getByRole('link', { name: 'Sign up' }),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Profile' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Notification/i })).toBeNull();
 
@@ -144,5 +155,86 @@ describe('Public Events page access, shared taskbar, and guest booking continuat
     expect(signedInDestination('CUSTOMER', `/book/${movieEvent.id}`)).toBe(
       `/book/${movieEvent.id}`,
     );
+  });
+
+  test('Continue with Google preserves returnTo destination from guest booking prompt', async () => {
+    vi.stubEnv(
+      'VITE_GOOGLE_CLIENT_ID',
+      '1234567890-web.apps.googleusercontent.com',
+    );
+    let gsiCallback:
+      ((response: { credential?: string }) => void | Promise<void>) | undefined;
+    Object.defineProperty(window, 'google', {
+      configurable: true,
+      writable: true,
+      value: {
+        accounts: {
+          id: {
+            initialize: (cfg: {
+              callback?: (response: {
+                credential?: string;
+              }) => void | Promise<void>;
+            }) => {
+              gsiCallback = cfg.callback;
+            },
+            renderButton: (container: HTMLElement) => {
+              container.innerHTML = '';
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.textContent = 'Continue with Google';
+              btn.onclick = () =>
+                void gsiCallback?.({ credential: 'mock-google-id-token-jwt' });
+              container.appendChild(btn);
+            },
+            cancel: () => undefined,
+          },
+        },
+      },
+    });
+
+    mockApi(async (url) => {
+      if (url.endsWith('/auth/google/challenge')) {
+        return Response.json(
+          {
+            challengeId: '11111111-1111-4111-8111-111111111111',
+            nonce: 'server-nonce-abcdef123456',
+            expiresAt: '2026-12-13T14:00:00.000Z',
+          },
+          { status: 201 },
+        );
+      }
+      if (url.endsWith('/auth/google')) {
+        return Response.json({
+          token: 'evenity-jwt-from-google',
+          user: customer,
+        });
+      }
+      if (url.startsWith('/api/public/events')) {
+        return Response.json({ events: [movieEvent] });
+      }
+      if (url.startsWith('/api/events')) {
+        return Response.json({ events: [movieEvent] });
+      }
+      return Response.json({});
+    });
+
+    const { user, router } = renderApp('/events');
+    await screen.findByRole('heading', { name: movieEvent.name });
+
+    const card = screen.getByRole('article', { name: movieEvent.name });
+    await user.click(
+      within(card).getByRole('link', {
+        name: `Book tickets for ${movieEvent.name}`,
+      }),
+    );
+    await screen.findByRole('heading', { name: 'Welcome back.' });
+    expect(router.state.location.pathname).toBe('/login');
+
+    const googleBtn = await screen.findByRole('button', {
+      name: 'Continue with Google',
+    });
+    await user.click(googleBtn);
+    await screen.findByRole('heading', { name: movieEvent.name });
+    expect(router.state.location.pathname).toBe(`/book/${movieEvent.id}`);
   });
 });

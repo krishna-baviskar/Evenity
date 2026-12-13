@@ -34,7 +34,7 @@ describe('Discovery and 3D venue loading states', () => {
       return Response.json({});
     });
 
-    const { user } = renderApp('/events');
+    const { user } = renderApp('/login');
     await fillLogin(user);
 
     // Initial Events load displays matched skeleton hierarchy
@@ -81,7 +81,7 @@ describe('Discovery and 3D venue loading states', () => {
       return Response.json({});
     });
 
-    const { user } = renderApp('/events');
+    const { user } = renderApp('/login');
     await fillLogin(user);
     await screen.findByRole('heading', { name: concert.name });
 
@@ -116,7 +116,7 @@ describe('Discovery and 3D venue loading states', () => {
       return Response.json({});
     });
 
-    const { user, navigate } = renderApp('/events');
+    const { user, navigate } = renderApp('/login');
     await fillLogin(user);
     await screen.findByRole('heading', { name: concert.name });
 

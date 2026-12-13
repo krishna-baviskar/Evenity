@@ -22,7 +22,7 @@ afterEach(() => vi.restoreAllMocks());
 test('keeps navigation available and offers safe recovery when a route fails to render', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   mockApi(() => Response.json({ user: customer, token: 'customer-token' }));
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   await screen.findByRole('heading', { name: 'We could not open this page' });
   expect(screen.getByRole('button', { name: 'Reload page' })).toBeTruthy();

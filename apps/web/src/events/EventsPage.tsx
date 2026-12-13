@@ -6,7 +6,7 @@ import { RefreshCw } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 
-import { useAccountApi } from '../auth/session.tsx';
+import { useOptionalAccountApi } from '../auth/session.tsx';
 import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
 import {
   EventsPageSkeleton,
@@ -28,12 +28,12 @@ export default function EventsPage({
   choosingEvent?: boolean;
   favouritesOnly?: boolean;
 }) {
-  const api = useAccountApi();
+  const api = useOptionalAccountApi();
+  const accountScope = api?.accountId ?? 'guest';
   const [params, setParams] = useSearchParams();
   const filters = favouritesOnly ? {} : readFilters(params);
-  const { city: preferredCity, choose: rememberCity } = useCityPreference(
-    api.accountId,
-  );
+  const { city: preferredCity, choose: rememberCity } =
+    useCityPreference(accountScope);
   if (!favouritesOnly && !filters.city && preferredCity)
     filters.city = preferredCity;
   const searching = Object.keys(filters).length > 0;
@@ -51,10 +51,10 @@ export default function EventsPage({
   });
   const favourites = useQuery({
     ...favouriteEvents(api),
-    enabled: favouritesOnly,
+    enabled: Boolean(api) && favouritesOnly,
   });
   const events = favouritesOnly ? favourites : searching ? matches : catalogue;
-  const history = useViewingHistory(api.accountId);
+  const history = useViewingHistory(accountScope);
   const [showHistory, setShowHistory] = useState(false);
   const listed = events.data?.events ?? [];
   const byId = new Map(listed.map((event) => [event.id, event]));

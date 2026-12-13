@@ -13,7 +13,7 @@ import {
 import { z } from 'zod';
 import { SearchResultsSkeleton } from '../components/loading/LoadingSkeletons.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
-import { useAccountApi } from '../auth/session.tsx';
+import { useOptionalAccountApi } from '../auth/session.tsx';
 import { formatInr } from '../lib/money.ts';
 import { discoveryEvents } from './queries.ts';
 import {
@@ -38,10 +38,10 @@ export function filterGroups(values: FilterValues) {
   ];
 }
 export function DiscoveryTools() {
-  const api = useAccountApi();
+  const api = useOptionalAccountApi();
   const location = useLocation();
   const navigate = useNavigate();
-  const { city } = useCityPreference(api.accountId);
+  const { city } = useCityPreference(api?.accountId ?? 'guest');
   const values = readFilters(
     new URLSearchParams(location.pathname === '/events' ? location.search : ''),
   );
@@ -140,8 +140,8 @@ function SearchOverlay({
   close(): void;
   filters(): void;
 }) {
-  const api = useAccountApi();
-  const historyKey = 'evenity.search.' + api.accountId;
+  const api = useOptionalAccountApi();
+  const historyKey = 'evenity.search.' + (api?.accountId ?? 'guest');
   const [recent, setRecent] = useState<string[]>(() => {
     try {
       const stored: unknown = JSON.parse(

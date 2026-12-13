@@ -6,7 +6,7 @@ import { ChevronDown, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { useAccountApi } from '../auth/session.tsx';
+import { useOptionalAccountApi } from '../auth/session.tsx';
 import { BrandLoadingIndicator } from '../components/loading/BrandLoadingIndicator.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { discoveryEvents } from './queries.ts';
@@ -76,8 +76,8 @@ const popular = [
   ],
 ] as const;
 export function CityChooser() {
-  const api = useAccountApi();
-  const { city, choose } = useCityPreference(api.accountId);
+  const api = useOptionalAccountApi();
+  const { city, choose } = useCityPreference(api?.accountId ?? 'guest');
   const [params, setParams] = useSearchParams();
   const eventsRoute = useLocation().pathname === '/events';
   const current = (eventsRoute && params.get('city')) || city;

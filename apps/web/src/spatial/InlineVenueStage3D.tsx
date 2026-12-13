@@ -2,7 +2,7 @@ import type { EventDetails } from '@evenity/contracts';
 import { Eye, Lamp, RotateCcw } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 
-import { useAccountApi } from '../auth/session.tsx';
+import { useOptionalAccountApi } from '../auth/session.tsx';
 import { useEventSeatMap } from '../events/queries.ts';
 import { useAppearance } from '../ui/Appearance.tsx';
 import { Skeleton } from '../ui/feedback.tsx';
@@ -27,7 +27,7 @@ export function InlineVenueStage3D({
   event: EventDetails;
   compact?: boolean;
 }) {
-  const api = useAccountApi();
+  const api = useOptionalAccountApi();
   const { mode, webglAvailable, reducedMotion, notifyContextLost } =
     useExperienceMode();
   const { light } = useAppearance();

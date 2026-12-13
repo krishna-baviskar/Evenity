@@ -48,8 +48,19 @@ test('lets visitors understand the booking journey and enter a chosen category a
     landingFooter.getByRole('img', { name: 'TMDB' }).getAttribute('src'),
   ).toBe('/attribution/tmdb-logo.svg');
   await user.click(screen.getByRole('link', { name: /^Concerts\b/i }));
+  expect(router.state.location.pathname).toBe('/events');
+  expect(router.state.location.search).toBe('?category=concert');
+  await waitFor(() =>
+    expect(fetch.mock.calls.map(([url]) => url)).toContain(
+      '/api/public/events/search?category=concert',
+    ),
+  );
+  await user.click(
+    within(screen.getByTestId('guest-auth-controls')).getByRole('link', {
+      name: 'Sign in',
+    }),
+  );
   await screen.findByRole('heading', { name: 'Welcome back.' });
-  expect(fetch).not.toHaveBeenCalled();
   await fillLogin(user);
   expect(router.state.location.search).toBe('?category=concert');
   await waitFor(() =>

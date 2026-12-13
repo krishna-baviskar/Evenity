@@ -108,7 +108,7 @@ test('exposes interactive 3D stages across discovery, wallet and Command Centre 
 
   const router = createMemoryRouter(
     [{ path: '*', element: <App webglSupportedOverride /> }],
-    { initialEntries: ['/events'] },
+    { initialEntries: ['/login'] },
   );
   const user = userEvent.setup();
   render(<RouterProvider router={router} />);

@@ -12,7 +12,7 @@ test('keeps the two customer destinations across discovery, checkout and the wal
     if (url.endsWith('/bookings/me')) return Response.json({ bookings: [] });
     return Response.json({ events: [concert] });
   });
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   await screen.findByRole('heading', { name: 'Upcoming events' });
   const bar = screen.getByRole('navigation', { name: 'Main navigation' });
@@ -60,7 +60,7 @@ test('opens the city chooser from the navbar and finds Mumbai by its alias', asy
       ? Response.json({ user: customer, token: 'customer-token' })
       : Response.json({ events: [concert] }),
   );
-  const { user } = renderApp('/events');
+  const { user } = renderApp('/login');
   await fillLogin(user);
   const header = (
     await screen.findByRole('navigation', { name: 'Main navigation' })

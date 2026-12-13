@@ -3,6 +3,22 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from './session.tsx';
 
+export function resolveReturnTo(state: unknown, search = ''): unknown {
+  if (
+    state &&
+    typeof state === 'object' &&
+    'returnTo' in state &&
+    (state as { returnTo?: unknown }).returnTo !== undefined
+  ) {
+    return (state as { returnTo?: unknown }).returnTo;
+  }
+  if (search) {
+    const fromQuery = new URLSearchParams(search).get('returnTo');
+    if (fromQuery) return fromQuery;
+  }
+  return undefined;
+}
+
 export function signedInDestination(
   role: PublicUser['role'],
   candidate: unknown,

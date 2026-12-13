@@ -181,6 +181,27 @@
 .customer-account {
   padding-inline: 10px;
 }
+.customer-guest-auth {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.customer-guest-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--nav-ink);
+  text-decoration: none;
+}
+.customer-guest-cta {
+  background: var(--nav-accent);
+  border-color: var(--nav-accent);
+  color: #091015;
+}
 .customer-tool svg:first-child {
   width: 19px;
 }

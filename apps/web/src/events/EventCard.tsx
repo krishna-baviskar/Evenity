@@ -1,11 +1,11 @@
 import type { EventDetails } from '@evenity/contracts';
 import { CalendarDays, Heart, MapPin } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAccountApi } from '../auth/session.tsx';
+import { useOptionalAccountApi } from '../auth/session.tsx';
 import { refreshQueries } from '../lib/server-state.ts';
 import { saveFavourite } from './api.ts';
 import { useId } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { formatInr } from '../lib/money.ts';
 import { Time } from '../lib/time.tsx';
@@ -24,12 +24,22 @@ export function EventCard({
   onView(id: string): void;
 }) {
   const titleId = useId();
-  const api = useAccountApi();
+  const api = useOptionalAccountApi();
+  const location = useLocation();
+  const navigate = useNavigate();
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: () =>
-      api.call((token) => saveFavourite(token, event.id, !event.favourite)),
-    onSuccess: () => refreshQueries(client, api, 'events'),
+    mutationFn: () => {
+      if (!api) {
+        return Promise.reject(new Error('AUTH_REQUIRED'));
+      }
+      return api.call((token) =>
+        saveFavourite(token, event.id, !event.favourite),
+      );
+    },
+    onSuccess: () => {
+      if (api) void refreshQueries(client, api, 'events');
+    },
   });
   const unavailable = eventAvailability(event, now);
   return (
@@ -63,7 +73,18 @@ export function EventCard({
             aria-pressed={Boolean(event.favourite)}
             aria-label={'Favourite ' + event.name}
             disabled={save.isPending}
-            onClick={() => save.mutate()}
+            onClick={() => {
+              if (!api) {
+                navigate('/login', {
+                  state: {
+                    returnTo:
+                      location.pathname + location.search + location.hash,
+                  },
+                });
+                return;
+              }
+              save.mutate();
+            }}
           >
             <Heart size={16} fill={event.favourite ? 'currentColor' : 'none'} />
           </button>

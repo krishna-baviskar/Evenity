@@ -1,8 +1,9 @@
 import { Star } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { z } from 'zod';
 
-import { useAccountApi } from '../auth/session.tsx';
+import { useOptionalAccountApi } from '../auth/session.tsx';
 import { ApiError, request } from '../lib/http.ts';
 
 const reviewsResponseSchema = z.object({
@@ -22,7 +23,8 @@ const reviewsResponseSchema = z.object({
 });
 
 export function EventReviewsSection({ eventId }: { eventId: string }) {
-  const api = useAccountApi();
+  const api = useOptionalAccountApi();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<z.output<typeof reviewsResponseSchema>>();
   const [rating, setRating] = useState('5');
@@ -33,15 +35,21 @@ export function EventReviewsSection({ eventId }: { eventId: string }) {
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void api
-      .call((token) =>
-        request(
-          `/events/${encodeURIComponent(eventId)}/reviews`,
+    const loader = api
+      ? api.call((token) =>
+          request(
+            `/events/${encodeURIComponent(eventId)}/reviews`,
+            200,
+            reviewsResponseSchema,
+            { token },
+          ),
+        )
+      : request(
+          `/public/events/${encodeURIComponent(eventId)}/reviews`,
           200,
           reviewsResponseSchema,
-          { token },
-        ),
-      )
+        );
+    void loader
       .then((res) => {
         if (!cancelled) setData(res);
       })
@@ -53,7 +61,7 @@ export function EventReviewsSection({ eventId }: { eventId: string }) {
 
   async function submitReview(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!comment.trim()) return;
+    if (!api || !comment.trim()) return;
     setBusy(true);
     setStatusMsg(undefined);
     try {
@@ -126,37 +134,50 @@ export function EventReviewsSection({ eventId }: { eventId: string }) {
               ))}
             </ul>
           )}
-          <form
-            className="event-review-form"
-            onSubmit={(e) => void submitReview(e)}
-          >
-            <label>
-              Rating
-              <select
-                value={rating}
-                onChange={(e) => setRating(e.currentTarget.value)}
-              >
-                <option value="5">5 ★ — Extraordinary</option>
-                <option value="4">4 ★ — Great</option>
-                <option value="3">3 ★ — Good</option>
-                <option value="2">2 ★ — Fair</option>
-                <option value="1">1 ★ — Poor</option>
-              </select>
-            </label>
-            <input
-              value={comment}
-              onChange={(e) => setComment(e.currentTarget.value)}
-              placeholder="Share your experience (requires confirmed booking)"
-              maxLength={400}
-            />
-            <button
-              type="submit"
-              className="inline-stage-btn"
-              disabled={busy || comment.trim().length < 2}
+          {api ? (
+            <form
+              className="event-review-form"
+              onSubmit={(e) => void submitReview(e)}
             >
-              Post review
-            </button>
-          </form>
+              <label>
+                Rating
+                <select
+                  value={rating}
+                  onChange={(e) => setRating(e.currentTarget.value)}
+                >
+                  <option value="5">5 ★ — Extraordinary</option>
+                  <option value="4">4 ★ — Great</option>
+                  <option value="3">3 ★ — Good</option>
+                  <option value="2">2 ★ — Fair</option>
+                  <option value="1">1 ★ — Poor</option>
+                </select>
+              </label>
+              <input
+                value={comment}
+                onChange={(e) => setComment(e.currentTarget.value)}
+                placeholder="Share your experience (requires confirmed booking)"
+                maxLength={400}
+              />
+              <button
+                type="submit"
+                className="inline-stage-btn"
+                disabled={busy || comment.trim().length < 2}
+              >
+                Post review
+              </button>
+            </form>
+          ) : (
+            <p className="event-reviews-summary">
+              <Link
+                to="/login"
+                state={{
+                  returnTo: location.pathname + location.search + location.hash,
+                }}
+              >
+                Sign in to share a verified review
+              </Link>
+            </p>
+          )}
           {statusMsg && <p role="status">{statusMsg}</p>}
         </div>
       )}

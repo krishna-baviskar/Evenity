@@ -9,7 +9,7 @@ import { Button, Input, focusField } from '../ui/forms.tsx';
 import { useOutletContext } from 'react-router-dom';
 import type { AuthDraft } from './AuthLayout.tsx';
 import { GoogleSignInButton } from './GoogleSignInButton.tsx';
-import { signedInDestination } from './navigation.tsx';
+import { resolveReturnTo, signedInDestination } from './navigation.tsx';
 import { register } from './api.ts';
 import { useAuth } from './session.tsx';
 
@@ -43,6 +43,7 @@ type FieldErrors = Partial<
 export default function RegisterPage() {
   const auth = useAuth();
   const location = useLocation();
+  const returnTo = resolveReturnTo(location.state, location.search);
   const navigate = useNavigate();
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
@@ -73,7 +74,7 @@ export default function RegisterPage() {
       await register({ name, email, password });
       navigate('/login', {
         replace: true,
-        state: { registered: true, returnTo: location.state?.returnTo },
+        state: { registered: true, returnTo },
       });
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === 'EMAIL_CONFLICT') {
@@ -95,10 +96,7 @@ export default function RegisterPage() {
     return (
       <Navigate
         replace
-        to={signedInDestination(
-          auth.session.user.role,
-          location.state?.returnTo,
-        )}
+        to={signedInDestination(auth.session.user.role, returnTo)}
       />
     );
 
@@ -166,7 +164,7 @@ export default function RegisterPage() {
       </p>
       <p>
         Already have an account?{' '}
-        <Link to="/login" state={location.state}>
+        <Link to="/login" state={{ returnTo }}>
           Log in
         </Link>
       </p>

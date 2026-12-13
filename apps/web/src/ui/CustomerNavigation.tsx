@@ -134,13 +134,15 @@ export function CustomerNavigation({
               <DiscoveryTools />
               <CityChooser />
             </div>
-            <NotificationBell
-              open={menu === 'notifications'}
-              onToggle={() =>
-                setMenu(menu === 'notifications' ? null : 'notifications')
-              }
-              onClose={closeMenu}
-            />
+            {session && (
+              <NotificationBell
+                open={menu === 'notifications'}
+                onToggle={() =>
+                  setMenu(menu === 'notifications' ? null : 'notifications')
+                }
+                onClose={closeMenu}
+              />
+            )}
           </>
         )}
         <button
@@ -152,16 +154,42 @@ export function CustomerNavigation({
         >
           <ThemeIcon />
         </button>
-        <button
-          className="customer-tool customer-account"
-          aria-label="Profile"
-          title="Profile"
-          aria-expanded={menu === 'account'}
-          onClick={() => setMenu(menu === 'account' ? null : 'account')}
-        >
-          <CircleUserRound />
-          <ChevronDown size={13} />
-        </button>
+        {session ? (
+          <button
+            className="customer-tool customer-account"
+            aria-label="Profile"
+            title="Profile"
+            aria-expanded={menu === 'account'}
+            onClick={() => setMenu(menu === 'account' ? null : 'account')}
+          >
+            <CircleUserRound />
+            <ChevronDown size={13} />
+          </button>
+        ) : (
+          <div
+            className="customer-guest-auth"
+            data-testid="guest-auth-controls"
+          >
+            <Link
+              to="/login"
+              state={{
+                returnTo: location.pathname + location.search + location.hash,
+              }}
+              className="customer-tool customer-guest-link"
+            >
+              Sign in
+            </Link>
+            <Link
+              to="/register"
+              state={{
+                returnTo: location.pathname + location.search + location.hash,
+              }}
+              className="customer-tool customer-guest-link customer-guest-cta"
+            >
+              Sign up
+            </Link>
+          </div>
+        )}
         {(menu === 'appearance' || menu === 'account') && (
           <section
             className="customer-menu"

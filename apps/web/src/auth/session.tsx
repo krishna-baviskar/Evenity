@@ -181,11 +181,11 @@ export interface AccountApi {
   call<T>(work: (token: string) => Promise<T>): Promise<T>;
 }
 
-export function useAccountApi(): AccountApi {
+export function useOptionalAccountApi(): AccountApi | null {
   const { session, authorize, isCurrent } = useAuth();
   const handlers = useRef({ authorize, isCurrent });
   handlers.current = { authorize, isCurrent };
-  const api = useMemo<AccountApi | null>(
+  return useMemo<AccountApi | null>(
     () =>
       session
         ? {
@@ -196,6 +196,10 @@ export function useAccountApi(): AccountApi {
         : null,
     [session],
   );
+}
+
+export function useAccountApi(): AccountApi {
+  const api = useOptionalAccountApi();
   if (!api) throw new Error('This operation requires an Evenity session.');
   return api;
 }
