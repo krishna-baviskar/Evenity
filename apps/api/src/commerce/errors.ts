@@ -8,3 +8,4 @@ export class TicketInvalid extends Error {}
 export class TicketAlreadyCheckedIn extends Error {}
 export class ReviewConflict extends Error {}
 export class ReviewNotEligible extends Error {}
+export class DemonstrationPaymentBlocked extends Error {}

@@ -23,6 +23,7 @@ import {
 import {
   CouponCodeConflict,
   CouponNotEligible,
+  DemonstrationPaymentBlocked,
   InsufficientStock,
   InvalidPaymentSignature,
   OrderNotFound,
@@ -236,6 +237,16 @@ export const handleApiError: ErrorRequestHandler = (
       403,
       'REVIEW_NOT_ELIGIBLE',
       'A confirmed booking on this event is required to submit a verified review.',
+    );
+    return;
+  }
+
+  if (error instanceof DemonstrationPaymentBlocked) {
+    sendApiError(
+      response,
+      403,
+      'DEMONSTRATION_PAYMENT_BLOCKED',
+      'Live commercial payments are blocked for simulated demonstration events.',
     );
     return;
   }

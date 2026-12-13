@@ -24,11 +24,40 @@ import type { Prisma, PrismaClient } from '../generated/prisma/client.ts';
 import { InvalidRequest } from '../http/errors.ts';
 import {
   CouponNotEligible,
+  DemonstrationPaymentBlocked,
   InsufficientStock,
   InvalidPaymentSignature,
   OrderNotFound,
   PaymentNotFound,
 } from './errors.ts';
+
+export const SANDBOX_PAYMENT_PROVIDER = 'RAZORPAY_SANDBOX';
+
+export function isSimulatedEventCode(eventCode: string): boolean {
+  return /^DEMO-/i.test(eventCode.trim());
+}
+
+export function assertDemonstrationPaymentAllowed(
+  eventCode: string,
+  paymentMode: string,
+  provider?: string,
+): void {
+  if (!isSimulatedEventCode(eventCode)) return;
+  if (paymentMode !== 'SANDBOX_PAYMENT' && paymentMode !== 'RESERVATION_ONLY') {
+    throw new DemonstrationPaymentBlocked(
+      'Live commercial payments are blocked for simulated demonstration events.',
+    );
+  }
+  if (
+    paymentMode === 'SANDBOX_PAYMENT' &&
+    provider !== undefined &&
+    provider !== SANDBOX_PAYMENT_PROVIDER
+  ) {
+    throw new DemonstrationPaymentBlocked(
+      'Only sandbox payment adapters are permitted for simulated demonstration events.',
+    );
+  }
+}
 import { calculateCouponDiscountMinor } from './food-coupons.ts';
 import {
   issueTicketsForBooking,
@@ -368,9 +397,21 @@ async function settleSandboxPayment(
 
     const payment = await tx.payment.findUnique({
       where: { id: paymentId },
-      include: { order: { include: { addons: true } } },
+      include: {
+        order: {
+          include: {
+            addons: true,
+            event: { select: { eventCode: true } },
+          },
+        },
+      },
     });
     if (!payment) throw new PaymentNotFound();
+    assertDemonstrationPaymentAllowed(
+      payment.order.event.eventCode,
+      'SANDBOX_PAYMENT',
+      payment.provider,
+    );
 
     if (webhookEvent) {
       await tx.paymentWebhookEvent.create({
@@ -587,6 +628,13 @@ export function createCheckoutRouter(
       const now = clock();
       const event = await lockEvent(tx, input.eventId);
       if (!event) throw new OrderNotFound();
+      assertDemonstrationPaymentAllowed(
+        event.eventCode,
+        input.paymentMode,
+        input.paymentMode === 'SANDBOX_PAYMENT'
+          ? SANDBOX_PAYMENT_PROVIDER
+          : undefined,
+      );
       if (event.dateTime <= now) throw new EventAlreadyStarted();
 
       await expireStaleHolds(tx, input.eventId, now);
@@ -823,7 +871,7 @@ export function createCheckoutRouter(
       const payment = await tx.payment.create({
         data: {
           orderId: createdOrder.id,
-          provider: 'RAZORPAY_SANDBOX',
+          provider: SANDBOX_PAYMENT_PROVIDER,
           providerOrderId: 'order_sbx_' + randomBytes(6).toString('hex'),
           amountMinor: finalTotalMinor,
           currency: 'INR',
