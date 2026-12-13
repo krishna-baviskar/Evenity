@@ -136,6 +136,9 @@ test('enters the full auditorium at the ticketed seat and keeps its quality pinn
     screen.getByRole('button', { name: 'View from booked seat' }),
   );
   checkSeat('BAL-X2');
+  await user.click(screen.getByRole('button', { name: 'Reset camera' }));
+  expect(scene().seated).toBe(false);
+  expect(scene().activeBookedSeatId).toBe('BAL-X2');
   expect(screen.queryByText('Choose your seats')).toBeNull();
   expect(screen.queryByLabelText('Ticket quantity')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Seat list' })).toBeNull();
