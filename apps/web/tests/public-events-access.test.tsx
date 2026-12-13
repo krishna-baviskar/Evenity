@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { resetGoogleIdentityLoaderForTest } from '../src/auth/google-gsi.ts';
@@ -27,6 +33,24 @@ const movieEvent = {
 };
 
 describe('Public Events page access, shared taskbar, and guest booking continuation', () => {
+  test('lights event cards and taskbar tabs without changing the current page', async () => {
+    mockApi(() => Response.json({ events: [movieEvent, concert] }));
+    const { router } = renderApp('/events');
+    const card = await screen.findByRole('article', { name: movieEvent.name });
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    const tab = within(nav).getByRole('link', { name: 'My Bookings' });
+    for (const surface of [card, tab]) {
+      surface.getBoundingClientRect = () => new DOMRect(10, 10, 100, 100);
+      fireEvent.pointerMove(surface, {
+        pointerType: 'mouse',
+        clientX: 35,
+        clientY: 60,
+      });
+      expect(surface.style.getPropertyValue('--ev-light-x')).toBe('25%');
+      expect(surface.style.getPropertyValue('--ev-light-y')).toBe('50%');
+    }
+    expect(router.state.location.pathname).toBe('/events');
+  });
   test('unauthenticated guest accesses /events directly using public API without any private 401 calls and keeps shared taskbar with Sign in / Sign up controls', async () => {
     const requestedUrls: string[] = [];
     mockApi((url) => {
