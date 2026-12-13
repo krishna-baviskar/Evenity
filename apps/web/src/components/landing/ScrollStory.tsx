@@ -178,7 +178,6 @@ export function ScrollStory({
               canvasRef={frameController.canvasRef}
               stageViewportRef={frameController.stageViewportRef}
               hasDrawnFirstFrame={frameController.hasDrawnFirstFrame}
-              activeChapter={story.activeState.chapter}
               isHeroVideoActive={story.activeState.isHeroIntro}
             />
           </div>

@@ -67,8 +67,8 @@ test('customer registers, searches, books, cancels and verifies the restored sea
   await accessibility(page);
 
   await page
+    .locator('.ev-landing-header')
     .getByRole('link', { name: 'Get Started', exact: true })
-    .first()
     .click();
   await expect(
     page.getByRole('heading', { name: 'Create your account' }),
@@ -102,8 +102,8 @@ test('customer registers, searches, books, cancels and verifies the restored sea
   await capture(page, 'discovery');
   await accessibility(page);
 
+  await page.getByRole('button', { name: 'Advanced filters' }).click();
   await page.getByLabel('Event name').fill('Neon');
-  await page.getByRole('button', { name: 'More filters' }).click();
   await page.getByLabel('Venue').fill('Orbit');
   await page.getByLabel('Category', { exact: true }).fill('concert');
   await page.getByLabel('From date').fill('2027-01-15');
@@ -115,7 +115,7 @@ test('customer registers, searches, books, cancels and verifies the restored sea
       response.url().includes('/api/events/search?') &&
       response.status() === 200,
   );
-  await page.getByRole('button', { name: 'Search events' }).click();
+  await page.getByRole('button', { name: 'Apply filters' }).click();
   await search;
   await expect(page.getByRole('article')).toHaveCount(1);
   await review(page, sampleConcert.name, '2');
@@ -415,10 +415,13 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   await capture(page, 'mobile-discovery');
   await accessibility(page);
   const tabs = navigation(page);
-  for (const name of ['Events', 'Booking', 'My Bookings'])
+  for (const name of ['Events', 'My Bookings'])
     await expect(
       tabs.getByRole('link', { name, exact: true }),
     ).toBeInViewport();
+  await expect(
+    tabs.getByRole('link', { name: 'Booking', exact: true }),
+  ).toHaveCount(0);
   const wallet = tabs.getByRole('link', { name: 'My Bookings' });
   const events = tabs.getByRole('link', { name: 'Events', exact: true });
   await wallet.focus();
@@ -437,11 +440,10 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   const heading = page.getByRole('heading', { name: 'Events', exact: true });
   await expect(heading).toBeVisible();
   const header = await page.getByRole('banner').boundingBox();
-  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(
-    header!.y + header!.height,
-  );
+  const initialTop = (await heading.boundingBox())!.y;
+  expect(initialTop).toBeGreaterThanOrEqual(header!.y + header!.height);
   await page.mouse.move(48, header!.height + 90);
-  await page.mouse.wheel(0, 32);
+  await page.mouse.wheel(0, Math.ceil(initialTop - header!.height + 32));
   await expect
     .poll(async () => (await heading.boundingBox())!.y)
     .toBeLessThan(header!.height);

@@ -1,19 +1,19 @@
+import { DiscoveryTools } from '../events/DiscoveryTools.tsx';
+import { CityChooser } from '../events/CityChooser.tsx';
 import {
-  Aperture,
   Check,
   ChevronDown,
   CircleUserRound,
   Compass,
+  Search,
   LogOut,
   LayoutDashboard,
   Moon,
-  Search,
   Sun,
   Ticket,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { z } from 'zod';
 
 import { useAuth } from '../auth/session.tsx';
 import {
@@ -27,26 +27,16 @@ import './customer-navigation.css';
 export function CustomerNavigation({
   appearance,
   tab,
-  eventId,
 }: {
   appearance: ReturnType<typeof useAppearance>;
   tab: 'events' | 'booking' | 'wallet' | 'admin';
-  eventId: string | undefined;
 }) {
   const { session, signOut } = useAuth();
   const experience = useExperienceMode();
   const navigate = useNavigate();
   const location = useLocation();
-  const [lastBooking, setLastBooking] = useState('/book');
-  const checkout =
-    eventId && z.uuid().safeParse(eventId).success
-      ? '/book/' + eventId
-      : '/book';
-  useEffect(() => {
-    if (tab === 'booking') setLastBooking(checkout);
-  }, [tab, checkout]);
   const [menu, setMenu] = useState<
-    'appearance' | 'account' | 'notifications' | null
+    'appearance' | 'account' | 'notifications' | 'discovery' | null
   >(null);
   const actions = useRef<HTMLDivElement>(null);
   useEffect(() => setMenu(null), [location.key]);
@@ -62,7 +52,7 @@ export function CustomerNavigation({
       if (!actions.current?.contains(event.target as Node)) setMenu(null);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
         closeMenu();
       }
     };
@@ -85,8 +75,8 @@ export function CustomerNavigation({
         to={tab === 'admin' ? '/admin' : '/events'}
         aria-label="Evenity"
       >
-        <span className="customer-brand-icon">
-          <Aperture size={27} strokeWidth={1.7} />
+        <span className="customer-brand-icon" aria-hidden="true">
+          <Ticket size={19} strokeWidth={2.1} />
         </span>
         <span>Evenity</span>
       </Link>
@@ -110,12 +100,6 @@ export function CustomerNavigation({
               Events
             </Link>
             <Link
-              to={tab === 'booking' ? checkout : lastBooking}
-              aria-current={tab === 'booking' ? 'page' : undefined}
-            >
-              Booking
-            </Link>
-            <Link
               to="/bookings"
               aria-current={tab === 'wallet' ? 'page' : undefined}
             >
@@ -134,18 +118,22 @@ export function CustomerNavigation({
       >
         {tab !== 'admin' && (
           <>
-            <Link
-              to={{
-                pathname: '/events',
-                search: tab === 'events' ? location.search : '',
-                hash: '#event-search',
-              }}
-              className="customer-tool"
-              aria-label="Search events"
-              title="Search events"
+            <button
+              className="customer-tool compact-discovery"
+              title="Discovery tools"
+              aria-label="Discovery tools"
+              aria-expanded={menu === 'discovery'}
+              onClick={() => setMenu(menu === 'discovery' ? null : 'discovery')}
             >
               <Search />
-            </Link>
+            </button>
+            <div
+              className="navbar-discovery-tools"
+              data-expanded={menu === 'discovery'}
+            >
+              <DiscoveryTools />
+              <CityChooser />
+            </div>
             <NotificationBell
               open={menu === 'notifications'}
               onToggle={() =>

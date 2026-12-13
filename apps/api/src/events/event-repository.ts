@@ -1,3 +1,4 @@
+import { citySpellings } from '@evenity/contracts/cities';
 import type { EventDetails } from '@evenity/contracts';
 import { z } from 'zod';
 
@@ -168,7 +169,27 @@ export async function findUpcomingEvents(
     dateTime,
     ticketPriceMinor,
   };
-  for (const key of ['city', 'genre', 'language'] as const) {
+  if (filters.availability)
+    where.seatsAvailable = filters.availability === 'available' ? { gt: 0 } : 0;
+  if (filters.bookingMode) where.bookingMode = filters.bookingMode;
+  if (filters.city) {
+    const names = citySpellings(filters.city);
+    where.AND = [
+      {
+        OR: [
+          { city: { in: names, mode: 'insensitive' } },
+          ...names.map((name) => ({
+            city: null,
+            venue: {
+              endsWith: ', ' + literalSubstring(name).contains,
+              mode: 'insensitive' as const,
+            },
+          })),
+        ],
+      },
+    ];
+  }
+  for (const key of ['genre', 'language'] as const) {
     if (filters[key])
       where[key] = { equals: filters[key], mode: 'insensitive' };
   }
@@ -184,15 +205,64 @@ export async function findUpcomingEvents(
   if (filters.sort === 'price-asc') orderBy.push({ ticketPriceMinor: 'asc' });
   if (filters.sort === 'price-desc') orderBy.push({ ticketPriceMinor: 'desc' });
   orderBy.push({ dateTime: 'asc' }, { id: 'asc' });
+  if (filters.q) {
+    const contains = literalSubstring(filters.q);
+    where.OR = [
+      'name',
+      'eventCode',
+      'category',
+      'venue',
+      'city',
+      'language',
+      'genre',
+      'performer',
+      'organizer',
+      'synopsis',
+    ].map((key) => ({ [key]: contains }));
+    where.OR.push({
+      city: { in: citySpellings(filters.q), mode: 'insensitive' },
+    });
+  }
   if (favouritesOnly) where.favourites = { some: { userId } };
-  const events = await database.event.findMany({
-    where,
-    orderBy,
-    select: {
-      ...eventFields,
-      _count: { select: { favourites: { where: { userId } } } },
-    },
-  });
+  const select = {
+    ...eventFields,
+    _count: { select: { favourites: { where: { userId } } } },
+  } as const;
+  async function suggestions(term: string, limit: number) {
+    const contains = literalSubstring(term);
+    const exact = { equals: term, mode: 'insensitive' as const };
+    const tiers: Prisma.EventWhereInput[] = [
+      { eventCode: exact },
+      { name: exact },
+      { name: { startsWith: contains.contains, mode: 'insensitive' } },
+      { name: contains },
+      { performer: contains },
+      { venue: contains },
+      {},
+    ];
+    const rows: Prisma.EventGetPayload<{ select: typeof select }>[] = [];
+    for (const tier of tiers) {
+      const found = await database.event.findMany({
+        where: {
+          AND: [where, tier, { id: { notIn: rows.map((row) => row.id) } }],
+        },
+        take: limit - rows.length,
+        orderBy,
+        select,
+      });
+      rows.push(...found);
+      if (rows.length === limit) break;
+    }
+    return rows;
+  }
+  const events = filters.q
+    ? await suggestions(filters.q, filters.limit ?? 12)
+    : await database.event.findMany({
+        where,
+        orderBy,
+        select,
+        ...(filters.limit && { take: filters.limit }),
+      });
   return events.map(({ _count, ...event }) => ({
     ...toEventDetails(event),
     ...(_count.favourites > 0 && { favourite: true }),
@@ -218,7 +288,27 @@ export async function findPublicUpcomingEvents(
     dateTime,
     ticketPriceMinor,
   };
-  for (const key of ['city', 'genre', 'language'] as const) {
+  if (filters.availability)
+    where.seatsAvailable = filters.availability === 'available' ? { gt: 0 } : 0;
+  if (filters.bookingMode) where.bookingMode = filters.bookingMode;
+  if (filters.city) {
+    const names = citySpellings(filters.city);
+    where.AND = [
+      {
+        OR: [
+          { city: { in: names, mode: 'insensitive' } },
+          ...names.map((name) => ({
+            city: null,
+            venue: {
+              endsWith: ', ' + literalSubstring(name).contains,
+              mode: 'insensitive' as const,
+            },
+          })),
+        ],
+      },
+    ];
+  }
+  for (const key of ['genre', 'language'] as const) {
     if (filters[key])
       where[key] = { equals: filters[key], mode: 'insensitive' };
   }

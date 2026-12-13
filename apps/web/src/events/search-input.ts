@@ -5,6 +5,8 @@ import { parseRupees } from '../lib/money.ts';
 import { localToUtc } from '../lib/time.tsx';
 
 export const filterNames = [
+  'availability',
+  'bookingMode',
   'sort',
   'eventCode',
   'city',
@@ -57,6 +59,8 @@ const price = z.string().transform((value, context) => {
 
 export const searchFilters = z
   .object({
+    availability: z.enum(['available', 'sold-out']).optional(),
+    bookingMode: z.enum(['GENERAL_ADMISSION', 'ASSIGNED_SEATING']).optional(),
     sort: z.enum(['upcoming', 'recent', 'price-asc', 'price-desc']).optional(),
     eventCode: z
       .string()

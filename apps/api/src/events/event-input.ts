@@ -81,6 +81,8 @@ const priceQuery = z
 
 export const eventSearchSchema = z
   .strictObject({
+    availability: z.enum(['available', 'sold-out']).optional(),
+    bookingMode: z.enum(['GENERAL_ADMISSION', 'ASSIGNED_SEATING']).optional(),
     sort: z.enum(['upcoming', 'recent', 'price-asc', 'price-desc']).optional(),
     eventCode: createEventSchema.shape.eventCode.optional(),
     city: text.max(100).optional(),
@@ -103,4 +105,13 @@ export const eventSearchSchema = z
       minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
   );
 
-export type EventSearch = z.output<typeof eventSearchSchema>;
+export const customerSearchSchema = eventSearchSchema.safeExtend({
+  q: text.max(150).optional(),
+  limit: z
+    .string()
+    .regex(/^\d{1,2}$/)
+    .transform(Number)
+    .pipe(z.int().min(1).max(30))
+    .optional(),
+});
+export type EventSearch = z.output<typeof customerSearchSchema>;

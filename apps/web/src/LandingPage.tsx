@@ -99,10 +99,7 @@ export default function LandingExperience({
       className="ev-landing-root"
       data-landing-theme={light ? 'light' : 'dark'}
     >
-      <LandingNavigation
-        reducedMotion={reducedMotion}
-        onToggleMotion={setMotionOverride}
-      />
+      <LandingNavigation reducedMotion={reducedMotion} />
       <main className="landing-main" id="main" tabIndex={-1} ref={mainRef}>
         <RouteBoundary key="/">
           <LandingContent

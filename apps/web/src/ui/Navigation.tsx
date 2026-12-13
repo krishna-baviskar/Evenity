@@ -37,7 +37,6 @@ export function Navigation() {
       <CustomerNavigation
         key={session.user.id}
         tab={tab}
-        eventId={checkout?.params.eventId}
         appearance={appearance}
       />
     );

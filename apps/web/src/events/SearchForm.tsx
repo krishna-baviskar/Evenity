@@ -1,9 +1,10 @@
+import type { EventDetails } from '@evenity/contracts';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import { z } from 'zod';
 
-import { timeZone } from '../lib/time.tsx';
+import { timeZone, toLocalInput } from '../lib/time.tsx';
 import { ErrorMessage } from '../ui/feedback.tsx';
 import { Button, Input, Select, focusField } from '../ui/forms.tsx';
 import {
@@ -17,7 +18,11 @@ export function SearchForm({
   values,
   urlErrors,
   apply,
+  drawer = false,
+  events = [],
 }: {
+  drawer?: boolean;
+  events?: EventDetails[];
   values: FilterValues;
   urlErrors: FilterErrors;
   apply(values: FilterValues): void;
@@ -29,7 +34,8 @@ export function SearchForm({
       document.getElementById('event-search')?.focus();
   }, [hash, key]);
   const [advanced, setAdvanced] = useState(
-    Object.keys(values).some((key) => key !== 'name') ||
+    drawer ||
+      Object.keys(values).some((key) => key !== 'name') ||
       Object.keys(urlErrors).length > 0,
   );
   const [draftError, setDraftError] = useState<{
@@ -75,39 +81,64 @@ export function SearchForm({
             defaultValue={values.name}
             error={errors.name?.[0]}
           />
-          <Button
-            type="submit"
-            aria-label="Search events"
-            title="Search events"
-          >
-            <Search size={18} />
-          </Button>
-          <Button
-            className="button-secondary"
-            aria-expanded={advanced}
-            aria-label="More filters"
-            title="More filters"
-            onClick={() => setAdvanced(!advanced)}
-          >
-            <SlidersHorizontal size={18} />
-          </Button>
+          {!drawer && (
+            <Button
+              type="submit"
+              aria-label="Search events"
+              title="Search events"
+            >
+              <Search size={18} />
+            </Button>
+          )}
+          {!drawer && (
+            <Button
+              className="button-secondary"
+              aria-expanded={advanced}
+              aria-label="More filters"
+              title="More filters"
+              onClick={() => setAdvanced(!advanced)}
+            >
+              <SlidersHorizontal size={18} />
+            </Button>
+          )}
         </div>
         <div className="advanced-filters filter-grid" hidden={!advanced}>
+          <Select
+            name="availability"
+            label="Availability"
+            defaultValue={values.availability ?? ''}
+          >
+            <option value="">Any availability</option>
+            <option value="available">Tickets available</option>
+            <option value="sold-out">Sold out</option>
+          </Select>
+          <Select
+            name="bookingMode"
+            label="Booking mode"
+            defaultValue={values.bookingMode ?? ''}
+          >
+            <option value="">All booking modes</option>
+            <option value="GENERAL_ADMISSION">General admission</option>
+            <option value="ASSIGNED_SEATING">Assigned seating</option>
+          </Select>
           <Select name="sort" label="Sort by" defaultValue={values.sort ?? ''}>
             <option value="">Upcoming first</option>
             <option value="recent">Recently added</option>
             <option value="price-asc">Price: low to high</option>
             <option value="price-desc">Price: high to low</option>
           </Select>
-          <Input
-            name="city"
-            label="City"
-            defaultValue={values.city}
-            error={errors.city?.[0]}
-            maxLength={100}
-          />
+          {!drawer && (
+            <Input
+              name="city"
+              label="City"
+              defaultValue={values.city}
+              error={errors.city?.[0]}
+              maxLength={100}
+            />
+          )}
           <Input
             name="language"
+            list={'filter-language'}
             label="Language"
             defaultValue={values.language}
             error={errors.language?.[0]}
@@ -115,6 +146,7 @@ export function SearchForm({
           />
           <Input
             name="genre"
+            list={'filter-genre'}
             label="Genre"
             defaultValue={values.genre}
             error={errors.genre?.[0]}
@@ -122,6 +154,7 @@ export function SearchForm({
           />
           <Input
             name="performer"
+            list={'filter-performer'}
             label="Performer"
             defaultValue={values.performer}
             error={errors.performer?.[0]}
@@ -136,6 +169,7 @@ export function SearchForm({
           />
           <Input
             name="venue"
+            list={'filter-venue'}
             label="Venue"
             placeholder="City or venue"
             defaultValue={values.venue}
@@ -150,11 +184,71 @@ export function SearchForm({
             error={errors.category?.[0]}
           />
           <datalist id="search-categories">
-            <option value="concert" />
-            <option value="sports" />
-            <option value="conference" />
-            <option value="theatre" />
+            {(drawer
+              ? [...new Set(events.map((e) => e.category))]
+              : ['concert', 'sports', 'conference', 'theatre']
+            ).map((name) => (
+              <option key={name} value={name} />
+            ))}
           </datalist>
+          {(['language', 'genre', 'performer', 'venue'] as const).map(
+            (field) => (
+              <datalist key={field} id={'filter-' + field}>
+                {[
+                  ...new Set(
+                    events.flatMap((e) => (e[field] ? [e[field]] : [])),
+                  ),
+                ]
+                  .sort()
+                  .map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+              </datalist>
+            ),
+          )}
+          {drawer && (
+            <fieldset className="date-presets">
+              <legend>When</legend>
+              {['Today', 'Tomorrow', 'This weekend', 'Next 7 days'].map(
+                (label) => (
+                  <Button
+                    key={label}
+                    className="button-secondary"
+                    onClick={(event) => {
+                      const form = event.currentTarget.form;
+                      if (!form) return;
+                      const start = new Date();
+                      const day = start.getDay();
+                      const offset =
+                        label === 'Tomorrow'
+                          ? 1
+                          : label === 'This weekend' && day !== 0
+                            ? 6 - day
+                            : 0;
+                      start.setDate(start.getDate() + offset);
+                      const end = new Date(start);
+                      end.setDate(
+                        start.getDate() +
+                          (label === 'Next 7 days'
+                            ? 7
+                            : label === 'This weekend' && start.getDay() === 6
+                              ? 2
+                              : 1),
+                      );
+                      (
+                        form.elements.namedItem('startDate') as HTMLInputElement
+                      ).value = toLocalInput(start.toISOString()).slice(0, 10);
+                      (
+                        form.elements.namedItem('endDate') as HTMLInputElement
+                      ).value = toLocalInput(end.toISOString()).slice(0, 10);
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ),
+              )}
+            </fieldset>
+          )}
           <Input
             name="startDate"
             label="From date"
@@ -194,12 +288,20 @@ export function SearchForm({
       )}
       {(advanced || signature) && (
         <div className="actions">
+          {drawer && <Button type="submit">Apply filters</Button>}
           <Button
             className="button-secondary"
             onClick={(event) => {
               event.currentTarget.form?.reset();
               setDraftError(undefined);
-              apply({});
+              if (drawer && event.currentTarget.form) {
+                for (const field of event.currentTarget.form.elements)
+                  if (
+                    field instanceof HTMLInputElement ||
+                    field instanceof HTMLSelectElement
+                  )
+                    field.value = '';
+              } else apply({});
             }}
           >
             Clear filters

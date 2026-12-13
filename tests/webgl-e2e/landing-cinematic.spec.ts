@@ -482,16 +482,10 @@ test('verifies 240-frame scroll choreography, stationary freeze, reverse scroll,
   await page.waitForTimeout(250);
   await saveEvidence(page, '24-mobile-chapter-04-390x844');
 
-  // Mobile navigation drawer
-  await page.getByRole('button', { name: 'Open navigation menu' }).click();
-  await expect(
-    page.getByRole('dialog', { name: 'Mobile navigation' }),
-  ).toBeVisible();
-  await saveEvidence(page, '25-mobile-navigation-drawer');
-  await page.keyboard.press('Escape');
-  await expect(
-    page.getByRole('dialog', { name: 'Mobile navigation' }),
-  ).toHaveCount(0);
+  const header = page.locator('.ev-landing-header');
+  await expect(header.getByRole('link', { name: 'Sign In' })).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Get Started' })).toBeVisible();
+  await saveEvidence(page, '25-mobile-guest-navigation');
 
   // 11. Reduced-motion fallback check
   await page.setViewportSize({ width: 1440, height: 900 });

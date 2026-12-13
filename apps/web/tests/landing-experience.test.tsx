@@ -14,7 +14,7 @@ afterEach(() => {
   cleanup();
 });
 
-test('supports light/dark theme switching, reduced-motion storyboard toggle, FAQ accordion and mobile drawer dismissal', async () => {
+test('supports light/dark theme switching, pill taskbar section links, FAQ accordion and clean account menu dismissal', async () => {
   mockApi(() => Response.json({ events: [] }));
   const { user } = renderApp('/');
 
@@ -26,6 +26,17 @@ test('supports light/dark theme switching, reduced-motion storyboard toggle, FAQ
   const root = document.querySelector('.ev-landing-root');
   expect(root?.getAttribute('data-landing-theme')).toBe('dark');
 
+  // Verify exact 4 landing links inside Main navigation pill capsule
+  const mainNav = within(
+    screen.getByRole('navigation', { name: 'Main navigation' }),
+  );
+  expect(mainNav.getByRole('link', { name: 'Experience' })).toBeTruthy();
+  expect(mainNav.getByRole('link', { name: 'Live Events' })).toBeTruthy();
+  expect(mainNav.getByRole('link', { name: 'Features' })).toBeTruthy();
+  expect(mainNav.getByRole('link', { name: 'How It Works' })).toBeTruthy();
+  expect(mainNav.queryByRole('link', { name: 'Booking' })).toBeNull();
+  expect(mainNav.queryByRole('link', { name: 'My Bookings' })).toBeNull();
+
   // Switch theme without resetting story stage
   await user.click(themeBtn);
   expect(root?.getAttribute('data-landing-theme')).toBe('light');
@@ -33,16 +44,6 @@ test('supports light/dark theme switching, reduced-motion storyboard toggle, FAQ
   const darkBtn = screen.getByRole('button', { name: 'Switch to dark theme' });
   await user.click(darkBtn);
   expect(root?.getAttribute('data-landing-theme')).toBe('dark');
-
-  // Toggle user-controlled reduced-motion static storyboard
-  await user.click(
-    screen.getByRole('button', { name: 'Reduce scroll motion' }),
-  );
-  expect(
-    await screen.findByRole('heading', {
-      name: /Seven moments from discovery to showtime/i,
-    }),
-  ).toBeTruthy();
 
   // FAQ accessible accordion toggles aria-expanded cleanly
   const firstFaq = screen.getByRole('button', { name: 'What is Evenity?' });
@@ -56,20 +57,10 @@ test('supports light/dark theme switching, reduced-motion storyboard toggle, FAQ
   expect(secondFaq.getAttribute('aria-expanded')).toBe('true');
   expect(firstFaq.getAttribute('aria-expanded')).toBe('false');
 
-  // Mobile navigation drawer opens and dismisses with Escape
-  await user.click(
-    screen.getByRole('button', { name: 'Open navigation menu' }),
-  );
-  expect(
-    screen.getByRole('dialog', { name: 'Mobile navigation' }),
-  ).toBeTruthy();
-  await user.keyboard('{Escape}');
-  expect(
-    screen.queryByRole('dialog', { name: 'Mobile navigation' }),
-  ).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Account menu' })).toBeNull();
 });
 
-test('adapts landing navigation destinations for authenticated customers and administrators', async () => {
+test('adapts landing account menu destinations for authenticated customers and administrators', async () => {
   mockApi((url) => {
     if (url.endsWith('/login')) {
       return Response.json({ user: admin, token: 'admin-token' });
@@ -85,13 +76,20 @@ test('adapts landing navigation destinations for authenticated customers and adm
   const nav = within(
     await screen.findByRole('navigation', { name: 'Main navigation' }),
   );
+  expect(nav.getByRole('link', { name: 'Experience' })).toBeTruthy();
+  expect(nav.getByRole('link', { name: 'Live Events' })).toBeTruthy();
+
+  await user.click(screen.getByRole('button', { name: 'Account menu' }));
+  const adminAccountMenu = within(
+    screen.getByRole('dialog', { name: 'Account menu' }),
+  );
   expect(
-    nav.getAllByRole('link', { name: 'Command Centre' }).length,
-  ).toBeGreaterThan(0);
+    adminAccountMenu.getByRole('link', { name: 'Command Centre' }),
+  ).toBeTruthy();
 
   cleanup();
 
-  // Verify CUSTOMER landing navigation shows Events and My Bookings, never Command Centre
+  // Verify CUSTOMER landing account menu shows Events and My Bookings, never Command Centre
   mockApi((url) => {
     if (url.endsWith('/login')) {
       return Response.json({ user: customer, token: 'customer-token' });
@@ -103,15 +101,17 @@ test('adapts landing navigation destinations for authenticated customers and adm
   await customerSession.user.click(
     screen.getByRole('link', { name: /Evenity/i }),
   );
-  const customerNav = within(
-    await screen.findByRole('navigation', { name: 'Main navigation' }),
+  await screen.findByRole('navigation', { name: 'Main navigation' });
+  await customerSession.user.click(
+    screen.getByRole('button', { name: 'Account menu' }),
   );
+  const customerMenu = within(
+    screen.getByRole('dialog', { name: 'Account menu' }),
+  );
+  expect(customerMenu.getByRole('link', { name: 'Events' })).toBeTruthy();
+  expect(customerMenu.getByRole('link', { name: 'My Bookings' })).toBeTruthy();
   expect(
-    customerNav.getAllByRole('link', { name: 'Events' }).length,
-  ).toBeGreaterThan(0);
-  expect(customerNav.getByRole('link', { name: 'My Bookings' })).toBeTruthy();
-  expect(
-    customerNav.queryByRole('link', { name: 'Command Centre' }),
+    customerMenu.queryByRole('link', { name: 'Command Centre' }),
   ).toBeNull();
 });
 

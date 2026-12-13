@@ -84,6 +84,10 @@ export interface EventListResponse {
 }
 
 export interface EventSearchInput {
+  q?: string | undefined;
+  limit?: number | undefined;
+  availability?: 'available' | 'sold-out' | undefined;
+  bookingMode?: 'GENERAL_ADMISSION' | 'ASSIGNED_SEATING' | undefined;
   sort?: 'upcoming' | 'recent' | 'price-asc' | 'price-desc' | undefined;
   city?: string | undefined;
   language?: string | undefined;

@@ -1,4 +1,4 @@
-﻿import type { EventDetails } from '@evenity/contracts';
+import type { EventDetails } from '@evenity/contracts';
 import { ChevronLeft, ChevronRight, Box } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -148,6 +148,11 @@ export function DiscoveryCollections({
         )}
         <span className="poster-caption">
           <small aria-hidden="true">{event.category}</small>
+          {!unavailable && (
+            <span className="poster-sr-only">
+              {spotlight ? 'Explore venue for' : 'Open booking for'}
+            </span>
+          )}{' '}
           <strong>{event.name}</strong>
         </span>
       </>
@@ -159,10 +164,6 @@ export function DiscoveryCollections({
         ) : (
           <Link
             className="poster-image"
-            aria-label={
-              (spotlight ? 'Explore venue for ' : 'Open booking for ') +
-              event.name
-            }
             to={'/book/' + event.id}
             onClick={() => onView(event.id)}
           >
