@@ -37,6 +37,16 @@ test('lets visitors understand the booking journey and enter a chosen category a
   expect(
     within(screen.getByRole('contentinfo')).getByText('Go Beyond. Go Live.'),
   ).toBeTruthy();
+  const landingFooter = within(screen.getByRole('contentinfo'));
+  expect(
+    landingFooter.getByText(
+      /This product uses the TMDB API but is not endorsed or certified by TMDB\./i,
+    ),
+  ).toBeTruthy();
+  expect(landingFooter.getByText(/simulated/i)).toBeTruthy();
+  expect(
+    landingFooter.getByRole('img', { name: 'TMDB' }).getAttribute('src'),
+  ).toBe('/attribution/tmdb-logo.svg');
   await user.click(screen.getByRole('link', { name: /^Concerts\b/i }));
   await screen.findByRole('heading', { name: 'Welcome back.' });
   expect(fetch).not.toHaveBeenCalled();
@@ -46,6 +56,15 @@ test('lets visitors understand the booking journey and enter a chosen category a
     expect(fetch.mock.calls.map(([url]) => url)).toContain(
       '/api/events/search?category=concert',
     ),
+  );
+  const appFooter = within(screen.getByRole('contentinfo'));
+  expect(
+    appFooter.getByText(
+      /This product uses the TMDB API but is not endorsed or certified by TMDB\./i,
+    ),
+  ).toBeTruthy();
+  expect(appFooter.getByRole('img', { name: 'TMDB' }).getAttribute('src')).toBe(
+    '/attribution/tmdb-logo.svg',
   );
   const navigation = within(
     screen.getByRole('navigation', { name: 'Main navigation' }),
