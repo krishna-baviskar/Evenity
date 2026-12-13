@@ -32,7 +32,14 @@ export async function login(
     account?.passwordHash ?? fallbackHash,
     password,
   );
-  if (!account || !matches) throw new InvalidCredentials();
+  if (
+    !account ||
+    account.disabledAt ||
+    account.passwordHash === null ||
+    !matches
+  ) {
+    throw new InvalidCredentials();
+  }
 
   const { id, name, email: storedEmail, role } = account;
   const user: PublicUser = { id, name, email: storedEmail, role };

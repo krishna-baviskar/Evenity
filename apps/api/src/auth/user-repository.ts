@@ -16,8 +16,9 @@ const emailConflict = z.object({
 export interface NewUser {
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
   role: PublicUser['role'];
+  avatarUrl?: string | null | undefined;
 }
 
 const publicUserFields = {
@@ -28,15 +29,16 @@ const publicUserFields = {
 } as const;
 
 export interface CredentialUser extends PublicUser {
-  passwordHash: string;
+  passwordHash: string | null;
+  disabledAt?: Date | null | undefined;
 }
 
 export function findUserIdentity(
   database: PrismaClient,
   id: string,
 ): Promise<AuthenticatedIdentity | null> {
-  return database.user.findUnique({
-    where: { id },
+  return database.user.findFirst({
+    where: { id, disabledAt: null },
     select: { id: true, role: true },
   });
 }
@@ -47,17 +49,23 @@ export function findUserCredentials(
 ): Promise<CredentialUser | null> {
   return database.user.findUnique({
     where: { email },
-    select: { ...publicUserFields, passwordHash: true },
+    select: { ...publicUserFields, passwordHash: true, disabledAt: true },
   });
 }
 
 export async function createUser(
   database: PrismaClient,
-  { name, email, passwordHash, role }: NewUser,
+  { name, email, passwordHash, role, avatarUrl }: NewUser,
 ): Promise<PublicUser> {
   try {
     return await database.user.create({
-      data: { name, email, passwordHash, role },
+      data: {
+        name,
+        email,
+        passwordHash,
+        role,
+        ...(avatarUrl !== undefined && { avatarUrl }),
+      },
       select: publicUserFields,
     });
   } catch (error) {

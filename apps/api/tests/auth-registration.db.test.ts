@@ -215,6 +215,9 @@ test('persists a trimmed customer profile and independently salted Argon2id hash
   });
   expect(stored.name).toBe('Trimmed Customer');
   expect(stored.role).toBe('CUSTOMER');
+  if (!stored.passwordHash || !other.passwordHash) {
+    throw new Error('Expected passwordHash');
+  }
   expect(stored.passwordHash.startsWith('$argon2id$')).toBe(true);
   expect(stored.passwordHash === password).toBe(false);
   expect(await verify(stored.passwordHash, password)).toBe(true);

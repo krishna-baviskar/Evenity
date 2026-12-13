@@ -42,6 +42,7 @@ test('returns a signed token and the public profile for a registered customer', 
   const stored = await postgres.database.user.findUniqueOrThrow({
     where: { email: credentials.email },
   });
+  if (!stored.passwordHash) throw new Error('Expected passwordHash');
   expect(
     response.text.includes(credentials.password) ||
       response.text.includes(stored.passwordHash),
@@ -59,6 +60,7 @@ test('unknown accounts and wrong passwords receive the same credential error', a
   const { passwordHash } = await postgres.database.user.findUniqueOrThrow({
     where: { email },
   });
+  if (!passwordHash) throw new Error('Expected passwordHash');
   const wrongPassword = 'incorrect-passphrase';
   const wrong = await api
     .post('/api/auth/login')

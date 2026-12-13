@@ -84,10 +84,13 @@ model User {
   id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name              String
   email             String             @unique
-  passwordHash      String             @map("password_hash")
+  passwordHash      String?            @map("password_hash")
+  avatarUrl         String?            @map("avatar_url") @db.VarChar(500)
+  disabledAt        DateTime?          @map("disabled_at") @db.Timestamptz(3)
   role              UserRole           @default(CUSTOMER)
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  oauthIdentities   OAuthIdentity[]
   favourites        Favourite[]
   bookings          Booking[]
   seatHolds         SeatHold[]
@@ -531,4 +534,31 @@ model AuditLog {
   @@index([createdAt(sort: Desc)])
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+model OAuthIdentity {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  provider        String   @db.VarChar(32)
+  providerSubject String   @map("provider_subject") @db.VarChar(255)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([provider, providerSubject])
+  @@unique([userId, provider])
+  @@index([userId])
+  @@map("oauth_identities")
+}
+
+model OAuthChallenge {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider   String    @db.VarChar(32)
+  nonceHash  String    @map("nonce_hash") @db.VarChar(128)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("oauth_challenges")
 }

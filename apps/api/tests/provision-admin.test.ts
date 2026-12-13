@@ -30,6 +30,7 @@ test('provisioning sends a normalized ADMIN and a usable hash to persistence', a
     expect(account.role).toBe(user.role);
     expect(account.email).toBe(user.email);
     expect(account.name).toBe(user.name);
+    if (!account.passwordHash) throw new Error('Expected passwordHash');
     expect(await verifyPassword(account.passwordHash, password)).toBe(true);
     return user;
   });

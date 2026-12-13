@@ -74,6 +74,7 @@ test('the operator command provisions a normalized administrator with an Argon2i
   });
   expect(account.name).toBe('Operator Fixture');
   expect(account.role).toBe('ADMIN');
+  if (!account.passwordHash) throw new Error('Expected passwordHash');
   expect(account.passwordHash.startsWith('$argon2id$')).toBe(true);
   expect(await verify(account.passwordHash, password)).toBe(true);
   expect(result.output.includes(account.passwordHash)).toBe(false);
