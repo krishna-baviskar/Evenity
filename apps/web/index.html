@@ -6,6 +6,149 @@
     <meta name="referrer" content="no-referrer-when-downgrade" />
     <meta name="theme-color" content="#080D12" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('evenity.internal.appearance');
+          var light =
+            saved === 'light' ||
+            (saved === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: light)').matches);
+          var theme = light ? 'light' : 'dark';
+          var root = document.documentElement;
+          root.dataset.evenityTheme = theme;
+          root.style.colorScheme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', light ? '#F5F5F2' : '#080D12');
+          }
+        } catch (e) {
+          document.documentElement.dataset.evenityTheme = 'dark';
+        }
+      })();
+    </script>
+    <style>
+      html {
+        background-color: #080d12;
+      }
+      html[data-evenity-theme='light'] {
+        background-color: #f5f5f2;
+      }
+      body {
+        margin: 0;
+        background-color: #080d12;
+        color: #f4f5f6;
+      }
+      html[data-evenity-theme='light'] body {
+        background-color: #f5f5f2;
+        color: #17232f;
+      }
+      .ev-boot-splash {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background:
+          radial-gradient(
+            circle at 50% 38%,
+            rgba(216, 180, 119, 0.08),
+            transparent 58%
+          ),
+          #080d12;
+        color: #f4f5f6;
+        font-family: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
+      }
+      html[data-evenity-theme='light'] .ev-boot-splash {
+        background:
+          radial-gradient(
+            circle at 50% 38%,
+            rgba(184, 134, 53, 0.09),
+            transparent 58%
+          ),
+          #f5f5f2;
+        color: #17232f;
+      }
+      .ev-boot-frame {
+        display: grid;
+        justify-items: center;
+        gap: 1rem;
+        text-align: center;
+        max-width: 22rem;
+      }
+      .ev-boot-emblem {
+        width: 4.5rem;
+        height: 4.5rem;
+        border-radius: 1.15rem;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(155deg, #151e27, #0d141c);
+        border: 1px solid rgba(216, 180, 119, 0.34);
+        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.38);
+      }
+      html[data-evenity-theme='light'] .ev-boot-emblem {
+        background: linear-gradient(155deg, #ffffff, #ece9e1);
+        border-color: rgba(132, 83, 22, 0.28);
+        box-shadow: 0 18px 40px rgba(23, 35, 47, 0.12);
+      }
+      .ev-boot-wordmark {
+        font-size: 0.92rem;
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+      }
+      .ev-boot-tagline {
+        font-size: 0.72rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #d8b477;
+      }
+      html[data-evenity-theme='light'] .ev-boot-tagline {
+        color: #845316;
+      }
+      .ev-boot-rail {
+        width: 11rem;
+        height: 2px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: rgba(216, 180, 119, 0.18);
+        position: relative;
+      }
+      .ev-boot-rail::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 42%;
+        background: linear-gradient(90deg, transparent, #d8b477, transparent);
+        animation: ev-boot-sweep 1.25s ease-in-out infinite;
+      }
+      html[data-evenity-theme='light'] .ev-boot-rail::after {
+        background: linear-gradient(90deg, transparent, #845316, transparent);
+      }
+      .ev-boot-status {
+        margin: 0;
+        font-size: 0.84rem;
+        color: rgba(244, 245, 246, 0.68);
+      }
+      html[data-evenity-theme='light'] .ev-boot-status {
+        color: rgba(23, 35, 47, 0.68);
+      }
+      @keyframes ev-boot-sweep {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(260%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ev-boot-rail::after {
+          animation: none;
+          width: 100%;
+          opacity: 0.72;
+        }
+      }
+    </style>
     <meta
       name="description"
       content="Discover entertainment, explore immersive 3D venues, preview seating positions and reserve your next experience with Evenity."
@@ -39,7 +182,43 @@
     <title>Evenity — Experience It Before You Book It</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        id="ev-boot-splash"
+        class="ev-boot-splash"
+        role="status"
+        aria-live="polite"
+        aria-label="Preparing Evenity"
+      >
+        <div class="ev-boot-frame">
+          <div class="ev-boot-emblem" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <g transform="translate(14 16) rotate(-12 18 16)">
+                <path
+                  d="M4 6C4 3.79086 5.79086 2 8 2H28C30.2091 2 32 3.79086 32 6V11.5C29.5147 11.5 27.5 13.5147 27.5 16C27.5 18.4853 29.5147 20.5 32 20.5V26C32 28.2091 30.2091 30 28 30H8C5.79086 30 4 28.2091 4 26V20.5C6.48528 20.5 8.5 18.4853 8.5 16C8.5 13.5147 6.48528 11.5 4 11.5V6Z"
+                  stroke="#D8B477"
+                  stroke-width="2.6"
+                  fill="rgba(21,30,39,0.88)"
+                />
+                <line
+                  x1="14"
+                  y1="8"
+                  x2="14"
+                  y2="24"
+                  stroke="#D8B477"
+                  stroke-width="2"
+                  stroke-dasharray="3 3"
+                />
+              </g>
+            </svg>
+          </div>
+          <div class="ev-boot-wordmark">Evenity</div>
+          <div class="ev-boot-tagline">Go Beyond. Go Live.</div>
+          <div class="ev-boot-rail" aria-hidden="true"></div>
+          <p class="ev-boot-status">Preparing your experience…</p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

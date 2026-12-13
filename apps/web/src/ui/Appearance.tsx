@@ -35,10 +35,22 @@ function useAppearancePreference() {
       /* Use the in-memory preference. */
     }
   }
+  const light = preference === 'system' ? systemLight : preference === 'light';
+  useEffect(() => {
+    const theme = light ? 'light' : 'dark';
+    document.documentElement.dataset.evenityTheme = theme;
+    document.documentElement.style.colorScheme = theme;
+    const meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    if (meta) {
+      meta.setAttribute('content', light ? '#F5F5F2' : '#080D12');
+    }
+  }, [light]);
   return {
     preference,
     choose,
-    light: preference === 'system' ? systemLight : preference === 'light',
+    light,
   };
 }
 
