@@ -49,6 +49,7 @@ The backend is a modular monolith (Express + PostgreSQL). Every booking runs ins
 <td width="33%" valign="top">
 
 ### 🎟️ Customers
+
 - Browse events as a guest
 - Search by name, venue, category, date and price
 - Filter by city, language, genre or performer
@@ -61,6 +62,7 @@ The backend is a modular monolith (Express + PostgreSQL). Every booking runs ins
 <td width="33%" valign="top">
 
 ### 🛠️ Administrators
+
 - **Command Centre** for events and inventory
 - Publish events with seating layouts in one transaction
 - 3D **Venue Builder** with live preview
@@ -72,6 +74,7 @@ The backend is a modular monolith (Express + PostgreSQL). Every booking runs ins
 <td width="33%" valign="top">
 
 ### 🧊 3D venue universe
+
 - Six procedural venues: Cinema, Concert Arena, Theatre, Sports Stadium, Conference Auditorium, Open-Air Festival
 - First-person seat sightlines
 - 0–100 **View Quality** heatmaps
@@ -101,13 +104,13 @@ The backend is a modular monolith (Express + PostgreSQL). Every booking runs ins
 
 ## 📸 Screenshots
 
-| 3D Public Landing | 3D Cinema Seat Sightline | Post-Booking 3D Ticket Pass |
-| :---: | :---: | :---: |
-| [![Public 3D landing](docs/screenshots/phase7/public-immersive-landing.png)](docs/screenshots/phase7/public-immersive-landing.png) | [![First-person cinema seat view](docs/screenshots/phase7/cinema-first-person-seat.png)](docs/screenshots/phase7/cinema-first-person-seat.png) | [![3D titanium ticket reveal](docs/screenshots/phase7/ticket-3d-reveal.png)](docs/screenshots/phase7/ticket-3d-reveal.png) |
-| **Live Seated Showtime** | **Live Seat Preview** | **Booking Review** |
-| [![Post-booking live showtime 3D](docs/screenshots/phase7/post-booking-live-seat-3d.png)](docs/screenshots/phase7/post-booking-live-seat-3d.png) | [![Live seat preview](docs/screenshots/reelhuaus/02-live-seat-preview.png)](docs/screenshots/reelhuaus/02-live-seat-preview.png) | [![Booking review](docs/screenshots/reelhuaus/04-booking-review.png)](docs/screenshots/reelhuaus/04-booking-review.png) |
-| **Classic Landing (WebGL off)** | **Customer Discovery** | **Admin 3D Venue Builder** |
-| [![Evenity Classic landing](docs/screenshots/landing.png)](docs/screenshots/landing.png) | [![Customer discovery](docs/screenshots/publication/discovery.png)](docs/screenshots/publication/discovery.png) | [![Administrator 3D venue builder](docs/screenshots/phase7/admin-venue-builder.png)](docs/screenshots/phase7/admin-venue-builder.png) |
+|                                                                3D Public Landing                                                                 |                                                            3D Cinema Seat Sightline                                                            |                                                      Post-Booking 3D Ticket Pass                                                      |
+| :----------------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------: |
+|        [![Public 3D landing](docs/screenshots/phase7/public-immersive-landing.png)](docs/screenshots/phase7/public-immersive-landing.png)        | [![First-person cinema seat view](docs/screenshots/phase7/cinema-first-person-seat.png)](docs/screenshots/phase7/cinema-first-person-seat.png) |      [![3D titanium ticket reveal](docs/screenshots/phase7/ticket-3d-reveal.png)](docs/screenshots/phase7/ticket-3d-reveal.png)       |
+|                                                             **Live Seated Showtime**                                                             |                                                             **Live Seat Preview**                                                              |                                                          **Booking Review**                                                           |
+| [![Post-booking live showtime 3D](docs/screenshots/phase7/post-booking-live-seat-3d.png)](docs/screenshots/phase7/post-booking-live-seat-3d.png) |        [![Live seat preview](docs/screenshots/reelhuaus/02-live-seat-preview.png)](docs/screenshots/reelhuaus/02-live-seat-preview.png)        |        [![Booking review](docs/screenshots/reelhuaus/04-booking-review.png)](docs/screenshots/reelhuaus/04-booking-review.png)        |
+|                                                         **Classic Landing (WebGL off)**                                                          |                                                             **Customer Discovery**                                                             |                                                      **Admin 3D Venue Builder**                                                       |
+|                             [![Evenity Classic landing](docs/screenshots/landing.png)](docs/screenshots/landing.png)                             |                [![Customer discovery](docs/screenshots/publication/discovery.png)](docs/screenshots/publication/discovery.png)                 | [![Administrator 3D venue builder](docs/screenshots/phase7/admin-venue-builder.png)](docs/screenshots/phase7/admin-venue-builder.png) |
 
 Playwright captured both the WebGL-enabled scenes (including short WebM recordings) and the WebGL-disabled Classic views against isolated PostgreSQL fixtures.
 [Phase 7 3D evidence](reports/phase-7.md#visual-evidence) · [Phase 6 Classic evidence](reports/phase-6.md#visual-evidence) · [Cinema visual gate](reports/cinema-visual-gate.md)
@@ -124,14 +127,14 @@ flowchart LR
   CLI --> DB
 ```
 
-| Location | Role |
-| --- | --- |
-| `apps/api` | Express and TypeScript API |
-| `apps/web` | React, TypeScript, Vite and Tailwind workspace |
-| `packages/contracts` | Shared HTTP contract types |
-| `docs` | Requirements, design and test sequence |
-| `prompts` | Reviewed original AI history or assessment-permitted links |
-| `reports` | Verification summaries and generated test artifacts |
+| Location             | Role                                                       |
+| -------------------- | ---------------------------------------------------------- |
+| `apps/api`           | Express and TypeScript API                                 |
+| `apps/web`           | React, TypeScript, Vite and Tailwind workspace             |
+| `packages/contracts` | Shared HTTP contract types                                 |
+| `docs`               | Requirements, design and test sequence                     |
+| `prompts`            | Reviewed original AI history or assessment-permitted links |
+| `reports`            | Verification summaries and generated test artifacts        |
 
 Registration uses Prisma, Zod and Argon2id. More detail: [Architecture](docs/ARCHITECTURE.md) · [Tech stack](docs/TECH-STACK.md) · [Requirements](docs/REQUIREMENTS.md) · [Traceability](docs/TRACEABILITY.md) · [Test plan](docs/TDD-PLAN.md)
 
@@ -225,22 +228,22 @@ The command validates and normalizes the input and inserts an `ADMIN` with an Ar
 
 ### Environment variables
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection for the API, migrations and operator command |
-| `TEST_DATABASE_URL` | Loopback test database and role. Omit to use Testcontainers. |
-| `JWT_SECRET` | **Required.** Server-only key, at least 32 random bytes in unpadded base64url |
-| `JWT_ISSUER` | Token issuer. Defaults to `evenity`. |
-| `JWT_AUDIENCE` | Token audience. Defaults to `evenity-api`. |
-| `JWT_LIFETIME_SECONDS` | Integer from 60 to 3600. Defaults to 900. |
-| `CORS_ALLOWED_ORIGIN` | Optional exact origin for separate-origin hosting (HTTPS when deployed) |
-| `VITE_API_BASE_URL` | Public API base for the Vite build, including `/api`. Defaults to `/api`. |
+| Variable               | Purpose                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection for the API, migrations and operator command            |
+| `TEST_DATABASE_URL`    | Loopback test database and role. Omit to use Testcontainers.                  |
+| `JWT_SECRET`           | **Required.** Server-only key, at least 32 random bytes in unpadded base64url |
+| `JWT_ISSUER`           | Token issuer. Defaults to `evenity`.                                          |
+| `JWT_AUDIENCE`         | Token audience. Defaults to `evenity-api`.                                    |
+| `JWT_LIFETIME_SECONDS` | Integer from 60 to 3600. Defaults to 900.                                     |
+| `CORS_ALLOWED_ORIGIN`  | Optional exact origin for separate-origin hosting (HTTPS when deployed)       |
+| `VITE_API_BASE_URL`    | Public API base for the Vite build, including `/api`. Defaults to `/api`.     |
 
 A built SPA needs an HTML fallback for page routes and an API proxy for `/api`. See the [deployment guide](docs/DEPLOYMENT.md).
 
 ## 🧭 Using the app
 
-1. **Create a customer account** and sign in. Search upcoming events. *From date* includes that day's local midnight, *Before date* excludes the day, and price limits are inclusive (rupees, up to two decimals).
+1. **Create a customer account** and sign in. Search upcoming events. _From date_ includes that day's local midnight, _Before date_ excludes the day, and price limits are inclusive (rupees, up to two decimals).
 2. **Book:** pick an event, choose a ticket count or seats, and review the total. Confirmation shows the booking reference and the price recorded at booking time. If a confirmation is lost, check **My Bookings** before booking again.
 3. **Administer:** sign in as an admin to open the **Command Centre**. Publishing saves the event and its seats together. Confirmed bookings must be cancelled by their owners before an event can be deleted.
 4. **Design a venue:** in **Create event → Seating layout**, choose **Concert arena** or **Conference auditorium**, pick general admission or assigned seating, and tune rows, seats, widths, room size and screen position in the live preview.
@@ -255,15 +258,15 @@ If the dashboard shows **No upcoming events**, publish one in the Command Centre
 
 All protected routes need `Authorization: Bearer <token>`. JSON bodies are limited to 8 KiB. Errors use `{ "error": { "code": "…", "message": "…" } }`.
 
-| Area | Method and path | Access |
-| --- | --- | --- |
-| Auth | `POST /api/auth/register` · `POST /api/auth/login` | Public |
-| Events | `GET /api/events` · `GET /api/events/search` | Customer or admin |
-| Events | `POST /api/events` · `PUT /api/events/:id` · `DELETE /api/events/:id` · `GET /api/events/managed` | Admin |
-| Seats | `GET /api/events/:id/seats` | Customer or admin |
-| Seats | `PUT /api/events/:id/venue` · `POST /api/events/:id/add-seats` | Admin |
-| Booking | `POST /api/events/:id/book` | Customer or admin |
-| History | `GET /api/bookings/me` · `POST /api/bookings/:id/cancel` | Booking owner |
+| Area    | Method and path                                                                                   | Access            |
+| ------- | ------------------------------------------------------------------------------------------------- | ----------------- |
+| Auth    | `POST /api/auth/register` · `POST /api/auth/login`                                                | Public            |
+| Events  | `GET /api/events` · `GET /api/events/search`                                                      | Customer or admin |
+| Events  | `POST /api/events` · `PUT /api/events/:id` · `DELETE /api/events/:id` · `GET /api/events/managed` | Admin             |
+| Seats   | `GET /api/events/:id/seats`                                                                       | Customer or admin |
+| Seats   | `PUT /api/events/:id/venue` · `POST /api/events/:id/add-seats`                                    | Admin             |
+| Booking | `POST /api/events/:id/book`                                                                       | Customer or admin |
+| History | `GET /api/bookings/me` · `POST /api/bookings/:id/cancel`                                          | Booking owner     |
 
 Full contract: [API reference](docs/API-REFERENCE.md) · [OpenAPI](docs/openapi.yaml) · [Schema](docs/DATABASE-SCHEMA.md)
 
@@ -297,16 +300,16 @@ The API trims the name (1–120 chars) and email (valid, max 254), lowercases th
 
 `POST /api/auth/login` returns `200` with `{ token, user }`. The middleware verifies the HS256 token, reloads the account and requires the stored role to match the signed role. Deleting an account or rotating the key invalidates tokens.
 
-| Status and code | Meaning |
-| --- | --- |
-| `400 INVALID_INPUT` / `INVALID_JSON` | Invalid fields or malformed JSON |
-| `401 INVALID_CREDENTIALS` | Unknown account or wrong password (same message for both) |
-| `401 AUTHENTICATION_REQUIRED` | Missing or invalid bearer credentials, or changed identity or role |
-| `403 INSUFFICIENT_PERMISSIONS` | Authenticated identity lacks the required role |
-| `409 EMAIL_CONFLICT` | Email already registered |
-| `413 BODY_TOO_LARGE` | JSON body exceeds 8 KiB |
-| `429 RATE_LIMIT_EXCEEDED` | Budget exceeded. `Retry-After` gives the wait in seconds. |
-| `500 INTERNAL_ERROR` | Generic failure. `X-Request-ID` correlates with the server log. |
+| Status and code                      | Meaning                                                            |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `400 INVALID_INPUT` / `INVALID_JSON` | Invalid fields or malformed JSON                                   |
+| `401 INVALID_CREDENTIALS`            | Unknown account or wrong password (same message for both)          |
+| `401 AUTHENTICATION_REQUIRED`        | Missing or invalid bearer credentials, or changed identity or role |
+| `403 INSUFFICIENT_PERMISSIONS`       | Authenticated identity lacks the required role                     |
+| `409 EMAIL_CONFLICT`                 | Email already registered                                           |
+| `413 BODY_TOO_LARGE`                 | JSON body exceeds 8 KiB                                            |
+| `429 RATE_LIMIT_EXCEEDED`            | Budget exceeded. `Retry-After` gives the wait in seconds.          |
+| `500 INTERNAL_ERROR`                 | Generic failure. `X-Request-ID` correlates with the server log.    |
 
 Each process allows 5 registrations and 10 logins per minute per socket address. Limits reset on restart and apply per replica.
 
@@ -334,13 +337,13 @@ Each process allows 5 registrations and 10 logins per minute per socket address.
 - Prices are integer INR paise. Use `add-seats` to raise capacity.
 - Discovery returns active events starting strictly in the future, sorted by start time then UUID.
 
-| Query parameter | Matching rule |
-| --- | --- |
-| `name`, `venue` | Case-insensitive literal substring after trimming |
-| `category` | Exact match after trimming and lowercasing |
-| `startDate` | Inclusive lower bound on event start |
-| `endDate` | Exclusive upper bound on event start |
-| `minPrice`, `maxPrice` | Inclusive bounds in paise |
+| Query parameter        | Matching rule                                     |
+| ---------------------- | ------------------------------------------------- |
+| `name`, `venue`        | Case-insensitive literal substring after trimming |
+| `category`             | Exact match after trimming and lowercasing        |
+| `startDate`            | Inclusive lower bound on event start              |
+| `endDate`              | Exclusive upper bound on event start              |
+| `minPrice`, `maxPrice` | Inclusive bounds in paise                         |
 
 Example: `GET /api/events/search?venue=River&category=concert&minPrice=0&maxPrice=40000`. Percent-encode `+` as `%2B` in offsets. [Workflow examples](reports/phase-3.md)
 
@@ -373,15 +376,15 @@ Example: `GET /api/events/search?venue=River&category=concert&minPrice=0&maxPric
 }
 ```
 
-| Error | Meaning |
-| --- | --- |
-| `404 EVENT_NOT_FOUND` | Event missing or logically deleted |
-| `409 EVENT_ALREADY_STARTED` | Event is at or past its start |
-| `409 INSUFFICIENT_SEATS` | Quantity exceeds availability |
-| `409 INVENTORY_LIMIT_EXCEEDED` | Addition would exceed the capacity limit |
-| `404 BOOKING_NOT_FOUND` | Unknown booking, or one owned by another account |
-| `409 BOOKING_ALREADY_CANCELLED` | Original cancellation is preserved |
-| `409 BOOKING_CANCELLATION_NOT_ALLOWED` | Event was logically deleted |
+| Error                                  | Meaning                                          |
+| -------------------------------------- | ------------------------------------------------ |
+| `404 EVENT_NOT_FOUND`                  | Event missing or logically deleted               |
+| `409 EVENT_ALREADY_STARTED`            | Event is at or past its start                    |
+| `409 INSUFFICIENT_SEATS`               | Quantity exceeds availability                    |
+| `409 INVENTORY_LIMIT_EXCEEDED`         | Addition would exceed the capacity limit         |
+| `404 BOOKING_NOT_FOUND`                | Unknown booking, or one owned by another account |
+| `409 BOOKING_ALREADY_CANCELLED`        | Original cancellation is preserved               |
+| `409 BOOKING_CANCELLATION_NOT_ALLOWED` | Event was logically deleted                      |
 
 Each accepted request creates a distinct reservation, so avoid automatic resubmission after a lost response and reconcile via `GET /api/bookings/me`. History sorts by `bookedAt` descending, includes cancelled bookings and past events, and keeps the price recorded at booking time. [Transaction decision (ADR-004)](docs/decisions/ADR-004-transactional-booking.md)
 
@@ -391,17 +394,17 @@ Each accepted request creates a distinct reservation, so avoid automatic resubmi
 
 This project was built test-first. Every phase records observed RED and GREEN cycles in its report.
 
-| Command | Scope |
-| --- | --- |
-| `npm run format:check` | Formatting |
-| `npm run lint` | TypeScript and JavaScript lint |
-| `npm run typecheck` | Strict TypeScript across workspaces |
-| `npm test` | API unit, isolated HTTP and React component tests |
-| `npm run test:coverage` | API, PostgreSQL and React tests with V8 coverage |
-| `npm run test:db` | Isolated PostgreSQL API and operator tests |
-| `npm run build` | API output and Vite production bundle |
-| `npm run test:e2e` | Classic browser workflows (`--disable-webgl`) and axe scans |
-| `npm run test:e2e:webgl` | Real-WebGL 3D venue, assigned-seat and showtime workflows |
+| Command                           | Scope                                                              |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `npm run format:check`            | Formatting                                                         |
+| `npm run lint`                    | TypeScript and JavaScript lint                                     |
+| `npm run typecheck`               | Strict TypeScript across workspaces                                |
+| `npm test`                        | API unit, isolated HTTP and React component tests                  |
+| `npm run test:coverage`           | API, PostgreSQL and React tests with V8 coverage                   |
+| `npm run test:db`                 | Isolated PostgreSQL API and operator tests                         |
+| `npm run build`                   | API output and Vite production bundle                              |
+| `npm run test:e2e`                | Classic browser workflows (`--disable-webgl`) and axe scans        |
+| `npm run test:e2e:webgl`          | Real-WebGL 3D venue, assigned-seat and showtime workflows          |
 | `npm run --silent bookings:audit` | Read-only reconciliation of inventory, assigned seats and bookings |
 
 ```console
@@ -419,15 +422,15 @@ See [Database guide](docs/DATABASE.md#read-only-booking-integrity-audit) and [De
 
 ## 📚 Documentation
 
-| Guide | Description |
-| --- | --- |
-| [Engineering docs](docs/README.md) | Entry point for all documentation |
-| [Customer guide](docs/USER-GUIDE.md) | Booking and managing tickets |
-| [Administrator guide](docs/ADMIN-GUIDE.md) | Publishing, venues and check-in |
-| [API reference](docs/API-REFERENCE.md) | Endpoints and payloads |
-| [Database schema](docs/DATABASE-SCHEMA.md) | Tables and constraints |
-| [CLI reference](docs/CLI-REFERENCE.md) | Operator and catalogue commands |
-| [Deployment](docs/DEPLOYMENT.md) | Hosting and environment setup |
+| Guide                                          | Description                          |
+| ---------------------------------------------- | ------------------------------------ |
+| [Engineering docs](docs/README.md)             | Entry point for all documentation    |
+| [Customer guide](docs/USER-GUIDE.md)           | Booking and managing tickets         |
+| [Administrator guide](docs/ADMIN-GUIDE.md)     | Publishing, venues and check-in      |
+| [API reference](docs/API-REFERENCE.md)         | Endpoints and payloads               |
+| [Database schema](docs/DATABASE-SCHEMA.md)     | Tables and constraints               |
+| [CLI reference](docs/CLI-REFERENCE.md)         | Operator and catalogue commands      |
+| [Deployment](docs/DEPLOYMENT.md)               | Hosting and environment setup        |
 | [Known limitations](docs/KNOWN-LIMITATIONS.md) | Sandbox payments vs. live guarantees |
 
 ### Verification reports
