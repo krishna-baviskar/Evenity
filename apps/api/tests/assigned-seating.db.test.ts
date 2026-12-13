@@ -1,4 +1,5 @@
-﻿import { randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { createEventSchema } from '../src/events/event-input.ts';
 
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
@@ -289,7 +290,9 @@ test('converts existing tickets once and preserves capacity and cancellation', a
     await import('../src/events/convert-inventory.ts');
   const event = await context.database.event.create({
     data: {
-      ...eventInput(randomUUID(), { seatsAvailable: 5 }),
+      ...createEventSchema.parse(
+        eventInput(randomUUID(), { seatsAvailable: 5 }),
+      ),
       totalCapacity: 5,
     },
   });
@@ -323,4 +326,14 @@ test('converts existing tickets once and preserves capacity and cancellation', a
   } finally {
     await connection.end();
   }
+  await context.api
+    .post('/api/bookings/' + booked.body.booking.id + '/cancel')
+    .auth(context.customerToken, { type: 'bearer' })
+    .send({})
+    .expect(200);
+  expect(
+    await context.database.eventSeat.count({
+      where: { eventId: event.id, activeBookingId: null },
+    }),
+  ).toBe(5);
 });

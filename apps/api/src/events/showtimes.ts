@@ -13,6 +13,7 @@ import {
 import { maxEventInteger } from './event-input.ts';
 import { withEventTransaction } from './event-lock.ts';
 import { materializeSeats, venueConfigurationSchema } from './venue-seating.ts';
+import { numberedLayout } from './numbered-layout.ts';
 
 const eventCodePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const isoTimestamp = z.iso.datetime({ offset: true });
@@ -177,11 +178,14 @@ export async function scheduleEventShowtimes(
       if (parsedLayout.success) hallLayout = parsedLayout.data;
     }
 
-    const effectiveLayout =
+    const effectiveLayout = numberedLayout(
+      primary.totalCapacity,
+      primary.category,
       hallLayout ??
-      (primary.venueLayout
-        ? venueConfigurationSchema.safeParse(primary.venueLayout).data
-        : undefined);
+        (primary.venueLayout
+          ? venueConfigurationSchema.safeParse(primary.venueLayout).data
+          : undefined),
+    );
 
     const seriesId = primary.seriesId ?? randomUUID();
 

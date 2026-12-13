@@ -65,7 +65,7 @@ export function editorVenueBase(
       config,
       additionalSeats,
       linkedBanks: false,
-      mode: saved?.bookingMode ?? ('GENERAL_ADMISSION' as BookingMode),
+      mode: saved?.bookingMode ?? ('ASSIGNED_SEATING' as BookingMode),
     };
   }
   const inferred = inferVenueTypeFromCategory(category);
@@ -76,7 +76,7 @@ export function editorVenueBase(
       config: template,
       additionalSeats,
       linkedBanks: false,
-      mode: 'GENERAL_ADMISSION' as BookingMode,
+      mode: 'ASSIGNED_SEATING' as BookingMode,
     };
   const blocks = ['left', 'centre', 'right'].map((id, index) => ({
     id,
@@ -100,7 +100,7 @@ export function editorVenueBase(
     config,
     additionalSeats,
     linkedBanks: true,
-    mode: 'GENERAL_ADMISSION' as BookingMode,
+    mode: 'ASSIGNED_SEATING' as BookingMode,
   };
 }
 

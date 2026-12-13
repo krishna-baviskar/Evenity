@@ -1,3 +1,4 @@
+import { numberedLayout } from '../events/numbered-layout.ts';
 import {
   materializeSeats,
   type VenueConfiguration,
@@ -207,8 +208,12 @@ export function buildMovieScreeningPlans(
         ...(classPrices ? { classPrices } : {}),
         seatsAvailable: capacity,
         totalCapacity: capacity,
-        bookingMode: useAssigned ? 'ASSIGNED_SEATING' : 'GENERAL_ADMISSION',
-        venueLayout,
+        bookingMode: 'ASSIGNED_SEATING',
+        venueLayout: numberedLayout(
+          capacity,
+          venueLayout.venueType,
+          venueLayout,
+        ),
         posterUrl: meta.posterUrl,
         bannerUrl: meta.bannerUrl,
         trailerUrl: meta.trailerUrl,

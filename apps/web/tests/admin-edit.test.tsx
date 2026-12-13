@@ -108,7 +108,7 @@ test('creates a real event with exact price and handles a duplicate code', async
         ...concert,
         id: 'ce4d2cbe-591b-4b5d-8510-352e9f000037',
         ...JSON.parse(String(options.body)),
-        totalCapacity: 8,
+        totalCapacity: 48,
       };
       events = [...events, created];
       return Response.json({ event: created }, { status: 201 });
@@ -127,7 +127,9 @@ test('creates a real event with exact price and handles a duplicate code', async
     target: { value: '2099-02-10T19:30' },
   });
   await user.type(screen.getByLabelText('Ticket price (₹)'), '999.49');
-  await user.type(screen.getByLabelText('Available seats'), '8');
+  const capacity = screen.getByLabelText<HTMLInputElement>('Available seats');
+  expect(capacity.readOnly).toBe(true);
+  expect(capacity.value).toBe('48');
   const publish = screen.getByRole('button', { name: 'Publish event' });
   await user.click(publish);
   expect(
@@ -151,7 +153,8 @@ test('creates a real event with exact price and handles a duplicate code', async
     category: 'conference',
     dateTime: new Date('2099-02-10T19:30').toISOString(),
     ticketPriceMinor: 99949,
-    seatsAvailable: 8,
+    seatsAvailable: 48,
+    venueConfiguration: { bookingMode: 'ASSIGNED_SEATING' },
   });
 });
 

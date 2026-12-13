@@ -1,3 +1,4 @@
+import { numberedLayout } from '../events/numbered-layout.ts';
 import { createHash } from 'node:crypto';
 
 import {
@@ -676,8 +677,12 @@ export function buildDemoLiveEventPlans(
         ...(classPrices ? { classPrices } : {}),
         seatsAvailable: capacity,
         totalCapacity: capacity,
-        bookingMode: useAssigned ? 'ASSIGNED_SEATING' : 'GENERAL_ADMISSION',
-        venueLayout,
+        bookingMode: 'ASSIGNED_SEATING',
+        venueLayout: numberedLayout(
+          capacity,
+          venueLayout.venueType,
+          venueLayout,
+        ),
         posterUrl: artwork,
         bannerUrl: artwork,
         ageGuidance: seed.ageGuidance,

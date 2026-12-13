@@ -118,7 +118,6 @@ export function SearchForm({
             defaultValue={values.bookingMode ?? ''}
           >
             <option value="">All booking modes</option>
-            <option value="GENERAL_ADMISSION">General admission</option>
             <option value="ASSIGNED_SEATING">Assigned seating</option>
           </Select>
           <Select name="sort" label="Sort by" defaultValue={values.sort ?? ''}>

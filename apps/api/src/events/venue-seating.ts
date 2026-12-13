@@ -136,6 +136,8 @@ export async function replaceVenueSeats(
   eventId: string,
   input: VenueConfiguration,
 ) {
+  if (input.bookingMode !== 'ASSIGNED_SEATING')
+    throw new InvalidRequest('A numbered seat layout is required.');
   const activeBooking = await transaction.booking.findFirst({
     where: { eventId, status: 'CONFIRMED' },
     select: { id: true },

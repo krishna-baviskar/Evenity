@@ -71,7 +71,6 @@ export function AdminVenueBuilder({
           change({ ...edits, mode: e.currentTarget.value as BookingMode })
         }
       >
-        <option value="GENERAL_ADMISSION">General admission</option>
         <option value="ASSIGNED_SEATING" disabled={!config.blocks.length}>
           Assigned seating
         </option>

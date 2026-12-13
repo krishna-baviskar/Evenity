@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
+import type { Prisma } from '../generated/prisma/client.ts';
 import { createDatabase } from '../database.ts';
 import { materializeSeats } from '../events/venue-seating.ts';
+import { numberedLayout } from '../events/numbered-layout.ts';
 
 const programme = [
   {
@@ -117,6 +119,7 @@ try {
         )
           continue;
         const capacity = film ? seats.length : 180;
+        const layout = numberedLayout(capacity, item.category);
         await tx.event.create({
           data: {
             eventCode,
@@ -137,17 +140,25 @@ try {
             ticketPriceMinor: film ? 25000 : 65000,
             totalCapacity: capacity,
             seatsAvailable: capacity,
-            ...(film && {
-              seriesId,
-              bookingMode: 'ASSIGNED_SEATING',
-              classPrices: { Standard: 25000, Premium: 35000 },
-              venueLayout: {
-                bookingMode: 'ASSIGNED_SEATING',
-                venueType: 'cinema',
-                blocks,
-              },
-              eventSeats: { createMany: { data: seats } },
-            }),
+            ...(film
+              ? {
+                  seriesId,
+                  bookingMode: 'ASSIGNED_SEATING',
+                  classPrices: { Standard: 25000, Premium: 35000 },
+                  venueLayout: {
+                    bookingMode: 'ASSIGNED_SEATING',
+                    venueType: 'cinema',
+                    blocks,
+                  },
+                  eventSeats: { createMany: { data: seats } },
+                }
+              : {
+                  bookingMode: 'ASSIGNED_SEATING',
+                  venueLayout: layout as Prisma.InputJsonObject,
+                  eventSeats: {
+                    createMany: { data: materializeSeats(layout.blocks ?? []) },
+                  },
+                }),
           },
         });
         count++;
