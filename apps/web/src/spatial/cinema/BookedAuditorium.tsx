@@ -141,7 +141,10 @@ export function BookedAuditorium({
           <button
             aria-label="Reset camera"
             title="Reset camera"
-            onClick={() => setReset((n) => n + 1)}
+            onClick={() => {
+              setCamera('overview');
+              setReset((n) => n + 1);
+            }}
           >
             <RotateCcw />
           </button>
