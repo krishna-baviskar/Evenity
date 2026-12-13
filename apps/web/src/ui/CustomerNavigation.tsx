@@ -70,11 +70,7 @@ export function CustomerNavigation({
       data-admin={tab === 'admin' ? true : undefined}
       data-theme={appearance.light ? 'light' : 'dark'}
     >
-      <Link
-        className="customer-brand"
-        to={tab === 'admin' ? '/admin' : '/events'}
-        aria-label="Evenity"
-      >
+      <Link className="customer-brand" to="/" aria-label="Evenity">
         <span className="customer-brand-icon" aria-hidden="true">
           <Ticket size={19} strokeWidth={2.1} />
         </span>

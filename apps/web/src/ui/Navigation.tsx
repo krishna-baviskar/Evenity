@@ -48,10 +48,7 @@ export function Navigation() {
       data-theme={appearance.light ? 'light' : 'dark'}
     >
       <nav className="shell nav" aria-label="Main navigation">
-        <Link
-          className="wordmark"
-          to={workspace ? (adminWorkspace ? '/admin' : '/events') : '/'}
-        >
+        <Link className="wordmark" to="/">
           <span className="brand-mark" aria-hidden="true">
             <Ticket size={21} />
           </span>{' '}
