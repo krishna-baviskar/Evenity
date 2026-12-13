@@ -483,8 +483,8 @@ test('verifies 240-frame scroll choreography, stationary freeze, reverse scroll,
   await saveEvidence(page, '24-mobile-chapter-04-390x844');
 
   const header = page.locator('.ev-landing-header');
-  await expect(header.getByRole('link', {name:'Sign In'})).toBeVisible();
-  await expect(header.getByRole('link', {name:'Get Started'})).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Sign In' })).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Get Started' })).toBeVisible();
   await saveEvidence(page, '25-mobile-guest-navigation');
 
   // 11. Reduced-motion fallback check

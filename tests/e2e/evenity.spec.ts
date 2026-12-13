@@ -66,7 +66,10 @@ test('customer registers, searches, books, cancels and verifies the restored sea
   await capture(page, 'landing');
   await accessibility(page);
 
-  await page.locator('.ev-landing-header').getByRole('link', { name: 'Get Started', exact: true }).click();
+  await page
+    .locator('.ev-landing-header')
+    .getByRole('link', { name: 'Get Started', exact: true })
+    .click();
   await expect(
     page.getByRole('heading', { name: 'Create your account' }),
   ).toBeVisible();
@@ -412,10 +415,13 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   await capture(page, 'mobile-discovery');
   await accessibility(page);
   const tabs = navigation(page);
-  for (const name of ['Events', 'Booking', 'My Bookings'])
+  for (const name of ['Events', 'My Bookings'])
     await expect(
       tabs.getByRole('link', { name, exact: true }),
     ).toBeInViewport();
+  await expect(
+    tabs.getByRole('link', { name: 'Booking', exact: true }),
+  ).toHaveCount(0);
   const wallet = tabs.getByRole('link', { name: 'My Bookings' });
   const events = tabs.getByRole('link', { name: 'Events', exact: true });
   await wallet.focus();
@@ -434,11 +440,10 @@ test('keeps navigation and discovery usable on mobile with the keyboard and redu
   const heading = page.getByRole('heading', { name: 'Events', exact: true });
   await expect(heading).toBeVisible();
   const header = await page.getByRole('banner').boundingBox();
-  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(
-    header!.y + header!.height,
-  );
+  const initialTop = (await heading.boundingBox())!.y;
+  expect(initialTop).toBeGreaterThanOrEqual(header!.y + header!.height);
   await page.mouse.move(48, header!.height + 90);
-  await page.mouse.wheel(0, 32);
+  await page.mouse.wheel(0, Math.ceil(initialTop - header!.height + 32));
   await expect
     .poll(async () => (await heading.boundingBox())!.y)
     .toBeLessThan(header!.height);
