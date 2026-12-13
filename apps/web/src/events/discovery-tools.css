@@ -160,13 +160,16 @@
   padding: 0 0.25rem;
 }
 @media (max-width: 740px) {
-  .customer-utilities .customer-tool {
+  .customer-utilities .customer-tool:not(.customer-guest-link) {
     min-width: 29px;
     width: 30px;
     padding: 3px;
   }
   .customer-utilities {
     gap: 2px;
+  }
+  .customer-utilities .customer-guest-link {
+    padding-inline: 7px;
   }
 }
 .date-presets {
@@ -210,11 +213,31 @@
     gap: 3px;
   }
 }
+@media (max-width: 440px) {
+  .customer-utilities:has(.customer-guest-auth) .compact-discovery {
+    display: inline-flex;
+  }
+  .customer-utilities:has(.customer-guest-auth) .navbar-discovery-tools {
+    display: none;
+  }
+  .customer-utilities:has(.customer-guest-auth)
+    .navbar-discovery-tools:is([data-expanded='true'], :has(dialog[open])) {
+    display: flex;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    padding: 6px;
+    gap: 4px;
+    border: 1px solid var(--nav-line);
+    border-radius: 12px;
+    background: var(--nav-panel);
+  }
+}
 @media (min-width: 541px) and (max-width: 640px) {
   .customer-nav:not([data-admin]) .customer-utilities {
     gap: 1px;
   }
-  .customer-nav:not([data-admin]) .customer-tool {
+  .customer-nav:not([data-admin]) .customer-tool:not(.customer-guest-link) {
     min-width: 26px;
     width: 26px;
   }
