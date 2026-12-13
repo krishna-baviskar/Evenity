@@ -192,7 +192,7 @@ export interface NormalizedTmdbMovie {
   spokenLanguages: string[];
   releaseDate: string | null;
   indianReleaseDate: string | null;
-  runtimeMinutes: number;
+  runtimeMinutes: number | null;
   genres: string[];
   primaryGenre: string;
   productionCountries: string[];

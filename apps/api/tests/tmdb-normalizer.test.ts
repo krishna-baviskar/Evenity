@@ -203,7 +203,8 @@ describe('Balanced TMDB discovery and deduplication', () => {
         pageOf([makeSummary(5, 'ml')]),
       getTrendingMovies: async () =>
         pageOf([makeSummary(1, 'hi'), makeSummary(6, 'mr')]),
-      discoverMovies: async ({ originalLanguage }) => {
+      discoverMovies: async (params) => {
+        const originalLanguage = params?.originalLanguage;
         if (originalLanguage === 'kn') return pageOf([makeSummary(7, 'kn')]);
         if (originalLanguage === 'bn') return pageOf([makeSummary(8, 'bn')]);
         if (originalLanguage === 'hi') return pageOf([makeSummary(1, 'hi'), makeSummary(9, 'hi')]);
